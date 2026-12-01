@@ -44,6 +44,21 @@ type RowProps = Omit<PhoneTransactionsProps, "rows" | "months" | "monthLabel"> &
   onToggle: () => void;
 };
 
+const SOURCE_WORDS: Record<string, string> = {
+  manual: "Entered by hand",
+  import_vanguard_csv: "Vanguard import",
+  import_vanguard_xlsx: "Vanguard import",
+  import_fidelity_csv: "Fidelity import",
+  import_generic: "File import",
+  migration: "Carried over",
+};
+
+/** Where the row came from, in words ("Entered by hand"), not the raw source code. */
+function sourceWord(source: string | null | undefined): string {
+  if (!source) return MISSING;
+  return SOURCE_WORDS[source] ?? source;
+}
+
 function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="phone-tx-detail__line">
@@ -117,7 +132,7 @@ function TxRow({ row: r, currency, depositMap, kindLabel, trailKindOf, onEdit, o
                 <Money amount={num(r.net_native)} currency={r.currency} signed />
               </Detail>
             )}
-            <Detail label="Source">{r.source ?? MISSING}</Detail>
+            {!r.is_auto && <Detail label="Source">{sourceWord(r.source)}</Detail>}
           </dl>
           <div className="phone-tx-detail__actions">
             {r.is_estimate && (

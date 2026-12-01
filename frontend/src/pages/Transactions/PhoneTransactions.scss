@@ -277,8 +277,7 @@
     font-size: var(--font-size-sm);
     font-variant-numeric: tabular-nums;
     text-align: right;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   &__actions {
