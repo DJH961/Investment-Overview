@@ -97,6 +97,9 @@ def _detail_dict(r: LedgerRecord) -> dict[str, Any]:
         "cash_eur": dec(r.cash_eur),
         "cash_usd": dec(r.cash_usd),
         "is_estimate": r.is_estimate,
+        "is_auto": r.is_auto,
+        "plan_id": r.plan_id,
+        "plan_name": r.plan_name,
         "eur_basis": r.eur_basis,
         "trail_kind": r.trail_kind,
     }

@@ -33,7 +33,7 @@ import { useFxConversions, useFxPool, type DepositMatch } from "../../lib/querie
 import { depositsById } from "../CurrencyConversions/matching";
 import { RateChip, RateSheet, TrailChip, TrailSheet } from "./RateChip";
 import type { TrailKind } from "../../lib/journey-types";
-import { EstChip, useEstimateQueue } from "./EstChip";
+import { AutoBadge, EstChip, useEstimateQueue } from "./EstChip";
 import { ReminderCard } from "../../components/ReminderCard";
 import { SettleSheet } from "../../components/SettleSheet";
 import { useShellStatus } from "../../lib/shell";
@@ -305,6 +305,7 @@ export function Transactions() {
             <span className={`transactions-page__kind transactions-page__kind--${r.kind}`}>{KIND_LABEL[r.kind] ?? r.kind}</span>
             {match && <RateChip match={match} onOpen={setRateFor} />}
             {!match && trailKindOf(r) && <TrailChip kind={trailKindOf(r)!} onOpen={() => setTrailFor({ kind: trailKindOf(r)!, id: r.id })} />}
+            {r.is_auto && <AutoBadge planName={r.plan_name} />}
             {r.is_estimate && <EstChip onOpen={() => est.open(r.id)} />}
           </span>
         );

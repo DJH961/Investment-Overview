@@ -167,4 +167,12 @@ describe("Transactions", () => {
     expect(await screen.findByText(/quantity x price = total OK/)).toBeInTheDocument();
     expect(screen.getByLabelText("Total (native)")).toHaveValue("200");
   });
+  it("marks rows a plan added with an Auto badge naming the plan", async () => {
+    const autoPage = { ...page, rows: [{ ...row, is_auto: true, plan_id: 4, plan_name: "Deposit plan, every month" }] };
+    vi.stubGlobal("fetch", accountsAnd(() => new Response(JSON.stringify(autoPage), { status: 200 })));
+    renderPage();
+    const badges = await screen.findAllByText("Auto");
+    expect(badges.length).toBeGreaterThan(0);
+    expect(screen.getAllByTitle("Added by plan Deposit plan, every month").length).toBeGreaterThan(0);
+  });
 });

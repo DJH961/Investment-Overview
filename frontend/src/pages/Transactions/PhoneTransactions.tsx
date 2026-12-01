@@ -9,7 +9,7 @@ import type { TransactionOut } from "../../lib/queries/ledger";
 import type { LedgerMonth } from "../../lib/queries/ledgerAll";
 import type { DepositMatch } from "../../lib/queries/manage";
 import { usePersistentState } from "../../lib/usePersistentState";
-import { EstChip } from "./EstChip";
+import { AutoBadge, autoTitle, EstChip } from "./EstChip";
 import { formatPrice, formatQuantity, num } from "./numbers";
 import { RateChip, TrailChip } from "./RateChip";
 
@@ -63,7 +63,7 @@ function TxRow({ row: r, currency, depositMap, kindLabel, trailKindOf, onEdit, o
   const match = depositMap.get(r.id);
   const trail = trailKindOf(r);
   const fees = num(r.fees_native);
-  const chips = Boolean(match || trail || r.is_estimate);
+  const chips = Boolean(match || trail || r.is_estimate || r.is_auto);
   return (
     <li className={`phone-tx${open ? " phone-tx--open" : ""}`} data-tx={r.id}>
       <button type="button" className="phone-tx__row" aria-expanded={open} aria-label={`${r.symbol || r.account} ${formatDate(r.date)}`} onClick={onToggle}>
@@ -87,7 +87,9 @@ function TxRow({ row: r, currency, depositMap, kindLabel, trailKindOf, onEdit, o
           {second !== null && <Money amount={second} currency={other} signed />}
           {second === null && nativeOther && <Money amount={num(r.net_native)} currency={r.currency} signed />}
         </span>
-        <span className="phone-tx__sub phone-tx__sub--pill">{r.is_estimate ? "estimate" : ""}</span>
+        <span className="phone-tx__sub phone-tx__sub--pill" title={r.is_auto ? autoTitle(r.plan_name) : undefined}>
+          {r.is_estimate ? "estimate" : r.is_auto ? "Auto" : ""}
+        </span>
       </button>
       {open && (
         <div className="phone-tx-detail">
@@ -95,6 +97,7 @@ function TxRow({ row: r, currency, depositMap, kindLabel, trailKindOf, onEdit, o
             <Detail label="Account">{r.account}</Detail>
             <Detail label="Fees">{fees ? <Money amount={fees} currency={r.currency} /> : MISSING}</Detail>
             <Detail label="Source">{r.source ?? MISSING}</Detail>
+            {r.is_auto && <Detail label="Plan">{autoTitle(r.plan_name)}</Detail>}
             {nativeOther && (
               <Detail label={`Net (${r.currency})`}>
                 <Money amount={num(r.net_native)} currency={r.currency} signed />
@@ -111,6 +114,7 @@ function TxRow({ row: r, currency, depositMap, kindLabel, trailKindOf, onEdit, o
           <div className="phone-tx-detail__actions">
             {match && <RateChip match={match} onOpen={onOpenRate} />}
             {!match && trail && <TrailChip kind={trail} onOpen={() => onOpenTrail(trail, r.id)} />}
+            {r.is_auto && <AutoBadge planName={r.plan_name} />}
             {r.is_estimate && <EstChip onOpen={() => onOpenEst(r.id)} />}
             {chips && <span className="phone-tx-detail__spacer" />}
             {r.instrument_id != null && (

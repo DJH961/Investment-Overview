@@ -220,6 +220,7 @@ def update(session: Session, txn_id: int, data: TransactionInput) -> Transaction
         raise TransactionNotFoundError(f"Transaction {txn_id} not found")
     old_account_id = existing.account_id
     old_external_id = existing.external_id
+    old_kind = existing.kind
     old_date = existing.date
     old_net_native = existing.net_native
     old_instrument_id = existing.instrument_id
@@ -239,7 +240,8 @@ def update(session: Session, txn_id: int, data: TransactionInput) -> Transaction
     updated.import_batch_id = None
     # Keep the paired (often hidden) settlement leg in lock-step with the cash it
     # mirrors, so an edit can't silently diverge the money-market balance.
-    resync_settlement_leg(
+    warnings = list(prep.warnings)
+    leg = resync_settlement_leg(
         session,
         parent=updated,
         old_account_id=old_account_id,
@@ -247,14 +249,35 @@ def update(session: Session, txn_id: int, data: TransactionInput) -> Transaction
         old_date=old_date,
         old_net_native=old_net_native,
         native_ccy=prep.native_ccy,
+        old_kind=old_kind,
+        warnings=warnings,
     )
+    # An edit can now need a leg it never had (a deposit saved without one, or a kind
+    # changed into a cash move): book it when asked, like on create.
+    if (
+        leg is None
+        and old_leg is None
+        and data.route_money_market
+        and manual_entry.money_market_leg(updated.kind, updated.net_native)
+    ):
+        wrote = maybe_money_market_leg(
+            session,
+            parent=updated,
+            kind=updated.kind,
+            net_native=updated.net_native,
+            native_ccy=prep.native_ccy,
+            txn_date=data.date,
+            is_estimate=bool(updated.is_estimate),
+        )
+        if not wrote:
+            warnings.append(NO_MONEY_MARKET_WARNING)
     _after_write(
         session,
         {data.date, old_date},
         [old_instrument_id, updated.instrument_id, old_leg_instrument_id],
     )
     _note_change("updated", txn_id, data.date, data.kind, data.account_id)
-    return TransactionEditResult(updated, list(prep.warnings))
+    return TransactionEditResult(updated, warnings)
 
 
 def delete(session: Session, txn_id: int) -> bool:
@@ -291,6 +314,7 @@ def maybe_money_market_leg(
     net_native: Decimal | None,
     native_ccy: str,
     txn_date: date,
+    is_estimate: bool = False,
 ) -> bool:
     """Create the paired money-market settlement leg for a cash move.
 
@@ -323,6 +347,7 @@ def maybe_money_market_leg(
         external_id=settlement_external_id_for(parent.external_id),
         source=TransactionSource.MANUAL,
     )
+    mm_txn.is_estimate = is_estimate  # an est. parent's leg stays est. until it is settled
     return transactions_repo.insert_transaction(session, mm_txn) is not None
 
 
@@ -361,12 +386,16 @@ def resync_settlement_leg(
     old_date: date,
     old_net_native: Decimal | None,
     native_ccy: str,
-) -> None:
+    old_kind: str | None = None,
+    warnings: list[str] | None = None,
+) -> Transaction | None:
     """Re-derive the parent's settlement leg after an edit, or drop it.
 
-    Found via the *pre-edit* identity. If the edited parent no longer moves
-    cash the leg is deleted; otherwise its date, account, kind, quantity and
-    frozen FX legs are recomputed so the settlement balance never drifts.
+    Found via the *pre-edit* identity. The leg is deleted when the edited parent no
+    longer moves cash, when a cash-move kind changed away to a kind that needs no leg,
+    or when its new account has no money-market fund. Otherwise its date, account,
+    fund, kind, quantity, estimate flag and ``external_id`` link are recomputed so the
+    settlement balance never drifts. Returns the surviving leg, or ``None``.
     """
     leg = find_existing_settlement_leg(
         session,
@@ -376,12 +405,32 @@ def resync_settlement_leg(
         net_native=old_net_native,
     )
     if leg is None or leg.id == parent.id:
-        return
+        return None
     values = manual_entry.settlement_leg_values(parent.net_native)
-    if values is None:
+    kind_left_cash_moves = (
+        old_kind in manual_entry.MONEY_MARKET_TRIGGER_KINDS
+        and parent.kind not in manual_entry.MONEY_MARKET_TRIGGER_KINDS
+    )
+    if values is None or kind_left_cash_moves:
         session.delete(leg)
         session.flush()
-        return
+        return None
+    if parent.account_id != old_account_id:
+        fund = transactions_repo.find_account_money_market_instrument(session, parent.account_id)
+        if fund is None:
+            session.delete(leg)
+            session.flush()
+            if warnings is not None:
+                warnings.append(NO_MONEY_MARKET_WARNING)
+            return None
+        if leg.instrument_id != fund.id:
+            leg.instrument_id = fund.id
+            if (leg.description or "").startswith(MANUAL_SETTLEMENT_DESCRIPTION_PREFIX):
+                leg.description = f"{MANUAL_SETTLEMENT_DESCRIPTION_PREFIX} · {fund.symbol}"
+    # Keep the link by external_id (a legacy manual pair is upgraded to it).
+    if parent.external_id is None:
+        parent.external_id = f"manual:{parent.id}"
+    link = settlement_external_id_for(parent.external_id)
     leg.import_batch_id = None  # follows its edited parent out of the import batch
     leg.account_id = parent.account_id
     leg.date = parent.date
@@ -389,7 +438,11 @@ def resync_settlement_leg(
     leg.quantity = values.quantity
     leg.price_native = values.price
     leg.net_native = values.net_native
+    leg.external_id = link
+    leg.is_estimate = bool(parent.is_estimate)
+    # P19: EUR/USD are derived from ``net_native`` at report time (as on create).
     leg.fx_rate_to_eur = None
     leg.net_eur = None
     leg.net_usd = None
     session.flush()
+    return leg
