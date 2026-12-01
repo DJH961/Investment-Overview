@@ -228,17 +228,9 @@ export function Activity() {
       .map((r) => ({
         key: rowKey(r),
         date: r.date,
-        title: (
-          <>
-            {formatDate(r.date)}
-            {r.is_auto && (
-              <>
-                {" "}
-                <AutoBadge isAuto planName={r.plan_name} />
-              </>
-            )}
-          </>
-        ),
+        title: formatDate(r.date),
+        // Under the kind pill, where the column has room (the date column does not at 360 px).
+        badge: r.is_auto ? <AutoBadge isAuto planName={r.plan_name} /> : undefined,
         sub: r.account,
         amount: r.amount,
         amountOther: r.amount_other,
@@ -250,7 +242,9 @@ export function Activity() {
             value: <Money amount={toNum(r.amount_native)} currency={r.currency} />,
           },
           ...(r.rate_source ? [{ label: "Paid from", value: paidFrom(r) }] : []),
-          ...(r.is_auto ? [{ label: "Added by", value: autoNote(r.plan_name).replace(/^Added by /, "") }] : []),
+          ...(r.is_auto
+            ? [r.plan_name ? { label: "Added by plan", value: r.plan_name } : { label: "Added by", value: "A recurring plan" }]
+            : []),
           ...(r.description ? [{ label: "Description", value: r.description, text: true }] : []),
         ],
       }));

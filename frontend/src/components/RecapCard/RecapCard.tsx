@@ -196,10 +196,11 @@ function RecapBody({
             className="recap-card__toggle"
             aria-expanded={open}
             aria-controls="recap-card-facts"
+            aria-label={open ? "Hide the details" : "Show the details"}
             data-testid="recap-toggle"
             onClick={() => setOpen(!openPref)}
           >
-            {open ? "Hide" : "Details"}
+            <span className="recap-card__toggle-text">{open ? "Hide" : "Details"}</span>
             <ChevronDown aria-hidden className={`recap-card__chevron${open ? " recap-card__chevron--open" : ""}`} />
           </button>
         )}

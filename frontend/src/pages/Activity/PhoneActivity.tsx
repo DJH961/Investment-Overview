@@ -19,6 +19,8 @@ export interface PhoneActivityItem {
   /** Far right: short label and one muted line under it. */
   pill: string;
   pillSub?: string;
+  /** Replaces the muted line under the pill (an "Auto" tag): words, never color alone. */
+  badge?: ReactNode;
   /** Disclosed on tap, label above value. */
   details: { label: string; value: ReactNode; /** Long text: full width, smaller type. */ text?: boolean }[];
 }
@@ -62,7 +64,7 @@ function Row({
         <span className="phone-act-row__second">
           {second !== null && <Money amount={second} currency={otherCcy(currency)} />}
         </span>
-        <span className="phone-act-row__pillsub">{item.pillSub}</span>
+        <span className="phone-act-row__pillsub">{item.badge ?? item.pillSub}</span>
       </button>
       {open && (
         <dl className="phone-act-row__details">

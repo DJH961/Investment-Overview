@@ -82,6 +82,13 @@
     }
   }
 
+  // Phones: the chevron alone, so the title keeps its room.
+  &__toggle-text {
+    @include m.phone {
+      @include m.visually-hidden;
+    }
+  }
+
   &__chevron {
     width: var(--icon-sm);
     height: var(--icon-sm);

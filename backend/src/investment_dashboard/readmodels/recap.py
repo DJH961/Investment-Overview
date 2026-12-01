@@ -173,7 +173,8 @@ def clear_period_cache() -> None:
 
 def _figures_for(session: Session, *, period: str, as_of: str, complete: bool) -> dict[str, Any]:
     if not complete:
-        return _figures(session=session, period=period, as_of=as_of)
+        live: dict[str, Any] = _figures(session=session, period=period, as_of=as_of)
+        return live
     gen = dict(generations((LEDGER,)))[LEDGER]
     key = (period, as_of, gen)
     now = time.monotonic()
@@ -182,7 +183,7 @@ def _figures_for(session: Session, *, period: str, as_of: str, complete: bool) -
         if hit is not None and hit[0] > now:
             _done.move_to_end(key)
             return hit[1]
-    figures = _figures(session=session, period=period, as_of=as_of)
+    figures: dict[str, Any] = _figures(session=session, period=period, as_of=as_of)
     with _done_lock:
         if dict(generations((LEDGER,)))[LEDGER] == gen:  # nothing was written meanwhile
             _done[key] = (now + _DONE_TTL, figures)
