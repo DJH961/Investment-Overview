@@ -308,7 +308,7 @@ export function foldStamps<T extends HoldingTimeRow>(rows: T[], opts: StampOptio
   };
 }
 
-/** "Last session on Tue" for a day move that is not today's, else null. */
+/** "Last session · Tue" for a day move that is not today's, else null. */
 export function lastSessionLabel(sessionDate: string | null | undefined, opts: StampOptions = {}): string | null {
   if (!sessionDate) return null;
   const day = relativeDay(sessionDate, opts);
@@ -317,7 +317,7 @@ export function lastSessionLabel(sessionDate: string | null | undefined, opts: S
   const weekday = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(
     new Date(`${sessionDate}T12:00:00Z`),
   );
-  return `Last session on ${weekday}`;
+  return `Last session · ${weekday}`;
 }
 
 /** The row facts the per-holding freshness marks need. */

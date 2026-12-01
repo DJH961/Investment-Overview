@@ -13,7 +13,7 @@ export interface DayWords {
   caption: string | null;
   /** The holding's live dot may show: the market trades and prices stream (or the phase is unknown). */
   live: boolean;
-  /** "Last session on Mon" while the day figures are an earlier session's (the same words as the hero), else null. */
+  /** "Last session · Mon" while the day figures are an earlier session's (the same words as the hero), else null. */
   earlier: string | null;
   /** The overnight (night) currency chip may show: only while the US market is shut, never in a live session. */
   night: boolean;

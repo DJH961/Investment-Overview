@@ -19,7 +19,7 @@ describe("MoversCard", () => {
   it("tags the ranking and leads with the figure it ranked on", () => {
     const { container } = render(<MoversCard movers={movers} currency="EUR" loading={false} />);
     // Not today's moves: the last session is named (as in the v5 web app).
-    expect(screen.getByText("Last session on Fri")).toBeInTheDocument();
+    expect(screen.getByText("Last session · Fri")).toBeInTheDocument();
     expect(screen.getByText("biggest move")).toBeInTheDocument();
     expect(screen.getByText("top %")).toBeInTheDocument();
     const leads = [...container.querySelectorAll(".movers-card__lead")].map((n) => n.textContent);

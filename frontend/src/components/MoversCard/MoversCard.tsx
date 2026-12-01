@@ -19,7 +19,7 @@ export function moverTag(reason: string): string {
   return reason === "total" ? "biggest move" : "top %";
 }
 
-/** Card subtitle: "Today" for today's moves, else "Last session on Tue". */
+/** Card subtitle: "Today" for today's moves, else "Last session · Tue". */
 export function moversBasisLabel(basis: string | null | undefined, opts: { timeZone?: string; now?: Date } = {}) {
   if (!basis) return undefined;
   return lastSessionLabel(basis, opts) ?? "Today";

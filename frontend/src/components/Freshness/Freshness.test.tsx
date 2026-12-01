@@ -134,7 +134,7 @@ describe("stamps", () => {
   });
   it("labels a day move that is not today's as the last session", () => {
     expect(lastSessionLabel("2026-11-02", o)).toBeNull();
-    expect(lastSessionLabel("2026-10-30", o)).toBe("Last session on Fri");
+    expect(lastSessionLabel("2026-10-30", o)).toBe("Last session · Fri");
   });
 });
 

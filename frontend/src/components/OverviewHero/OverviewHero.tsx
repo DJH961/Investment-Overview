@@ -100,7 +100,7 @@ export function HeroMarketCorner({ freshness, live, now }: { freshness: ClockFre
   );
 }
 
-/** "Today" for today's move, else "Last session on Tue" (days in the Settings timezone). */
+/** "Today" for today's move, else "Last session · Tue" (days in the Settings timezone). */
 export function dayMoveLabel(asOf: string | null | undefined, opts: StampOptions = {}): string {
   return lastSessionLabel(asOf, opts) ?? "Today";
 }
@@ -118,7 +118,7 @@ export function heroPriceTime(data: OverviewDto): PriceTime {
 
 /**
  * Headline: total value in both currencies and the day's move, labelled
- * "Today" or "Last session on Tue", with when the prices are from and when the
+ * "Today" or "Last session · Tue", with when the prices are from and when the
  * app last fetched them, plus the investment-vs-currency return split.
  */
 export function OverviewHero({ data, currency, loading, now, aside, onClockBoundary, embedded = false }: OverviewHeroProps) {
