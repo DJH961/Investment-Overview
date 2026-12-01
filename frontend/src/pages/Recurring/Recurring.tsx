@@ -48,6 +48,7 @@ function titleText(p: RecurringPlan): string {
   if (p.kind === "conversion") return `${shortMoney(p.amount, p.currency === "USD" ? "USD" : "EUR")} via ${PROVIDER_NAME[p.provider ?? "revolut"]}`;
   if (p.kind === "deposit") return `${shortMoney(p.amount, "USD")} deposit`;
   const parts = p.legs.map((l) => `${l.shares ? `${Number(l.shares)} sh` : shortMoney(l.amount, "USD")} ${l.symbol}`);
+  if (parts.length === 0) return "Buy plan";
   return parts.length <= 2 ? parts.join(" + ") : `${parts.length} holdings`;
 }
 
@@ -119,10 +120,13 @@ export function Recurring() {
                       {p.account}
                     </span>
                   )}
-                  {p.kind === "buy" && p.legs.length > 2 && (
+                  {p.kind === "buy" && p.legs.length > 0 && (
                     <span className="recurring-page__plan-account" data-truncate-ok title={p.legs.map((l) => l.symbol).join(", ")}>
-                      {p.legs.map((l) => l.symbol).join(", ")}
+                      Holdings: {p.legs.map((l) => l.symbol).join(", ")}
                     </span>
+                  )}
+                  {p.kind === "buy" && p.legs.length === 0 && (
+                    <span className="recurring-page__plan-empty">No holdings chosen, so this plan buys nothing. Edit it to add some.</span>
                   )}
                   {p.note && <span className="recurring-page__plan-note">{p.note}</span>}
                 </div>
