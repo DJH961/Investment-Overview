@@ -167,6 +167,8 @@ export function OverviewHero({ data, currency, loading, now, aside, onClockBound
   const ccy2 = data.secondary_ccy;
   const f = data.freshness;
   const marketClosed = f?.market_state !== "open";
+  // A US market holiday is one long night: the night parts read "Holiday" (FX keeps trading).
+  const holiday = f?.market_state === "holiday";
   const secPct = k2?.estimate ? k2.estimate.daily_growth_pct : k2?.daily_growth_pct;
   const dayLabel = dayMoveLabel(k.daily_growth_as_of, opts);
   const lastSession = dayLabel !== "Today";
@@ -211,8 +213,8 @@ export function OverviewHero({ data, currency, loading, now, aside, onClockBound
           <span className="overview-hero__label-line">
             <span className="overview-hero__label">Portfolio value</span>
             {est && (
-              <span className="overview-hero__est-chip" data-testid="hero-estimate-chip">
-                ≈ est.
+              <span className="overview-hero__est-chip" data-testid="hero-estimate-chip" title="Estimated total">
+                ≈<span className="overview-hero__est-word"> est.</span>
                 <InfoTip
                   label="the estimated total"
                   content={<EstimateTip est={est} official={toNum(k.total_value)} currency={currency} />}
@@ -280,6 +282,7 @@ export function OverviewHero({ data, currency, loading, now, aside, onClockBound
               overnightPct={toNum(ls.overnight_pct ?? null)}
               overnight={toNum(ls.overnight_currency)}
               estimate={est !== null}
+              holiday={holiday}
               currency={currency}
               marketOpen={ls.market_open}
               data-testid="hero-day-split"
@@ -288,7 +291,7 @@ export function OverviewHero({ data, currency, loading, now, aside, onClockBound
           {fxShown && (
             <span className="overview-hero__fx" data-testid="overnight-currency">
               <Moon className="overview-hero__fx-icon" aria-hidden />
-              {data.day_split?.overnight ? "Overnight FX" : "FX since close"}{" "}
+              {holiday ? "Holiday FX" : data.day_split?.overnight ? "Overnight FX" : "FX since close"}{" "}
               {hide && fxShare !== null ? (
                 <Percent ratio={fxShare} signed colored />
               ) : (

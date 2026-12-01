@@ -23,6 +23,7 @@ export const DAY_SPLIT_TIP = `☀ ${DAY_SPLIT_LINES.day} ☾ ${DAY_SPLIT_LINES.n
 /** Hover text for each symbol. */
 const SESSION_TITLE = `☀ ${DAY_SPLIT_LINES.day}`;
 const OVERNIGHT_TITLE_OPEN = "☾ Last night's currency move, in today's Total.";
+const HOLIDAY_TITLE = "☾ The currency move over the US market holiday, beside the Total, not in it.";
 const OVERNIGHT_TITLE_SHUT = "☾ Tonight's currency move, beside the Total, not in it.";
 
 /**
@@ -93,6 +94,8 @@ export interface DaySplitProps {
   layout?: "inline" | "stacked" | "list";
   /** An ETF-twin estimate is on screen: the legend adds its one extra line. */
   estimate?: boolean;
+  /** A US market holiday: the night part is the holiday (FX keeps trading), so it reads "Holiday". */
+  holiday?: boolean;
   className?: string;
   "data-testid"?: string;
 }
@@ -147,6 +150,7 @@ export function DaySplit({
   marketOpen = false,
   layout = "inline",
   estimate = false,
+  holiday = false,
   className,
   "data-testid": testId = "day-split",
 }: DaySplitProps) {
@@ -163,9 +167,9 @@ export function DaySplit({
     </span>
   );
   const night = (
-    <span className="day-split__part" title={marketOpen ? OVERNIGHT_TITLE_OPEN : OVERNIGHT_TITLE_SHUT}>
+    <span className="day-split__part" title={holiday ? HOLIDAY_TITLE : marketOpen ? OVERNIGHT_TITLE_OPEN : OVERNIGHT_TITLE_SHUT}>
       <Moon className="day-split__icon" aria-hidden />
-      <span className="day-split__label">Overnight</span>
+      <span className="day-split__label">{holiday ? "Holiday" : "Overnight"}</span>
       {overnightPct !== null ? (
         <Percent ratio={overnightPct} signed colored />
       ) : (

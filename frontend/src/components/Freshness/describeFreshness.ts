@@ -1,4 +1,5 @@
-import { parseInstant } from "../../lib/format";
+import { formatTime, parseInstant } from "../../lib/format";
+import { stateWording } from "../MarketClock/chipWording";
 import type { LiveStatus } from "../../lib/live";
 import type { RefreshState } from "../../lib/refresh";
 import type { components } from "../../lib/api-types";
@@ -14,6 +15,11 @@ export interface FreshnessView {
   label: string;
   /** Phone top bar: the same facts in fewer words ("Closed · yesterday 22:00"). */
   short?: string;
+  /**
+   * Phone top bar, widest first: the words to try until one fits without a cut. Shortened by
+   * dropping words ("Live, updated 8:02 PM", "Live 8:02 PM", "Live"), never by an ellipsis.
+   */
+  variants?: string[];
   /** When the app last fetched prices ("Updated today 21:27"); shown beside the chip on wide screens. */
   updated?: string;
 }
@@ -32,6 +38,16 @@ export const latestInstant = (...values: (string | null | undefined)[]): string 
   }
   return best;
 };
+
+/** The market state as the phone chip words it ("Closed until 9:30 AM"), widest first, no dot form. */
+function stateVariants(f: FreshnessDto, state: string, open: boolean, opts: { phase?: MarketPhase | null } & StampOptions): string[] {
+  const target = (open ? f.next_close_at : f.next_open_at) ?? null;
+  const now = opts.now ?? new Date();
+  const at = target ? parseInstant(target).getTime() : Number.NaN;
+  const remaining = Number.isNaN(at) || at <= now.getTime() ? null : at - now.getTime();
+  const w = stateWording({ state, open, phase: opts.phase ?? null, remaining, target, now, timeZone: opts.timeZone });
+  return [...new Set([w.full, w.short, w.word])];
+}
 
 /** The "Updating…" chip while a refresh runs (historic downloads show their progress). */
 export function updatingView(refresh: Pick<RefreshState, "historical" | "done" | "total" | "label">): FreshnessView {
@@ -86,10 +102,10 @@ export function describeFreshness(
   const unlessSame = (when: string | null) => (when && updated === `Updated ${when}` ? undefined : updated);
   // The bell rang and the server has not settled it yet: say what is happening, never "Open" / "Live".
   if (opts.phase === "closing") {
-    return { status: "closed", label: "Closing · settling the closing prices", short: "Closing…", updated };
+    return { status: "closed", label: "Closing · settling the closing prices", short: "Closing…", variants: ["Closing"], updated };
   }
   if (opts.phase === "opening") {
-    return { status: "closed", label: "Market open · first prices in a moment", short: "Opening", updated };
+    return { status: "closed", label: "Market open · first prices in a moment", short: "Opening", variants: ["Opening"], updated };
   }
   const shut = opts.phase === "closed" || opts.phase === "holiday";
   if (freshness.market_state === "open" && !shut) {
@@ -98,7 +114,13 @@ export function describeFreshness(
     if (pricesLive && !freshness.feed_stalled_since) {
       const at = struck ?? fetched;
       const when = at ? formatStamp(at, stamp) : null;
-      return { status: "live", label: when ? `Live · ${when}` : "Live", updated: unlessSame(when) };
+      const clock = at ? formatTime(at, opts.timeZone) : null;
+      return {
+        status: "live",
+        label: when ? `Live · ${when}` : "Live",
+        variants: clock ? [`Live, updated ${clock}`, `Live ${clock}`, "Live"] : ["Live"],
+        updated: unlessSame(when),
+      };
     }
     if (freshness.feed_stalled_since) {
       // The provider answers but its quotes are frozen: say so, never "Live".
@@ -107,6 +129,7 @@ export function describeFreshness(
         status: "stale",
         label: `Delayed · provider prices stuck since ${since}`,
         short: `Delayed · ${since}`,
+        variants: [`Delayed since ${formatTime(freshness.feed_stalled_since, opts.timeZone)}`, "Delayed"],
         updated,
       };
     }
@@ -116,6 +139,7 @@ export function describeFreshness(
       status: "closed",
       label: when ? `Market open · prices as of ${when}` : "Market open",
       short: when ? `Open · ${when}` : "Market open",
+      variants: stateVariants(freshness, "Open", true, opts),
       updated: unlessSame(when),
     };
   }
@@ -133,6 +157,7 @@ export function describeFreshness(
     label: when ? `${word} · prices as of ${when}` : word,
     // Phone: just the day ("Closed · Fri"); today's close needs no date.
     short: day && day !== "today" && day !== "–" ? `${word} · ${day}` : word,
+    variants: stateVariants(freshness, word, false, opts),
     updated: unlessSame(when),
   };
 }

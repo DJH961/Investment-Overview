@@ -17,6 +17,8 @@ export interface HeroIntradayProps {
    * "Market open" pill steps aside while it is shown.
    */
   clock?: ReactNode;
+  /** A US market holiday: the head says "Market holiday", not "Market closed". */
+  holiday?: boolean;
 }
 
 /** viewBox units; the SVG stretches to its box (strokes stay 1.75 px). */
@@ -85,7 +87,7 @@ export function intradayShape(g: Pick<GraphDto, "points" | "reference" | "sessio
  * big graph below already draws 1D. While the graph loads the block keeps its
  * frame (dashes); once loaded with nothing to show it renders nothing.
  */
-export function HeroIntraday({ currency, now, clock }: HeroIntradayProps) {
+export function HeroIntraday({ currency, now, clock, holiday = false }: HeroIntradayProps) {
   const timeZone = useTimeZone();
   const graph = useGraph("1d", currency);
   const g = graph.data?.range === "1d" ? graph.data : undefined;
@@ -100,7 +102,7 @@ export function HeroIntraday({ currency, now, clock }: HeroIntradayProps) {
       {clock}
       <div className="hero-intraday__head">
         <span className="hero-intraday__label">{label}</span>
-        {!clock && <span className="hero-intraday__state">{g?.market_open ? "Market open" : "Market closed"}</span>}
+        {!clock && <span className="hero-intraday__state">{g?.market_open ? "Market open" : holiday ? "Market holiday" : "Market closed"}</span>}
       </div>
       <dl className="hero-intraday__facts">
         <div className="hero-intraday__fact">

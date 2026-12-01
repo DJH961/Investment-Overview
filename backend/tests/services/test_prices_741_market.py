@@ -221,3 +221,56 @@ def test_nav_funds_keep_their_after_close_publish(
     rows = prices_repo.recent_closes_by_instrument(session, [fund.id], on_or_before=D, limit=5)
     assert rows == {fund.id: [(D, Decimal("450.10"))]}
     assert price_cache_repo.get_last_refreshed_at_map(session, [fund.id])
+
+
+# ---- the Tiingo fallback and the intraday samples obey the same guard ----------------
+
+
+def test_tiingo_next_day_bar_is_never_stored(
+    session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from investment_dashboard.repositories import tiingo_state_repo as state_repo
+    from investment_dashboard.services import tiingo_fallback_wiring as wiring
+
+    now = datetime(2026, 6, 23, 22, 0, 0)  # 18:00 ET, after the close
+    today = date(2026, 6, 23)
+    instr = instruments_repo.get_or_create(session, symbol="VTI", asset_class="etf")
+    price_cache_repo.upsert_last_refreshed_at(session, instr.id, now - timedelta(hours=2))
+    prices_repo.upsert_closes(session, instr.id, {date(2026, 6, 18): Decimal("100")})
+    session.flush()
+    state = state_repo.load(session, now)
+    state.stale_since["VTI"] = now - timedelta(hours=2)
+    state_repo.save(session, state)
+
+    monkeypatch.setattr(prices_service, "_resolve_tiingo_token", lambda: "tok")
+    monkeypatch.setattr(
+        prices_service,
+        "fetch_closes",
+        lambda *a, **k: (_ for _ in ()).throw(prices_service.YFinanceError("down")),
+    )
+    monkeypatch.setattr(
+        wiring.tiingo_client,
+        "fetch_closes",
+        lambda symbols, start, end, *, token: {
+            s: {today: Decimal("123.45"), today + timedelta(days=1): Decimal("150")}
+            for s in symbols
+        },
+    )
+    prices_service.refresh_due_prices(session, today=today, now=now)
+    rows = prices_repo.recent_closes_by_instrument(
+        session, [instr.id], on_or_before=today + timedelta(days=3), limit=5
+    )
+    assert [d for d, _ in rows[instr.id]] == [today, date(2026, 6, 18)]
+
+
+def test_intraday_keeps_only_regular_session_samples() -> None:
+    from investment_dashboard.services import intraday_snapshots_service as svc
+
+    rows = {
+        _naive_utc(datetime(2026, 11, 24, 8, 0, tzinfo=NY)): Decimal("1"),  # pre-market
+        _naive_utc(datetime(2026, 11, 24, 10, 0, tzinfo=NY)): Decimal("2"),  # in session
+        _naive_utc(datetime(2026, 11, 24, 16, 0, tzinfo=NY)): Decimal("3"),  # the close
+        _naive_utc(datetime(2026, 11, 24, 21, 30, tzinfo=NY)): Decimal("4"),  # night session
+        _naive_utc(datetime(2026, 11, 29, 21, 30, tzinfo=NY)): Decimal("5"),  # Sunday night
+    }
+    assert sorted(svc._regular_only(rows).values()) == [Decimal("2"), Decimal("3")]

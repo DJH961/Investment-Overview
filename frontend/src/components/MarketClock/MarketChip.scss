@@ -21,6 +21,8 @@
   font-weight: var(--font-weight-medium);
   white-space: nowrap;
   cursor: pointer;
+  // Wrapped to its own line (no room beside the label) it stays at the right edge.
+  margin-inline-start: auto;
 
   // The mini progress bar: a soft neutral fill behind the text with a firm 2 px line
   // along its foot, so it reads as progress (never a line through the digits).
@@ -77,7 +79,8 @@
     }
   }
 
-  // Room check: the hero head row (label, optional "≈ est." chip, this chip). Four tiers,
+  // Room check: the hero head row (label, the "≈" chip, this chip; the head collapses the
+  // chip to its icon on phones and wraps this chip to its own line before it shortens). Four tiers,
   // widest first: full ("Closed until Mon 9:30 AM"), short ("Closed until Mon"), brief
   // ("Closed · Mon", only when even "until" does not fit), word ("Closed").
   &__short,
@@ -96,7 +99,7 @@
     }
   }
 
-  @container hero-head (max-width: 20rem) {
+  @container hero-head (max-width: 17.5rem) {
     &__short {
       display: none;
     }
@@ -106,48 +109,12 @@
     }
   }
 
-  @container hero-head (max-width: 17.5rem) {
+  @container hero-head (max-width: 15rem) {
     &__brief {
       display: none;
     }
 
     &__word {
-      display: inline;
-    }
-  }
-
-  // With the "≈ est." chip beside it the row has less room: every step comes earlier.
-  @container hero-head (max-width: 26.5rem) {
-    .overview-hero__head--est & {
-      gap: var(--space-1);
-      padding: 0 var(--space-2);
-    }
-
-    .overview-hero__head--est &__text {
-      display: none;
-    }
-
-    .overview-hero__head--est &__short {
-      display: inline;
-    }
-  }
-
-  @container hero-head (max-width: 23rem) {
-    .overview-hero__head--est &__short {
-      display: none;
-    }
-
-    .overview-hero__head--est &__brief {
-      display: inline;
-    }
-  }
-
-  @container hero-head (max-width: 19.5rem) {
-    .overview-hero__head--est &__brief {
-      display: none;
-    }
-
-    .overview-hero__head--est &__word {
       display: inline;
     }
   }

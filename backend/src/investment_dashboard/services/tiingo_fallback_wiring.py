@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from investment_dashboard.adapters import tiingo_client
 from investment_dashboard.adapters._retry import RateLimitedError
 from investment_dashboard.domain.instruments import NAV_ASSET_CLASSES, fetch_symbol
-from investment_dashboard.domain.market_hours import is_us_market_holiday
+from investment_dashboard.domain.market_hours import guard_daily_closes, is_us_market_holiday
 from investment_dashboard.repositories import (
     instrument_overrides_repo,
     price_cache_repo,
@@ -239,7 +239,7 @@ def _note_failure(state: state_repo.TiingoDesktopState, exc: Exception, now_utc:
     _save_state_best_effort(state)
 
 
-def apply_desktop_fallback(
+def apply_desktop_fallback(  # noqa: PLR0915 - one narrated fallback round
     session: Session,
     cache: Session,
     *,
@@ -329,6 +329,13 @@ def apply_desktop_fallback(
         if instr is None:
             continue
         filtered = {d: c for d, c in outcome.closes[symbol].items() if d >= write_cutoff}
+        # 23/5: a US market bar dated after the settled session is never a close (a NAV
+        # fund keeps its after-close publish; other currencies follow their own clock).
+        if (
+            instr.asset_class not in NAV_ASSET_CLASSES
+            and (instr.native_currency or "").upper() == "USD"
+        ):
+            filtered = guard_daily_closes(filtered, now=now_utc)
         result[symbol] = prices_repo.upsert_closes(cache, instr.id, filtered, source="tiingo")
         price_cache_repo.upsert_last_refreshed_at(cache, instr.id, now_utc)
 

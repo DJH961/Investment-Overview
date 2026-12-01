@@ -27,7 +27,7 @@ export interface HealthSummary {
 
 export interface TopBarProps {
   title: string;
-  freshness: { status: FreshnessStatus; label: string; short?: string; updated?: string };
+  freshness: { status: FreshnessStatus; label: string; short?: string; variants?: string[]; updated?: string };
   /** The portfolio's value and day move: the same place on every view (phone: under the title). */
   summary?: ShellSummary;
   /** Show the desktop summary pill (default). Off while the expanded sidebar shows the same figures. */
@@ -193,6 +193,7 @@ export function TopBar({
                 className="top-bar__freshness"
                 status={freshness.status}
                 label={shortChip ? freshness.short! : freshness.label}
+                variants={shortChip ? freshness.variants : undefined}
                 title={shortChip ? freshness.label : freshness.updated}
                 // Phone: ONE status line ("● Live · Today 21:57"), never stacked: the bar
                 // stays at three lines at most (title, figures, status), clock included.

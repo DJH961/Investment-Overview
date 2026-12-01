@@ -73,7 +73,7 @@ export function MarketChip({ freshness, live = false, currency, now }: MarketChi
         </span>
       </button>
       <Sheet open={open} onOpenChange={setOpen} title="Market clock">
-        <HeroIntraday currency={currency} now={now} clock={<MarketClock freshness={freshness} now={now} variant="sheet" fire={false} />} />
+        <HeroIntraday currency={currency} now={now} holiday={freshness.market_state === "holiday"} clock={<MarketClock freshness={freshness} now={now} variant="sheet" fire={false} />} />
       </Sheet>
     </>
   );
