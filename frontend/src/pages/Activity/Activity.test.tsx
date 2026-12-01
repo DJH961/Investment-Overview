@@ -94,19 +94,20 @@ function renderPage() {
 }
 
 describe("Activity", () => {
-  it("shows the conversion batch or the ECB rate for each deposit", async () => {
+  it("opens a deposit to its receipt: description, conversion links and the average rate", async () => {
     stub();
     renderPage();
-    expect(await screen.findByText(/Conversion .*1\.2500 USD\/EUR/)).toBeInTheDocument();
-    expect(screen.getByText("ECB rate")).toBeInTheDocument();
+    fireEvent.click(await screen.findAllByText("10 Mar 2025").then((e) => e[0]!));
+    expect(screen.getByText("March top-up")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Conversion/ })).toHaveAttribute("href", "/conversions?open=1#conversion-1");
+    expect(screen.getByText("1.2500")).toBeInTheDocument();
   });
 
-  it("groups contributions by year, with the description and a second-currency line", async () => {
+  it("groups contributions by year, older years folded, with a second-currency line", async () => {
     stub();
     renderPage();
     expect(await screen.findByRole("button", { name: /2025/ })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("button", { name: /2024/ })).toHaveAttribute("aria-expanded", "false"); // older years start folded
-    expect(screen.getAllByText("March top-up").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/1,000\.00/).length).toBeGreaterThan(0);
   });
 

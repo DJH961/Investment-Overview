@@ -70,7 +70,12 @@
     line-height: var(--line-height-tight);
   }
 
+  &__group {
+    min-width: 0;
+  }
+
   &__rows {
+    min-width: 0;
     margin: 0;
     padding: 0;
     border-top: var(--border-width) solid var(--color-border);
@@ -79,142 +84,85 @@
 }
 
 .phone-act-row {
+  min-width: 0;
   border-bottom: var(--border-width) solid var(--color-border);
 
+  // Line 1 date and amount, line 2 account and the other amount, line 3 tags.
   &__btn {
     display: grid;
-    grid-template-columns: var(--phone-act-gutter) minmax(0, 1fr) auto minmax(4.5rem, auto);
-    grid-template-rows: auto auto;
-    column-gap: var(--space-2);
-    align-items: center;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title main"
+      "sub second";
+    column-gap: var(--space-3);
+    row-gap: 2px;
+    align-items: baseline;
     width: 100%;
-    min-height: 3.25rem;
-    padding: var(--space-2) 0;
+    padding: var(--space-3) 0 var(--space-1);
     border: 0;
     background: none;
     color: inherit;
     font: inherit;
     text-align: left;
     cursor: pointer;
+    font-variant-numeric: tabular-nums;
 
     &:focus-visible {
       @include m.focus-ring;
     }
   }
 
-  &__chevron {
-    grid-row: 1 / span 2;
-    width: var(--icon-sm);
-    height: var(--icon-sm);
-    color: var(--color-faint);
-    transform: rotate(-90deg);
-    transition: transform 0.15s ease;
-
-    @include m.reduced-motion {
-      transition: none;
-    }
-  }
-
-  &--open &__chevron {
-    transform: none;
-  }
-
-  &__title,
-  &__sub {
-    grid-column: 2;
+  &__title {
+    grid-area: title;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  &__title {
     font-size: var(--font-size-md);
-  }
-
-  &__main,
-  &__second {
-    grid-column: 3;
-    text-align: right;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
+    font-weight: var(--font-weight-medium);
   }
 
   &__main {
+    grid-area: main;
+    justify-self: end;
+    white-space: nowrap;
     font-size: var(--font-size-md);
-    font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-medium);
+  }
+
+  &__sub {
+    grid-area: sub;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__second {
+    grid-area: second;
+    justify-self: end;
+    white-space: nowrap;
   }
 
   &__sub,
-  &__second,
-  &__pillsub {
-    color: var(--color-muted);
-    font-size: var(--font-size-xs);
-  }
-
-  &__pill {
-    grid-column: 4;
-    justify-self: end;
-    box-sizing: border-box;
-    min-width: 0;
-    max-width: 6rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    padding: 1px var(--space-2);
-    border-radius: var(--radius-full);
-    background: var(--color-surface-2);
+  &__second {
     color: var(--color-muted);
     font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-semibold);
-    text-align: center;
   }
 
-  &__pillsub {
-    grid-column: 4;
-    justify-self: center;
-    max-width: 100%;
+  &__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+    padding: 0 0 var(--space-3);
+  }
+
+  // The opened receipt: its own surface step, rounded, a little air under it.
+  &__panel {
     min-width: 0;
-    text-align: center;
-    white-space: nowrap;
+    margin-bottom: var(--space-3);
     overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  &__details {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2) var(--space-3);
-    margin: 0;
-    padding: 0 0 var(--space-3) calc(var(--phone-act-gutter) + var(--space-2));
-  }
-
-  &__detail {
-    min-width: 0;
-
-    // Long text (the description): the whole row, label above value.
-    &--wide {
-      grid-column: 1 / -1;
-    }
-  }
-
-  &__label {
-    color: var(--color-muted);
-    font-size: var(--font-size-xs);
-    line-height: var(--line-height-tight);
-  }
-
-  &__value {
-    margin: 0;
-    font-size: var(--font-size-sm);
-    overflow-wrap: anywhere;
-
-    // A description can be a sentence or two: smaller type, wraps freely, keeps its line breaks.
-    &--text {
-      font-size: var(--font-size-xs);
-      line-height: var(--line-height-base);
-      white-space: pre-wrap;
-    }
+    border-radius: var(--radius-md);
   }
 }
 
