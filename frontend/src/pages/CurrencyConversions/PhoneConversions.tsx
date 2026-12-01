@@ -9,6 +9,7 @@ import { Link } from "react-router";
 import { formatDate, formatNumber, getFormatPrefs } from "../../lib/format";
 import type { FxConversion } from "../../lib/queries/manage";
 import { EstChip } from "../Transactions/EstChip";
+import { AutoBadge, autoNote } from "./AutoBadge";
 import { directionOf } from "./ConversionRow";
 import "./PhoneConversions.scss";
 import { ecbCell, offPctText, offPctWords, providerLabel } from "./matching";
@@ -142,6 +143,12 @@ function PhoneConversionRow({
           {!back && c.provider && providerLabel(c.provider)}
           {!back && !c.provider && "Conversion"}
           {c.is_estimate && " · est."}
+          {c.is_auto && (
+            <>
+              {" "}
+              <AutoBadge isAuto planName={c.plan_name} />
+            </>
+          )}
         </span>
         <span className="phone-conv__from">
           from <Money amount={fromAmt} currency={fromCcy} />
@@ -195,6 +202,7 @@ function PhoneConversionRow({
             <span className="phone-conv__menu">{menu}</span>
             </div>
           </dl>
+          {c.is_auto && <p className="phone-conv__note">{autoNote(c.plan_name)}</p>}
           {note && <p className="phone-conv__note">{note}</p>}
           {trail &&
             (back ? (

@@ -9,6 +9,7 @@ import { Money } from "../../components/Money";
 import { formatDate, formatMoney, formatNumber, getFormatPrefs } from "../../lib/format";
 import type { FxConversion } from "../../lib/queries/manage";
 import { EstChip } from "../Transactions/EstChip";
+import { AutoBadge, autoNote } from "./AutoBadge";
 import { ecbCell, offPctText, offPctWords, providerLabel } from "./matching";
 
 /** "20 Oct": the short day a deposit chip shows (the year is the fold's title). */
@@ -146,6 +147,7 @@ export function ConversionRow({
             </Chip>
           )}
           {c.is_estimate && onSettle && <EstChip onOpen={onSettle} />}
+          <AutoBadge isAuto={c.is_auto} planName={c.plan_name} />
           {note && (
             <span className="conv__note conv__note--wide" title={note} data-truncate-ok>
               {note}
@@ -280,6 +282,7 @@ export function ConversionRow({
               <Money amount={kept} currency="USD" />
             </Fact>
           )}
+          {c.is_auto && <p className="conv__note conv__note--detail">{autoNote(c.plan_name)}</p>}
           {note && <p className="conv__note conv__note--detail">{note}</p>}
         </dl>
       )}

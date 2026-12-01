@@ -248,13 +248,6 @@ export function Periods() {
         <EmptyState icon={<Inbox aria-hidden />} title="No periods yet" description="Import transactions to see returns." />
       ) : (
         <div className="periods-page__grid">
-          <RecapCard
-            currency={currency}
-            place="periods"
-            period={recapPeriod}
-            periods={recapPeriods}
-            onPeriod={setRecapPeriod}
-          />
           {view === "year" && recent.length > 1 && (
             <div className="periods-page__stage">
               <Card variant="plain" title="Growth per month" meta="Last 24 months" collapsibleId="periods.bars">
@@ -294,6 +287,14 @@ export function Periods() {
               </Card>
             </>
           )}
+          {/* Below the period tables: folded to one line, a month at a time. */}
+          <RecapCard
+            currency={currency}
+            place="periods"
+            period={recapPeriod}
+            periods={recapPeriods}
+            onPeriod={setRecapPeriod}
+          />
           <Card title="How these are computed" collapsibleId="periods.method" defaultOpen={false}>
             <p className="periods-page__note">
               Growth is time-weighted (TWR): sub-period returns are chained so deposits and withdrawals do not count as

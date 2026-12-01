@@ -56,6 +56,87 @@
     flex: none;
   }
 
+  // Periods: a text toggle ('Details' / 'Hide') so the fold is a word, not just a chevron.
+  &__toggle {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: var(--control-height-sm);
+    padding: 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--color-muted);
+    font: inherit;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--color-fg);
+    }
+
+    &:focus-visible {
+      @include m.focus-ring;
+    }
+  }
+
+  // Phones: the chevron alone, so the title keeps its room.
+  &__toggle-text {
+    @include m.phone {
+      @include m.visually-hidden;
+    }
+  }
+
+  &__chevron {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+    transition: transform 0.15s ease;
+
+    @include m.reduced-motion {
+      transition: none;
+    }
+
+    &--open {
+      transform: rotate(180deg);
+    }
+  }
+
+  // Folded: one wrapping line of the three headline figures.
+  &__summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    margin: 0;
+    padding: var(--space-3) var(--space-5);
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+
+    @include m.phone {
+      padding: var(--space-3) var(--space-4);
+    }
+  }
+
+  &__sum {
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  &__sum-label {
+    color: var(--color-muted);
+  }
+
+  // A switch in flight: the old figures stay, dimmed, instead of a skeleton.
+  &--switching {
+    opacity: 0.6;
+    transition: opacity 0.15s ease;
+
+    @include m.reduced-motion {
+      transition: none;
+    }
+  }
+
   // As `.daily-brief__facts`: each figure draws its left and top hairline, the
   // negative margin clips the outer ones. Flex, so every row fills.
   &__facts {

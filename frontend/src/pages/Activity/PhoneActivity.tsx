@@ -19,8 +19,10 @@ export interface PhoneActivityItem {
   /** Far right: short label and one muted line under it. */
   pill: string;
   pillSub?: string;
+  /** Replaces the muted line under the pill (an "Auto" tag): words, never color alone. */
+  badge?: ReactNode;
   /** Disclosed on tap, label above value. */
-  details: { label: string; value: ReactNode }[];
+  details: { label: string; value: ReactNode; /** Long text: full width, smaller type. */ text?: boolean }[];
 }
 
 const otherCcy = (c: ReportingCurrency): ReportingCurrency => (c === "EUR" ? "USD" : "EUR");
@@ -57,19 +59,19 @@ function Row({
         <ChevronDown className="phone-act-row__chevron" aria-hidden />
         <span className="phone-act-row__title">{item.title}</span>
         <span className="phone-act-row__main">{main !== null && <Money amount={main} currency={currency} />}</span>
-        <span className="phone-act-row__pill">{item.pill}</span>
+        <span className="phone-act-row__pill" title={item.pill}>{item.pill}</span>
         <span className="phone-act-row__sub" data-truncate-ok title={typeof item.sub === "string" ? item.sub : undefined}>{item.sub}</span>
         <span className="phone-act-row__second">
           {second !== null && <Money amount={second} currency={otherCcy(currency)} />}
         </span>
-        <span className="phone-act-row__pillsub">{item.pillSub}</span>
+        <span className="phone-act-row__pillsub">{item.badge ?? item.pillSub}</span>
       </button>
       {open && (
         <dl className="phone-act-row__details">
           {item.details.map((d) => (
-            <div className="phone-act-row__detail" key={d.label}>
+            <div className={`phone-act-row__detail${d.text ? " phone-act-row__detail--wide" : ""}`} key={d.label}>
               <dt className="phone-act-row__label">{d.label}</dt>
-              <dd className="phone-act-row__value">{d.value}</dd>
+              <dd className={`phone-act-row__value${d.text ? " phone-act-row__value--text" : ""}`}>{d.value}</dd>
             </div>
           ))}
         </dl>
