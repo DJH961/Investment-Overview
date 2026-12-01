@@ -1,4 +1,4 @@
-import { PencilLine, Repeat } from "lucide-react";
+import { Clock, Repeat } from "lucide-react";
 import { useState } from "react";
 import { Chip } from "../../components/Chip";
 import "./EstChip.scss";
@@ -8,8 +8,8 @@ import { useEstimates, type EstimateRow } from "../../lib/queries/recurring";
 export function EstChip({ onOpen }: { onOpen: () => void }) {
   return (
     <button type="button" className="est-chip" aria-label="Estimated row: settle it" onClick={onOpen}>
-      <Chip size="sm" tone="estimate" icon={<PencilLine aria-hidden />}>
-        est.
+      <Chip size="sm" tone="accent" outline icon={<Clock aria-hidden />}>
+        To confirm
       </Chip>
     </button>
   );
@@ -18,6 +18,18 @@ export function EstChip({ onOpen }: { onOpen: () => void }) {
 /** The tooltip / detail text of an auto row: which plan added it. */
 export const autoTitle = (planName: string | null | undefined) =>
   planName ? `Added by plan ${planName}` : "Added by a recurring plan";
+
+/**
+ * The caption of an Auto row: "Added by your monthly deposit plan" from the server's plan label
+ * ("Deposit plan, every month"); an odd cadence reads "Added by your deposit plan, every 2 weeks".
+ */
+export function autoCaption(planName: string | null | undefined): string {
+  const m = /^(\w+) plan, every (day|week|month)$/.exec(planName ?? "");
+  if (m) return `Added by your ${{ day: "daily", week: "weekly", month: "monthly" }[m[2]]} ${m[1].toLowerCase()} plan`;
+  const odd = /^(\w+) plan, (every .+)$/.exec(planName ?? "");
+  if (odd) return `Added by your ${odd[1].toLowerCase()} plan, ${odd[2]}`;
+  return "Added by a recurring plan";
+}
 
 /** "Auto" tag on a row a recurring plan added (estimate or confirmed): a word plus an icon, never color alone. */
 export function AutoBadge({ planName }: { planName?: string | null }) {

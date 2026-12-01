@@ -1,4 +1,4 @@
-import { ChevronDown, Pencil, Tag } from "lucide-react";
+import { ChevronDown, Clock, Pencil, Route, Tag, Wallet } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { FOLD_KEY_PREFIX } from "../../components/Card";
@@ -8,10 +8,10 @@ import type { TrailKind } from "../../lib/journey-types";
 import type { TransactionOut } from "../../lib/queries/ledger";
 import type { LedgerMonth } from "../../lib/queries/ledgerAll";
 import type { DepositMatch } from "../../lib/queries/manage";
+import { Chip } from "../../components/Chip";
 import { usePersistentState } from "../../lib/usePersistentState";
-import { AutoBadge, autoTitle, EstChip } from "./EstChip";
+import { AutoBadge, autoCaption, autoTitle } from "./EstChip";
 import { formatPrice, formatQuantity, num } from "./numbers";
-import { RateChip, TrailChip } from "./RateChip";
 
 type Ccy = "EUR" | "USD";
 
@@ -46,7 +46,7 @@ type RowProps = Omit<PhoneTransactionsProps, "rows" | "months" | "monthLabel"> &
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="phone-tx-detail__cell">
+    <div className="phone-tx-detail__line">
       <dt className="phone-tx-detail__label">{label}</dt>
       <dd className="phone-tx-detail__value">{children}</dd>
     </div>
@@ -63,7 +63,6 @@ function TxRow({ row: r, currency, depositMap, kindLabel, trailKindOf, onEdit, o
   const match = depositMap.get(r.id);
   const trail = trailKindOf(r);
   const fees = num(r.fees_native);
-  const chips = Boolean(match || trail || r.is_estimate || r.is_auto);
   return (
     <li className={`phone-tx${open ? " phone-tx--open" : ""}`} data-tx={r.id}>
       <button type="button" className="phone-tx__row" aria-expanded={open} aria-label={`${r.symbol || r.account} ${formatDate(r.date)}`} onClick={onToggle}>
@@ -81,50 +80,69 @@ function TxRow({ row: r, currency, depositMap, kindLabel, trailKindOf, onEdit, o
         </span>
         <span className="phone-tx__sub phone-tx__sub--left">
           {shortDate(r.date)}
-          {qty ? ` · ${qty} sh` : ""}
         </span>
         <span className="phone-tx__sub">
           {second !== null && <Money amount={second} currency={other} signed />}
           {second === null && nativeOther && <Money amount={num(r.net_native)} currency={r.currency} signed />}
         </span>
         <span className="phone-tx__sub phone-tx__sub--pill" title={r.is_auto ? autoTitle(r.plan_name) : undefined}>
-          {r.is_estimate ? "estimate" : r.is_auto ? "Auto" : ""}
+          {r.is_estimate ? (
+            <Chip size="sm" tone="accent" outline icon={<Clock aria-hidden />}>
+              To confirm
+            </Chip>
+          ) : r.is_auto ? (
+            <AutoBadge planName={r.plan_name} />
+          ) : null}
         </span>
       </button>
       {open && (
         <div className="phone-tx-detail">
-          <dl className="phone-tx-detail__grid">
-            <Detail label="Account">{r.account}</Detail>
-            <Detail label="Fees">{fees ? <Money amount={fees} currency={r.currency} /> : MISSING}</Detail>
-            <Detail label="Source">{r.source ?? MISSING}</Detail>
-            {r.is_auto && <Detail label="Plan">{autoTitle(r.plan_name)}</Detail>}
-            {nativeOther && (
+          {r.is_auto && (
+            <p className="phone-tx-detail__caption">
+              <AutoBadge planName={r.plan_name} />
+              {autoCaption(r.plan_name)}
+            </p>
+          )}
+          <dl className="phone-tx-detail__list">
+            {r.symbol && <Detail label="Account">{r.account}</Detail>}
+            {qty && <Detail label="Shares">{qty}</Detail>}
+            {price && <Detail label="Price">{price}</Detail>}
+            {fees ? (
+              <Detail label="Fees">
+                <Money amount={fees} currency={r.currency} />
+              </Detail>
+            ) : null}
+            {nativeOther && second !== null && (
               <Detail label={`Net (${r.currency})`}>
                 <Money amount={num(r.net_native)} currency={r.currency} signed />
               </Detail>
             )}
-            {second !== null && (
-              <Detail label={`${currency === "EUR" ? "USD" : "EUR"} basis`}>
-                <Money amount={second} currency={other} signed />
-              </Detail>
-            )}
-            {qty && <Detail label="Shares">{qty}</Detail>}
-            {price && <Detail label="Price">{price}</Detail>}
+            <Detail label="Source">{r.source ?? MISSING}</Detail>
           </dl>
           <div className="phone-tx-detail__actions">
-            {match && <RateChip match={match} onOpen={onOpenRate} />}
-            {!match && trail && <TrailChip kind={trail} onOpen={() => onOpenTrail(trail, r.id)} />}
-            {r.is_auto && <AutoBadge planName={r.plan_name} />}
-            {r.is_estimate && <EstChip onOpen={() => onOpenEst(r.id)} />}
-            {chips && <span className="phone-tx-detail__spacer" />}
+            {r.is_estimate && (
+              <button type="button" className="phone-tx-detail__action phone-tx-detail__action--accent" aria-label="Estimated row: settle it" onClick={() => onOpenEst(r.id)}>
+                <Clock aria-hidden /> Confirm
+              </button>
+            )}
+            <button type="button" className="phone-tx-detail__action" aria-label={`Edit transaction ${r.id}`} onClick={() => onEdit(r)}>
+              <Pencil aria-hidden /> Edit
+            </button>
+            {trail && (
+              <button type="button" className="phone-tx-detail__action" aria-label={`Money trail for transaction ${r.id}`} onClick={() => onOpenTrail(trail, r.id)}>
+                <Route aria-hidden /> Trail
+              </button>
+            )}
+            {match && (
+              <button type="button" className="phone-tx-detail__action" aria-label="How this deposit was converted" onClick={() => onOpenRate(match)}>
+                <Wallet aria-hidden /> Rate
+              </button>
+            )}
             {r.instrument_id != null && (
               <Link to={`/instruments?id=${r.instrument_id}`} className="phone-tx-detail__action" aria-label={`Edit instrument ${r.symbol}`}>
                 <Tag aria-hidden /> Instrument
               </Link>
             )}
-            <button type="button" className="phone-tx-detail__action" aria-label={`Edit transaction ${r.id}`} onClick={() => onEdit(r)}>
-              <Pencil aria-hidden /> Edit
-            </button>
           </div>
         </div>
       )}
@@ -158,7 +176,7 @@ function MonthGroup({
         <span className="phone-tx-month__net">{totals && <Money amount={net} currency={list.currency} signed colored />}</span>
         <span className="phone-tx-month__sub">
           {totals ? `${totals.count} ${totals.count === 1 ? "transaction" : "transactions"}` : ""}
-          {totals && rows.length < totals.count ? ` · ${rows.length} on this page` : ""}
+          {totals && rows.length < totals.count ? `, ${rows.length} on this page` : ""}
           {totals?.fx_incomplete && <span className="phone-tx-month__warn">no rate</span>}
         </span>
         <span className="phone-tx-month__sub phone-tx-month__sub--right">{totals ? "net" : ""}</span>
