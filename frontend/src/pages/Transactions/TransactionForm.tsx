@@ -8,6 +8,7 @@ import { getFormatPrefs, todayIn } from "../../lib/format";
 import { parseDecimal, toApiDecimal } from "../../lib/parseDecimal";
 import { fieldErrors, type TransactionOut, type TransactionWrite } from "../../lib/queries/ledger";
 import { reconcileTrade } from "../../lib/queries/transactions-extra";
+import { trimDecimal } from "./numbers";
 
 export const KIND_OPTIONS: SelectOption[] = [
   { value: "buy", label: "Buy" },
@@ -54,7 +55,8 @@ interface FormState {
 }
 
 /** Ledger values are signed; the form takes positive magnitudes. */
-const magnitude = (v: string | null | undefined) => (v ? v.replace(/^[-+]/, "") : "");
+const magnitude = (v: string | null | undefined, minDecimals = 2) =>
+  v ? trimDecimal(v.replace(/^[-+]/, ""), minDecimals) : "";
 
 function initial(row: TransactionOut | null, accounts: SelectOption[]): FormState {
   return {
@@ -62,12 +64,14 @@ function initial(row: TransactionOut | null, accounts: SelectOption[]): FormStat
     kind: row?.kind ?? "buy",
     date: row?.date ?? todayIn(getFormatPrefs().timeZone),
     symbol: row?.symbol ?? "",
-    quantity: magnitude(row?.quantity),
+    quantity: magnitude(row?.quantity, 0),
     price: magnitude(row?.price_native),
-    total: magnitude(row?.gross_native),
+    // Cash-only kinds (deposit, withdrawal, ...) carry no gross: their amount is net_native.
+    total: magnitude(row?.gross_native ?? (TRADE_KINDS.has(row?.kind ?? "") ? null : row?.net_native)),
     fees: magnitude(row?.fees_native),
     description: row?.description ?? "",
-    route: true,
+    // A new cash move defaults to booking the fund leg; an edit leaves legs alone unless asked.
+    route: !row,
   };
 }
 
@@ -88,7 +92,7 @@ export function TransactionForm({ row, accounts, busy, serverError, onSubmit, on
   const server = serverError ? fieldErrors(serverError) : {};
   const err = (key: string) => errors[key] ?? server[key];
   const isTrade = TRADE_KINDS.has(state.kind);
-  const canRoute = !row && CASH_MOVE_KINDS.has(state.kind);
+  const canRoute = CASH_MOVE_KINDS.has(state.kind);
   const [check, setCheck] = useState<{ ok: boolean; text: string } | null>(null);
   const checkSeq = useRef(0);
 
@@ -192,7 +196,11 @@ export function TransactionForm({ row, accounts, busy, serverError, onSubmit, on
         </Field>
         <Field label="Kind" error={err("kind")}>
           {(c) => (
-            <Select id={c.id} options={KIND_OPTIONS} value={state.kind} onValueChange={(v) => set("kind", v)} invalid={c.invalid} />
+            <Select id={c.id} options={KIND_OPTIONS} value={state.kind} onValueChange={(v) => {
+                set("kind", v);
+                // Editing a row into a cash move: it needs a fund leg it never had.
+                if (row && CASH_MOVE_KINDS.has(v) && !CASH_MOVE_KINDS.has(row.kind)) set("route", true);
+              }} invalid={c.invalid} />
           )}
         </Field>
         <Field label="Date" error={err("date")}>

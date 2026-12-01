@@ -1,4 +1,4 @@
-import { PencilLine } from "lucide-react";
+import { PencilLine, Repeat } from "lucide-react";
 import { useState } from "react";
 import { Chip } from "../../components/Chip";
 import "./EstChip.scss";
@@ -12,6 +12,19 @@ export function EstChip({ onOpen }: { onOpen: () => void }) {
         est.
       </Chip>
     </button>
+  );
+}
+
+/** The tooltip / detail text of an auto row: which plan added it. */
+export const autoTitle = (planName: string | null | undefined) =>
+  planName ? `Added by plan ${planName}` : "Added by a recurring plan";
+
+/** "Auto" tag on a row a recurring plan added (estimate or confirmed): a word plus an icon, never color alone. */
+export function AutoBadge({ planName }: { planName?: string | null }) {
+  return (
+    <Chip size="sm" tone="neutral" outline icon={<Repeat aria-hidden />} title={autoTitle(planName)} className="auto-badge">
+      Auto
+    </Chip>
   );
 }
 
