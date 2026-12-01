@@ -62,8 +62,8 @@ describe("clockView", () => {
       now: new Date("2026-11-26T16:00:00Z"),
       timeZone: "UTC",
     });
-    expect(lbl.long).toBe("Holiday · opens Fri 14:30");
-    expect(lbl.short).toBe("Holiday · Fri 14:30");
+    expect(lbl.long).toBe("Holiday until Fri 14:30");
+    expect(lbl.short).toBe("Holiday until Fri");
   });
 
   it("a target in the past never shows a negative time", () => {

@@ -101,7 +101,7 @@ describe("the top bar chip, the phase and the day words at every open / close mo
   it("once closed the clock reads like any shut market, not 'Bell! Closing time'", () => {
     const base = { open: false, remaining: 17 * 3_600_000, target: "2026-11-25T14:30:00Z", now: new Date("2026-11-24T21:04:00Z"), timeZone: "UTC" };
     expect(clockLabel({ ...base, bellRang: "close", phase: "closing" }).short).toBe("Bell! Closing time");
-    expect(clockLabel({ ...base, bellRang: "close", phase: "closed" })).toEqual({ long: "Opens in 17 h", short: "Opens in 17 h" });
+    expect(clockLabel({ ...base, bellRang: "close", phase: "closed" })).toEqual({ long: "Closed until 14:30", short: "Closed until 14:30" });
   });
 
   it("a holding's price stamp never says live while closing or closed", () => {
@@ -114,7 +114,7 @@ describe("the top bar chip, the phase and the day words at every open / close mo
   it("the overnight chip is for the weeknight between two sessions only; the movers card names the hero's day", () => {
     expect(dayWords("closed", "2026-11-24", "UTC", true).night).toBe(true); // Tue evening, next open Wed
     expect(dayWords("closed", "2026-11-27", "UTC", false).night).toBe(false); // Fri close, next open Mon
-    expect(dayWords("holiday", "2026-11-26", "UTC", false).night).toBe(false);
+    expect(dayWords("holiday", "2026-11-26", "UTC", false)).toMatchObject({ night: true, holiday: true }); // a holiday is one long night
     const o = { timeZone: "UTC", now: new Date("2026-11-29T22:20:00Z") };
     expect(moversBasisLabel("2026-11-27", o)).toBe(dayMoveLabel("2026-11-27", o));
   });

@@ -25,7 +25,8 @@
  * Moments: `preopen` (10 min before the open), `opening` (open, no prices yet),
  * `firsttick`, `preclose` (2 min before the close), `closing` (bell rang, close being
  * settled), `closed`, `fxfri` (Friday after the FX close), `fxsun` (Sunday after the
- * FX reopen), or an ISO instant such as `2026-11-24T20:58:00Z`. Named moments fall on
+ * FX reopen), `holiday` (Thanksgiving 2026, noon), `halfday` (Black Friday 2026, 15 min
+ * before the 13:00 close), or an ISO instant such as `2026-11-24T20:58:00Z`. Named moments fall on
  * the recorded Tuesday of the browser's week, so weekdays line up. `?at=live` clears it.
  */
 

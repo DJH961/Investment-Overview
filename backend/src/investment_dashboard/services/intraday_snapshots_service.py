@@ -82,6 +82,7 @@ from investment_dashboard.domain.instruments import NAV_ASSET_CLASSES, SYNTHETIC
 from investment_dashboard.domain.late_data import Divergence, Holding, value_at_rate
 from investment_dashboard.domain.market_hours import (
     exchange_today,
+    is_regular_session_quote,
     is_us_market_holiday,
     is_us_market_open,
     regular_session_close,
@@ -411,13 +412,22 @@ def _holding_prices_at(
     return out
 
 
+def _regular_only(rows: dict[datetime, Decimal]) -> dict[datetime, Decimal]:
+    """Only the samples struck inside a regular NYSE session.
+
+    23/5 safety: a quote from an after-hours or overnight session (the US night sessions
+    start on 6 Dec 2026) is never a session sample or a close, whatever its price.
+    """
+    return {t: v for t, v in rows.items() if is_regular_session_quote(t)}
+
+
 def _store_holding_prices(cache: Session, prices: dict[str, dict[datetime, Decimal]]) -> int:
     from investment_dashboard.repositories import symbol_prices_repo  # noqa: PLC0415
 
     written = 0
     for sym, rows in prices.items():
         written += symbol_prices_repo.upsert_prices(
-            cache, sym, rows, kind=symbol_prices_repo.KIND_HOLDING
+            cache, sym, _regular_only(rows), kind=symbol_prices_repo.KIND_HOLDING
         )
     return written
 
@@ -3836,7 +3846,7 @@ def _store_twin_closes(
             rows[_session_close_utc(prev_date)] = prev
         if (cur := by_day.get(session_date)) is not None and cur > 0:
             rows[live_at] = cur
-        written += symbol_prices_repo.upsert_prices(cache, symbol, rows)
+        written += symbol_prices_repo.upsert_prices(cache, symbol, _regular_only(rows))
     return written
 
 
@@ -3907,7 +3917,12 @@ def backfill_week_twin_prices(
             days_seen: dict[date, int] = {}
             for at, price in (bars.get(symbol) or {}).items():
                 day = session_date_of(at)
-                if price > 0 and day in wanted and at <= _session_close_utc(day):
+                if (
+                    price > 0
+                    and day in wanted
+                    and at <= _session_close_utc(day)
+                    and is_regular_session_quote(at)
+                ):
                     rows[at] = price
                     days_seen[day] = days_seen.get(day, 0) + 1
             written += symbol_prices_repo.upsert_prices(cache, symbol, rows)
@@ -4301,7 +4316,9 @@ def refresh_twin_prices(
         with cache_write_session(session) as cache:
             for symbol in sparse:
                 rows = {
-                    t: v for t, v in (bars.get(symbol) or {}).items() if v > 0 and t <= close_at
+                    t: v
+                    for t, v in (bars.get(symbol) or {}).items()
+                    if v > 0 and t <= close_at and is_regular_session_quote(t)
                 }
                 written += symbol_prices_repo.upsert_prices(cache, symbol, rows)
         for symbol in sparse:

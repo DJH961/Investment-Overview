@@ -310,16 +310,34 @@
       gap: 0;
     }
 
+    // Phone: the title and figures sit beside the actions; the status line takes the whole
+    // row under them, so "Closed until 9:30 AM" fits in words (it used to be squeezed into
+    // the space the actions leave and cut).
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding-bottom: var(--space-1);
+
+    .top-bar__actions {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .top-bar__status {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+
+    .top-bar__title-line {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
     // Phone: the title block takes what the actions leave and truncates inside
     // it (a long chip such as "Delayed · …" or the extra health badge on a data
     // issue used to push the text past the screen edge).
     .top-bar__title-block {
-      flex: 1 1 0;
-      flex-direction: column;
-      flex-wrap: nowrap;
-      align-items: flex-start;
-      gap: 0;
-      min-width: 0;
+      display: contents;
     }
 
     // Title and figures wrap onto a second line instead of being cut: the

@@ -223,7 +223,9 @@ class MarketClock:
     Call it with a moment name or an aware datetime: ``market_clock("open")``.
     Names (New York time, on the latest ordinary trading day up to today):
     ``preopen`` 08:00, ``open`` 11:00, ``preclose`` 15:45, ``closing`` 16:05,
-    ``closed`` 22:00, and ``weekend`` (Saturday 12:00 of the latest weekend).
+    ``closed`` 22:00, ``weekend`` (Saturday 12:00 of the latest weekend), ``holiday`` (noon
+    of the latest weekday market holiday) and ``halfday`` (12:30, half an hour before the
+    13:00 early close of the latest half day).
     Returns the pinned instant (aware UTC). Call again to move the clock.
     """
 
@@ -234,6 +236,8 @@ class MarketClock:
         "closing": (16, 5),
         "closed": (22, 0),
         "weekend": (12, 0),
+        "holiday": (12, 0),
+        "halfday": (12, 30),
     }
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -253,6 +257,12 @@ class MarketClock:
             day = datetime.now(UTC).astimezone(market_hours.MARKET_TZ).date()
             if moment == "weekend":
                 while day.weekday() != 5:
+                    day -= timedelta(days=1)
+            elif moment == "holiday":
+                while day.weekday() >= 5 or not market_hours.is_us_market_holiday(day):
+                    day -= timedelta(days=1)
+            elif moment == "halfday":
+                while not market_hours.is_early_close_day(day):
                     day -= timedelta(days=1)
             else:
                 while not market_hours.is_trading_day(day) or market_hours.is_early_close_day(day):

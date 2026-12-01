@@ -21,9 +21,11 @@ from investment_dashboard.domain.instruments import (
     NAV_ASSET_CLASSES,
     SYNTHETIC_ASSET_CLASSES,
     fetch_symbol,
+    is_money_market_effective,
 )
 from investment_dashboard.domain.market_hours import (
     exchange_today,
+    guard_daily_closes,
     is_us_market_open,
     latest_settled_session_date,
 )
@@ -51,9 +53,74 @@ def _fetch_rules(session: Session) -> tuple[set[int], dict[int, str]]:
     provider knows it by, when that differs from the ledger symbol.
     """
     return (
-        instrument_overrides_repo.not_fetched_ids(session),
+        _not_fetched_ids(session),
         instrument_overrides_repo.provider_symbol_map(session),
     )
+
+
+def _money_market_ids(session: Session) -> set[int]:
+    """Instruments that are money-market funds (built-in tickers, the user's extra
+    symbols, or an effective name that says so).
+
+    They hold a constant $1.00 NAV and are valued at par (``MONEY_MARKET_NAV``), so no
+    provider is ever asked for their price: yfinance has no ticker for most of them
+    and answered with "no data" errors.
+    """
+    from investment_dashboard.services import settings_service  # noqa: PLC0415
+    from investment_dashboard.services.instrument_enrichment_service import (  # noqa: PLC0415
+        effective_instrument,
+    )
+
+    extra = tuple(settings_service.get_or("portfolio.money_market_symbols", (), session))
+    instruments = instruments_repo.list_instruments(session)
+    overrides = instrument_overrides_repo.get_override_map(session, [i.id for i in instruments])
+    return {
+        i.id
+        for i in instruments
+        if is_money_market_effective(i, effective_instrument(i, overrides.get(i.id)), extra)
+    }
+
+
+def _not_fetched_ids(session: Session) -> set[int]:
+    """Ids no price provider may be asked about: the instrument settings' inactive /
+    manual / delisted ones plus every money-market fund (priced at par)."""
+    return instrument_overrides_repo.not_fetched_ids(session) | _money_market_ids(session)
+
+
+def _apply_close_guard(
+    closes_by_symbol: dict[str, dict[date, Decimal]],
+    instruments: Sequence[Instrument],
+    fetch_syms: Mapping[int, str],
+    market_times: Mapping[str, datetime],
+    *,
+    now_utc: datetime,
+    round_: pull_log.PullRound,
+) -> None:
+    """Drop, in place, the bars that must never become a stored close (23/5 safety).
+
+    For a US-listed market instrument (USD, not a NAV fund or synthetic): no bar dated
+    after the latest settled session (except today's while the session is open) and no
+    bar whose quote was struck outside the regular session. See
+    :func:`market_hours.guard_daily_closes`. NAV funds keep their after-close
+    publish; other-exchange instruments follow their own clock.
+    """
+    for instr in instruments:
+        if instr.asset_class in NAV_ASSET_CLASSES or instr.asset_class in SYNTHETIC_ASSET_CLASSES:
+            continue
+        if (instr.native_currency or "").upper() != "USD":
+            continue
+        sym = fetch_syms[instr.id]
+        closes = closes_by_symbol.get(sym)
+        if not closes:
+            continue
+        kept = guard_daily_closes(closes, now=now_utc, quote_time=market_times.get(sym))
+        if len(kept) != len(closes):
+            dropped = sorted(set(closes) - set(kept))
+            round_.note(
+                f"{instr.symbol}: not stored as a close (outside the regular session): "
+                + ", ".join(d.isoformat() for d in dropped)
+            )
+            closes_by_symbol[sym] = kept
 
 
 def _resolve_tiingo_token() -> str | None:
@@ -296,7 +363,18 @@ def refresh_prices(  # noqa: PLR0915 - one cohesive pull round, narrated start t
         )
         bar_times: dict[str, datetime] = {}
         try:
-            closes_by_symbol = fetch_closes(symbols_to_fetch, start, end, market_times=bar_times)
+            closes_by_symbol = fetch_closes(
+                symbols_to_fetch,
+                start,
+                end,
+                # NAV funds publish hours after the close: empty is "waiting", not a fault.
+                expected_gaps={
+                    sym
+                    for sym, instr in zip(symbols_to_fetch, targets, strict=True)
+                    if instr.asset_class in _NAV_ASSET_CLASSES
+                },
+                market_times=bar_times,
+            )
         except YFinanceError as exc:
             round_.provider_failed("yfinance", f"{exc}; continuing with stale prices")
             return result
@@ -323,6 +401,9 @@ def refresh_prices(  # noqa: PLR0915 - one cohesive pull round, narrated start t
             session, targets, fetch_syms, closes_by_symbol, market_times, now=now, today=today
         ):
             round_.note("price feed stalled: quotes unchanged / old market time")
+        _apply_close_guard(
+            closes_by_symbol, targets, fetch_syms, market_times, now_utc=now_utc, round_=round_
+        )
         written_ids: list[int] = []
         for instr in targets:
             sym = fetch_symbol(instr.symbol, provider_symbols.get(instr.id))
@@ -732,7 +813,7 @@ def instruments_due_for_refresh(
     market_open = is_us_market_open(now_utc)
     settled_date = latest_settled_session_date(now_utc)
     due: list[Instrument] = []
-    inactive = instrument_overrides_repo.not_fetched_ids(session)
+    inactive = _not_fetched_ids(session)
     instruments = instruments_repo.list_instruments(session)
     ids = [i.id for i in instruments]
     # One IN(...) query each for the last-refresh timestamps and newest cached
@@ -785,6 +866,7 @@ def refresh_due_prices(  # noqa: PLR0912, PLR0915 - one cohesive pull round, nar
     cache = cache_session if cache_session is not None else session
     today = today or exchange_today()
     now = now or datetime.now(UTC).replace(tzinfo=None)
+    now_utc = now if now.tzinfo is not None else now.replace(tzinfo=UTC)
 
     round_ = pull_log.current()
     owns_round = round_ is None
@@ -862,6 +944,9 @@ def refresh_due_prices(  # noqa: PLR0912, PLR0915 - one cohesive pull round, nar
                 "price feed stalled: quotes unchanged / old market time; "
                 "not Live, no graph points stored"
             )
+        _apply_close_guard(
+            closes_by_symbol, due, fetch_sym, market_times, now_utc=now_utc, round_=round_
+        )
 
         result: dict[str, int] = {}
         written_ids: list[int] = []
@@ -1213,7 +1298,7 @@ def refresh_via_tiingo(
             "secondary price source."
         )
 
-    inactive = instrument_overrides_repo.not_fetched_ids(session)
+    inactive = _not_fetched_ids(session)
     instruments = [
         instr
         for instr in instruments_repo.list_instruments(session)

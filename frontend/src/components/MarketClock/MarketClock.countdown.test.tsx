@@ -31,7 +31,7 @@ const root = () => screen.getByTestId("market-clock");
 describe("MarketClock countdown", () => {
   it("the statement: label, HH:MM:SS, bell time and one still sentence for screen readers", () => {
     render(<MarketClock freshness={open} now={new Date("2026-06-30T18:13:49Z")} />);
-    expect(root()).toHaveTextContent("Until the closing bell");
+    expect(root()).toHaveTextContent("Open until 20:00");
     expect(digits()).toBe("01:46:11");
     expect(root()).toHaveTextContent("13:30 20:00");
     expect(root().querySelectorAll(".market-clock__tick")).toHaveLength(6);
@@ -44,7 +44,7 @@ describe("MarketClock countdown", () => {
 
   it("closed over a weekend: counts to the opening bell with days", () => {
     render(<MarketClock freshness={closed} now={new Date("2026-06-28T18:55:49Z")} />);
-    expect(root()).toHaveTextContent("See you Wed 13:30");
+    expect(root()).toHaveTextContent("Closed until Wed 13:30");
     expect(digits()).toBe("2d18:34:11");
     expect(root()).toHaveTextContent("Last close Wed 13:30");
     expect(root().querySelectorAll(".market-clock__tick")).toHaveLength(0);
@@ -161,7 +161,7 @@ describe("MarketClock on a half day (Black Friday 2026: closes 13:00 ET = 18:00Z
       last_close_at: "2026-11-27T18:00:00+00:00",
     };
     render(<MarketClock freshness={after} now={new Date("2026-11-27T19:00:00Z")} />);
-    expect(root()).toHaveTextContent("See you Mon 14:30");
+    expect(root()).toHaveTextContent("Closed until Mon 14:30");
     // One hour into the 68.5 h wait from the real 18:00Z close (not a 17.5 h guess).
     expect(root().querySelector<HTMLElement>(".market-clock__fill")?.style.width).toBe("1.46%");
   });

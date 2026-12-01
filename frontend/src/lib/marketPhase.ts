@@ -14,8 +14,8 @@ import type { ClockFreshness } from "../components/MarketClock/MarketClock";
 export type MarketPhase = "live" | "open" | "closing" | "closed" | "opening" | "holiday";
 
 const MINUTE = 60_000;
-/** A `closing` event older than this no longer holds (the `closed` one got lost): the payload decides. */
-export const CLOSING_MAX = 15 * MINUTE;
+/** The closing bell's state lasts until the server's `closed` word (the close is settled); only if that never comes does this safety timeout end it and the payload decide. */
+export const CLOSING_MAX = 30 * MINUTE;
 /** The same for `opening` (no tick came: the payload decides). */
 export const OPENING_MAX = 30 * MINUTE;
 /** The hero says "Closed" for this long after the close, then the clock alone says it. */

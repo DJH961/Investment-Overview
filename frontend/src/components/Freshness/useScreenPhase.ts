@@ -17,22 +17,25 @@ export interface DayWords {
   earlier: string | null;
   /** The overnight (night) currency chip may show: only while the US market is shut, never in a live session. */
   night: boolean;
+  /** A US market holiday: the night part reads "Holiday" (the FX move keeps showing). */
+  holiday: boolean;
 }
 
 /** Pure: the wording for one phase (`sessionDate` is the headline move's session). */
 /** `overnight`: the gap from the last close to the next open is a weeknight (under a day), not a weekend or holiday. */
 export function dayWords(phase: MarketPhase | null, sessionDate: string | null | undefined, timeZone?: string, overnight: boolean | null = null): DayWords {
   const live = phase === null || phase === "live" || phase === "open";
-  const night = phase === null || (phase === "closed" && overnight !== false);
+  const holiday = phase === "holiday";
+  const night = phase === null || holiday || (phase === "closed" && overnight !== false);
   const earlier = phase === "closing" ? null : lastSessionLabel(sessionDate, { timeZone });
-  if (phase === "closing") return { label: "Today", caption: "Closing · the closing prices are being settled", live, earlier, night };
+  if (phase === "closing") return { label: "Today", caption: "Closing · the closing prices are being settled", live, earlier, night, holiday };
   if (phase === "opening") {
-    return { label: "Last session", caption: "Market open · figures are the last session's until the first prices land", live, earlier, night };
+    return { label: "Last session", caption: "Market open · figures are the last session's until the first prices land", live, earlier, night, holiday };
   }
   if (earlier && phase !== "live" && phase !== "open") {
-    return { label: "Last session", caption: `${earlier.replace("Last session", "Day figures are from the last session")}`, live, earlier, night };
+    return { label: "Last session", caption: `${earlier.replace("Last session", "Day figures are from the last session")}`, live, earlier, night, holiday };
   }
-  return { label: "Today", caption: null, live, earlier, night };
+  return { label: "Today", caption: null, live, earlier, night, holiday };
 }
 
 /**

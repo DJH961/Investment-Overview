@@ -4,7 +4,8 @@ import { formatTime, formatWeekdayTime, parseInstant } from "../../lib/format";
 import type { OverviewDto } from "../../lib/queries/portfolio";
 import { useTimeZone } from "../../lib/timezone";
 import { Bell } from "lucide-react";
-import { useBlip, useMarketPhase, usePrevious, type MarketPhase } from "./marketPhase";
+import { stateWording } from "./chipWording";
+import { CLOSING_MAX, OPENING_MAX, useBlip, useMarketPhase, usePrevious, type MarketPhase } from "./marketPhase";
 import "./MarketClock.scss";
 
 type FreshnessDto = NonNullable<OverviewDto["freshness"]>;
@@ -39,7 +40,7 @@ export function firstFullHour(ms: number, timeZone?: string): number {
   return past === 0 ? ms : ms - past + HOUR;
 }
 const DAY = 24 * HOUR;
-/** After the boundary passed, "the bell has rung" is said for this long while the refetch lands. */
+/** After the boundary passed, "closing now" / "the opening bell rang" is said for this long while the refetch lands. */
 const JUST_PASSED = 5 * MINUTE;
 /** A regular NYSE session (09:30-16:00) and the wait overnight (16:00-09:30). */
 const SESSION = 6.5 * HOUR;
@@ -170,7 +171,7 @@ function useNow(fixed: Date | undefined, target: string | null): Date {
     const remaining = at - now.getTime();
     let wait: number;
     if (remaining > 0) wait = remaining % SECOND || SECOND;
-    else if (-remaining < JUST_PASSED) wait = JUST_PASSED + remaining;
+    else if (-remaining < CLOSING_MAX) wait = CLOSING_MAX + remaining;
     else return;
     const id = window.setTimeout(() => setNow(new Date()), Math.max(20, wait));
     return () => window.clearTimeout(id);
@@ -270,16 +271,20 @@ export function useClockModel(freshness: ClockFreshness | null | undefined, onBo
  */
 export function whichBellRang(f: ClockFreshness, now: Date, phase: MarketPhase | null): "close" | "open" | null {
   const t = now.getTime();
-  const within = (iso: string | null | undefined) => {
+  const within = (iso: string | null | undefined, max: number) => {
     if (!iso) return false;
     const at = parseInstant(iso).getTime();
-    return !Number.isNaN(at) && t >= at && t - at < JUST_PASSED;
+    return !Number.isNaN(at) && t >= at && t - at < max;
   };
   const open = f.market_state === "open";
-  if ((open && within(f.next_close_at)) || (!open && within(f.last_close_at))) return "close";
-  if ((!open && within(f.next_open_at)) || (open && within(f.session_opened_at))) return "open";
-  if (phase === "closing") return within(f.next_close_at) || within(f.last_close_at) ? "close" : null;
-  if (phase === "opening") return within(f.next_open_at) || within(f.session_opened_at) ? "open" : null;
+  // The closing bell's moment lasts until the server says the close is settled (phase
+  // "closed"), with the phase's own safety timeout when that word never comes.
+  const settled = phase === "closed" || phase === "holiday";
+  const closeRung = !settled && ((open && within(f.next_close_at, CLOSING_MAX)) || (!open && within(f.last_close_at, CLOSING_MAX)));
+  if (closeRung) return "close";
+  if ((!open && within(f.next_open_at, JUST_PASSED)) || (open && within(f.session_opened_at, JUST_PASSED))) return "open";
+  if (phase === "closing") return within(f.next_close_at, CLOSING_MAX) || within(f.last_close_at, CLOSING_MAX) ? "close" : null;
+  if (phase === "opening") return within(f.next_open_at, OPENING_MAX) || within(f.session_opened_at, OPENING_MAX) ? "open" : null;
   return null;
 }
 
@@ -305,40 +310,29 @@ export function clockLabel(o: {
   now: Date;
   timeZone?: string;
 }): { long: string; short: string } {
-  // Once the close is settled the clock reads like any shut market ("Opens in 17 h"), not "Bell! Closing time".
+  // Once the close is settled the clock reads like any shut market ("Closed until 9:30 AM"), not "Bell! Closing time".
   if (o.bellRang === "close" && o.phase !== "closed") return { long: "The closing bell has rung", short: "Bell! Closing time" };
   if (o.bellRang === "open") return { long: "The opening bell has rung", short: "Bell! Market's open" };
   if (o.phase === "closing") return { long: "Settling the closing prices", short: "Settling the close" };
   if (o.phase === "opening") return { long: "Waiting for the first prices", short: "First prices soon" };
-  if (o.open) return { long: "Until the closing bell", short: "Until the closing bell" };
-  if (o.remaining == null || o.remaining <= SOON || !o.target) return { long: "Until the opening bell", short: "Until the opening bell" };
-  const at = parseInstant(o.target).getTime();
-  const tomorrow = dayKey(at, o.timeZone) === dayKey(o.now.getTime() + DAY, o.timeZone) || dayKey(at, o.timeZone) === dayKey(o.now.getTime(), o.timeZone);
-  if (o.phase === "holiday") {
-    const when = formatWeekdayTime(at, o.timeZone);
-    return { long: `Holiday · opens ${when}`, short: `Holiday · ${when}` };
-  }
-  if (tomorrow && o.remaining < DAY) {
-    const text = `Opens in ${Math.floor(o.remaining / HOUR)} h`;
-    return { long: text, short: text };
-  }
-  const text = `See you ${formatWeekdayTime(at, o.timeZone)}`;
-  return { long: text, short: text };
+  // Under an hour the digits below count to the bell; the label names it.
+  if (o.open && (o.remaining == null || o.remaining <= SOON || !o.target)) return { long: "Until the closing bell", short: "Until the closing bell" };
+  if (!o.open && (o.remaining == null || o.remaining <= SOON || !o.target)) return { long: "Until the opening bell", short: "Until the opening bell" };
+  // The same wording as the phone chip: state, "until", the shortest anchor.
+  const w = stateWording({
+    state: o.open ? "Open" : o.phase === "holiday" ? "Holiday" : "Closed",
+    open: o.open,
+    phase: o.phase,
+    remaining: o.remaining,
+    target: o.target,
+    now: o.now,
+    timeZone: o.timeZone,
+  });
+  return { long: w.full, short: w.short };
 }
 
-/** The compact "Open for 1h 46m" text (state, then the time until it changes): minutes only, never seconds (the quiet phone chip). */
-export function formatChipSpan(ms: number): string {
-  const mins = Math.max(1, Math.ceil(ms / MINUTE));
-  const d = Math.floor(mins / 1440);
-  const h = Math.floor((mins % 1440) / 60);
-  const m = mins % 60;
-  if (d > 0) return h ? `${d}d ${h}h` : `${d}d`;
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m}m`;
-}
-
-/** True while the compact phone band shows: the last 15 minutes to a bell and 5 minutes after it rang. */
-export const NEAR_WINDOW = 15 * MINUTE;
+/** True while the compact phone band shows: the last hour to a bell (and while the bell's word is up). */
+export const NEAR_WINDOW = HOUR;
 
 export function MarketClock({ freshness, onBoundary, now: fixed, variant = "full", fire = true }: MarketClockProps) {
   const model = useClockModel(freshness, onBoundary, fixed, fire);
