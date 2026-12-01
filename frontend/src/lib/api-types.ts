@@ -4045,8 +4045,24 @@ export interface components {
             effective_rate?: string | null;
             /** Id */
             id: number | null;
+            /**
+             * Is Auto
+             * @description 7.4.1: added automatically by a recurring plan.
+             * @default false
+             */
+            is_auto: boolean;
             /** Kind */
             kind: string;
+            /**
+             * Plan Id
+             * @description 7.4.1: the plan that added this row.
+             */
+            plan_id?: number | null;
+            /**
+             * Plan Name
+             * @description 7.4.1: that plan's label (null when the plan was deleted).
+             */
+            plan_name?: string | null;
             /**
              * Rate Source
              * @description "conversions", "ecb" (pool did not cover it), "mixed"; null without conversions
@@ -5028,6 +5044,12 @@ export interface components {
             /** Id */
             id: number;
             /**
+             * Is Auto
+             * @description 7.4.1: added automatically by a recurring plan.
+             * @default false
+             */
+            is_auto: boolean;
+            /**
              * Is Estimate
              * @description A recurring-plan estimate not yet settled (7.3, P14).
              * @default false
@@ -5045,6 +5067,16 @@ export interface components {
              * @description all_in_rate / ecb_rate - 1: negative means fewer dollars per euro than the ECB daily reference. Null when the fixing is not published.
              */
             off_pct?: string | null;
+            /**
+             * Plan Id
+             * @description 7.4.1: the plan that added this row.
+             */
+            plan_id?: number | null;
+            /**
+             * Plan Name
+             * @description 7.4.1: that plan's label (null when the plan was deleted).
+             */
+            plan_name?: string | null;
             /** Provider */
             provider: ("wise" | "revolut" | "other") | null;
             /**

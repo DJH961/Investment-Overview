@@ -203,3 +203,30 @@ def test_default_period() -> None:
     assert recap_rm.default_period(date(2026, 11, 25)) == "2026-10"
     assert recap_rm.default_period(date(2026, 1, 3)) == "2025"
     assert recap_rm.default_period(date(2026, 2, 1)) == "2026-01"
+
+
+def test_finished_period_is_cached_until_the_ledger_changes(
+    api_client: TestClient, seeded: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from investment_dashboard.services import read_cache
+
+    recap_rm.clear_period_cache()
+    calls: list[str] = []
+    real = recap_rm._figures
+
+    def counting(**kw: Any) -> dict[str, Any]:
+        calls.append(kw["period"])
+        return real(**kw)  # type: ignore[no-any-return]
+
+    monkeypatch.setattr(recap_rm, "_figures", counting)
+    first = _recap(api_client, "2025-01")
+    assert _recap(api_client, "2025-01")["EUR"] == first["EUR"]
+    assert calls == ["2025-01"]  # second read served from the period cache
+    read_cache.invalidate(read_cache.PRICES, read_cache.FX)  # a live tick
+    _recap(api_client, "2025-01")
+    assert calls == ["2025-01"]
+    _recap(api_client, "2025-02")
+    assert calls == ["2025-01", "2025-02"]
+    read_cache.invalidate(read_cache.LEDGER)  # a write
+    _recap(api_client, "2025-01")
+    assert calls == ["2025-01", "2025-02", "2025-01"]

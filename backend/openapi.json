@@ -5425,9 +5425,39 @@
             ],
             "title": "Id"
           },
+          "is_auto": {
+            "default": false,
+            "description": "7.4.1: added automatically by a recurring plan.",
+            "title": "Is Auto",
+            "type": "boolean"
+          },
           "kind": {
             "title": "Kind",
             "type": "string"
+          },
+          "plan_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "7.4.1: the plan that added this row.",
+            "title": "Plan Id"
+          },
+          "plan_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "7.4.1: that plan's label (null when the plan was deleted).",
+            "title": "Plan Name"
           },
           "rate_source": {
             "anyOf": [
@@ -8289,6 +8319,12 @@
             "title": "Id",
             "type": "integer"
           },
+          "is_auto": {
+            "default": false,
+            "description": "7.4.1: added automatically by a recurring plan.",
+            "title": "Is Auto",
+            "type": "boolean"
+          },
           "is_estimate": {
             "default": false,
             "description": "A recurring-plan estimate not yet settled (7.3, P14).",
@@ -8324,6 +8360,30 @@
             ],
             "description": "all_in_rate / ecb_rate - 1: negative means fewer dollars per euro than the ECB daily reference. Null when the fixing is not published.",
             "title": "Off Pct"
+          },
+          "plan_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "7.4.1: the plan that added this row.",
+            "title": "Plan Id"
+          },
+          "plan_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "7.4.1: that plan's label (null when the plan was deleted).",
+            "title": "Plan Name"
           },
           "provider": {
             "anyOf": [
