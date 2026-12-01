@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from sqlalchemy import create_engine, event
@@ -32,6 +32,9 @@ from investment_dashboard.repositories import (
     prices_repo,
 )
 from investment_dashboard.services import positions_service
+
+if TYPE_CHECKING:
+    from tests.conftest import MarketClock
 
 D = Decimal
 
@@ -221,7 +224,17 @@ def _add_eur_holding(session: Session, price_then: str, price_now: str) -> None:
     session.flush()
 
 
-def test_eur_native_holding_converts_at_the_valuation_instant() -> None:
+@pytest.mark.parametrize(
+    "moment",
+    [datetime(2026, 12, 15, 15, 53, tzinfo=UTC), datetime(2027, 6, 17, 21, 0, tzinfo=UTC)],
+    ids=lambda m: m.isoformat(),
+)
+def test_eur_native_holding_converts_at_the_valuation_instant(
+    moment: datetime, market_clock: MarketClock
+) -> None:
+    # Pinned mid-month and mid-year: on the 1st (or Jan 1) today, month_start and
+    # year_start are one date and their distinctive rates would overwrite each other.
+    market_clock(moment)
     today = exchange_today()
     with _fresh_session() as session:
         seed_ledger(session)
