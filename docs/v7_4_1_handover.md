@@ -51,7 +51,7 @@ including the OPEN day-switch question.
     (`4cdc4049`).
 
 ## Still running / open at handover
-1. **lane/741-ui round 3:** subagent, probably still running when this session ended.
+1. **lane/741-ui round 3: DONE and merged** (24c8c5a8, 571a20a7). An opened deposit at 390 is about 395 px (was 610). Left over: the 390 conversion button row wraps the "…" menu onto its own line; `--el` crops are clipped by the tab bar (shoot.mjs needs the pin); not shot: the opened deposit at 1440. Final shots: scratchpad/lane-ui/r5. The items below are done:
    - Pending items:
      - (a) `?edit=<id>` handler on Transactions.
      - (b) wide Conversions opened row uses the receipt header.
