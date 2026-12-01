@@ -227,6 +227,9 @@ describe("ConversionDialog numbers", () => {
               used_by: [],
               remaining_usd: "1200.000000",
               is_estimate: false,
+              is_auto: false,
+              plan_id: null,
+              plan_name: null,
             }}
           />
         </ToastProvider>

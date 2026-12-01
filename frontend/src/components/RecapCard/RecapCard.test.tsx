@@ -3,9 +3,12 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RecapDto, RecapSideDto } from "../../lib/queries/recap";
-import { RecapCard, recapFacts, recapTitle } from "./RecapCard";
+import { RecapCard, recapFacts, recapSummary, recapTitle } from "./RecapCard";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
 
 const eur: RecapSideDto = {
   contributed: "1300",
@@ -119,7 +122,7 @@ describe("RecapCard", () => {
     expect(container.querySelector(".recap-card")).toBeNull();
   });
 
-  it("on Periods: always shown, without a dismiss, with a stepper", async () => {
+  it("on Periods: always shown, folded to one line, without a dismiss, with a stepper", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response(JSON.stringify({ ...recap, due: false }), { status: 200, headers: { "Content-Type": "application/json" } })),
@@ -130,9 +133,93 @@ describe("RecapCard", () => {
     );
     await screen.findByTestId("recap-card");
     expect(screen.queryByRole("button", { name: "Dismiss the recap" })).toBeNull();
+    // Folded by default: the one-line summary (contributed, market), not the figure grid.
+    expect(screen.getByTestId("recap-summary")).toHaveTextContent(/Contributed.*Market/);
+    expect(screen.queryByTestId("recap-contributed")).toBeNull();
+    await userEvent.click(screen.getByTestId("recap-toggle"));
+    expect(screen.getByTestId("recap-contributed")).toBeInTheDocument();
+    expect(screen.queryByTestId("recap-summary")).toBeNull();
     expect(screen.queryByTestId("recap-real")).toBeNull();
     expect(screen.getByRole("button", { name: "Next period" })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "Previous period" }));
     expect(onPeriod).toHaveBeenCalledWith("2026-04");
+  });
+});
+
+describe("RecapCard fold on Periods", () => {
+  const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+
+  it("remembers the fold in local storage", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json({ ...recap, due: false })));
+    const first = wrap(<RecapCard currency="EUR" place="periods" />);
+    await userEvent.click(await screen.findByTestId("recap-toggle"));
+    expect(localStorage.getItem("iv.periods.recap.open")).toBe("true");
+    first.unmount();
+    wrap(<RecapCard currency="EUR" place="periods" />);
+    expect(await screen.findByTestId("recap-contributed")).toBeInTheDocument();
+    expect(screen.getByTestId("recap-toggle")).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("prefetches the neighbouring months once opened, and not before", async () => {
+    const urls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        urls.push(String(url));
+        return json({ ...recap, due: false });
+      }),
+    );
+    wrap(<RecapCard currency="EUR" place="periods" period="2026-05" periods={{ month: ["2026-04", "2026-05", "2026-06"], year: [] }} />);
+    await userEvent.click(await screen.findByTestId("recap-toggle"));
+    await waitFor(() => expect(urls.some((u) => u.includes("period=2026-04"))).toBe(true));
+    expect(urls.some((u) => u.includes("period=2026-06"))).toBe(true);
+  });
+
+  it("does not prefetch while folded", async () => {
+    const urls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        urls.push(String(url));
+        return json({ ...recap, due: false });
+      }),
+    );
+    wrap(<RecapCard currency="EUR" place="periods" period="2026-05" periods={{ month: ["2026-04", "2026-05", "2026-06"], year: [] }} />);
+    await screen.findByTestId("recap-summary");
+    expect(urls).toHaveLength(1);
+  });
+
+  it("keeps the figures of the old month on screen while the next one loads", async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((res) => {
+      release = res;
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (String(url).includes("period=2026-04")) await gate;
+        return json({ ...recap, period: String(url).includes("2026-04") ? "2026-04" : "2026-05", due: false });
+      }),
+    );
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const ui = (period: string) => (
+      <QueryClientProvider client={qc}>
+        <RecapCard currency="EUR" place="periods" period={period} />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(ui("2026-05"));
+    expect(await screen.findByTestId("recap-title")).toHaveTextContent("May 2026");
+    rerender(ui("2026-04"));
+    expect(screen.getByTestId("recap-title")).toHaveTextContent("May 2026"); // no skeleton, no blank
+    expect(screen.getByTestId("recap-card")).toHaveAttribute("aria-busy", "true");
+    release();
+    await waitFor(() => expect(screen.getByTestId("recap-title")).toHaveTextContent("April 2026"));
+  });
+});
+
+describe("recapSummary", () => {
+  it("keeps contributed, market and currency only", () => {
+    expect(recapSummary(recapFacts(eur, "EUR")).map((f) => f.key)).toEqual(["contributed", "market", "currency"]);
+    expect(recapSummary(recapFacts(usd, "USD")).map((f) => f.key)).toEqual(["contributed", "market"]);
   });
 });

@@ -96,18 +96,25 @@
 
   &__prov-row {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: var(--space-2);
+    gap: 0 var(--space-2);
+    min-width: 0;
     font-size: var(--font-size-sm);
     font-variant-numeric: tabular-nums;
   }
 
   &__prov-label {
+    min-width: 0;
     color: var(--color-muted);
+    overflow-wrap: anywhere;
   }
 
   &__prov-value {
     margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: right;
   }
 
   // The strip's odd tile out (five tiles on two phone columns) spans the full row, so no

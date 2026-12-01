@@ -46,6 +46,8 @@ export const recapQuery = (period?: string | null) =>
     queryKey: [...RECAP_KEY, period ?? "default"],
     queryFn: ({ signal }) => api<RecapDto>(`/api/recap${period ? `?period=${encodeURIComponent(period)}` : ""}`, { signal }),
     placeholderData: keepPreviousData,
+    // A prefetched neighbour is still fresh when the stepper lands on it.
+    staleTime: 60_000,
   });
 
 export function useRecap(period?: string | null) {

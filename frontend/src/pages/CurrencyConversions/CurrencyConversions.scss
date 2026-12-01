@@ -587,7 +587,7 @@
     display: grid;
     // Narrow: the status chip sits under the date, so it never shares a column with
     // the amount (each keeps its full width at 360 px).
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
     grid-template-areas:
       "date usd chevron"
       "status bar bar";
@@ -627,13 +627,21 @@
 
   &__usd {
     grid-area: usd;
-    justify-self: start;
-    // Sized by its own text, never by the column (glyph widths differ by platform).
-    width: max-content;
-    white-space: nowrap;
+    justify-self: end;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: right;
     font-size: var(--font-size-md);
     font-weight: var(--font-weight-figure);
     font-variant-numeric: tabular-nums;
+
+    @include m.wide {
+      justify-self: start;
+      width: max-content;
+      text-align: left;
+      white-space: nowrap;
+    }
   }
 
   &__summary {
@@ -704,6 +712,8 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
+    min-width: 0;
+    overflow-wrap: anywhere;
     color: var(--color-accent);
     font-weight: var(--font-weight-medium);
     text-decoration: none;
@@ -719,6 +729,8 @@
   }
 
   &__amounts {
+    min-width: 0;
+    overflow-wrap: anywhere;
     color: var(--color-fg);
     font-variant-numeric: tabular-nums;
   }

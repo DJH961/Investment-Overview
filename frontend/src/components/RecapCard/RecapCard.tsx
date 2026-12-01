@@ -1,12 +1,14 @@
-import { CalendarCheck, ChevronLeft, ChevronRight, X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { type ReactNode, useEffect, useState } from "react";
 import { IconButton } from "../IconButton";
 import { Money } from "../Money";
 import { Percent } from "../Percent";
 import { formatMonth } from "../../lib/format";
 import type { ReportingCurrency } from "../../lib/prefs";
 import { toNum } from "../../lib/queries/reports";
-import { useAckRecap, useRecap, type RecapDto, type RecapSideDto } from "../../lib/queries/recap";
+import { recapQuery, useAckRecap, useRecap, type RecapDto, type RecapSideDto } from "../../lib/queries/recap";
+import { usePersistentState } from "../../lib/usePersistentState";
 import "./RecapCard.scss";
 
 /** "2026-10" -> "October 2026"; a year stays "2025". */
@@ -101,7 +103,22 @@ export function RecapCard({ currency, place, period = null, periods = NO_PERIODS
   const r = recap.data;
   if (!r || !r.has_data) return null;
   if (place === "overview" && !r.due) return null;
-  return <RecapBody recap={r} currency={currency} place={place} periods={periods[r.granularity]} onPeriod={onPeriod} />;
+  // A switch keeps the old figures on screen (dimmed) until the new ones arrive: no skeleton flash.
+  return (
+    <RecapBody
+      recap={r}
+      currency={currency}
+      place={place}
+      periods={periods[r.granularity]}
+      onPeriod={onPeriod}
+      switching={recap.isPlaceholderData}
+    />
+  );
+}
+
+/** The folded card's one line: what went in, what the market did, what the currency did. */
+export function recapSummary(facts: RecapFact[]): RecapFact[] {
+  return facts.filter((f) => f.key === "contributed" || f.key === "market" || f.key === "currency");
 }
 
 function RecapBody({
@@ -110,20 +127,44 @@ function RecapBody({
   place,
   periods,
   onPeriod,
+  switching = false,
 }: {
   recap: RecapDto;
   currency: ReportingCurrency;
   place: RecapCardProps["place"];
   periods: string[];
   onPeriod?: (period: string) => void;
+  switching?: boolean;
 }) {
   const { mutate } = useAckRecap();
+  const qc = useQueryClient();
+  // Periods: folded to one line by default, and it remembers the choice. The Overview card is always open.
+  const [openPref, setOpen] = usePersistentState<boolean>("periods.recap.open", false);
+  const foldable = place === "periods";
+  const open = !foldable || openPref;
+  const [stepped, setStepped] = useState(false);
   const facts = recapFacts(r[currency], currency, r.granularity);
   const at = periods.indexOf(r.period);
   const prev = at > 0 ? periods[at - 1] : null;
   const next = at >= 0 && at < periods.length - 1 ? periods[at + 1] : null;
+  // Warm the neighbours once the figures are in use (open, or the owner is stepping), so the next tap is instant.
+  const warm = foldable && (openPref || stepped);
+  useEffect(() => {
+    if (!warm) return;
+    for (const p of [prev, next]) if (p) void qc.prefetchQuery(recapQuery(p));
+  }, [warm, prev, next, qc]);
+  const step = (p: string) => {
+    setStepped(true);
+    onPeriod?.(p);
+  };
+  const summary = recapSummary(facts);
   return (
-    <section className="recap-card u-enter" aria-label={recapTitle(r.period)} data-testid="recap-card">
+    <section
+      className={`recap-card u-enter${switching ? " recap-card--switching" : ""}`}
+      aria-label={recapTitle(r.period)}
+      aria-busy={switching}
+      data-testid="recap-card"
+    >
       <header className="recap-card__head">
         <span className="recap-card__icon">
           <CalendarCheck aria-hidden />
@@ -138,16 +179,29 @@ function RecapBody({
               label="Previous period"
               icon={<ChevronLeft aria-hidden />}
               disabled={!prev}
-              onClick={() => prev && onPeriod(prev)}
+              onClick={() => prev && step(prev)}
             />
             <IconButton
               size="sm"
               label="Next period"
               icon={<ChevronRight aria-hidden />}
               disabled={!next}
-              onClick={() => next && onPeriod(next)}
+              onClick={() => next && step(next)}
             />
           </span>
+        )}
+        {foldable && (
+          <button
+            type="button"
+            className="recap-card__toggle"
+            aria-expanded={open}
+            aria-controls="recap-card-facts"
+            data-testid="recap-toggle"
+            onClick={() => setOpen(!openPref)}
+          >
+            {open ? "Hide" : "Details"}
+            <ChevronDown aria-hidden className={`recap-card__chevron${open ? " recap-card__chevron--open" : ""}`} />
+          </button>
         )}
         {place === "overview" && (
           <IconButton
@@ -159,14 +213,25 @@ function RecapBody({
           />
         )}
       </header>
-      <dl className={`recap-card__facts recap-card__facts--n${facts.length}`}>
-        {facts.map((f) => (
-          <div key={f.key} className="recap-card__fact" data-testid={`recap-${f.key}`}>
-            <dt className="recap-card__label" data-truncate-ok title={f.label}>{f.label}</dt>
-            <dd className="recap-card__value">{f.value}</dd>
-          </div>
-        ))}
-      </dl>
+      {!open && (
+        <p className="recap-card__summary" data-testid="recap-summary">
+          {summary.map((f) => (
+            <span key={f.key} className="recap-card__sum">
+              <span className="recap-card__sum-label">{f.label}</span> {f.value}
+            </span>
+          ))}
+        </p>
+      )}
+      {open && (
+        <dl id="recap-card-facts" className={`recap-card__facts recap-card__facts--n${facts.length}`}>
+          {facts.map((f) => (
+            <div key={f.key} className="recap-card__fact" data-testid={`recap-${f.key}`}>
+              <dt className="recap-card__label" data-truncate-ok title={f.label}>{f.label}</dt>
+              <dd className="recap-card__value">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </section>
   );
 }

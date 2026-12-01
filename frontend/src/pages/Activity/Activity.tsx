@@ -29,6 +29,7 @@ import { useShellStatus } from "../../lib/shell";
 import { usePersistentState, type Validator } from "../../lib/usePersistentState";
 import { Maybe } from "../Periods/Maybe";
 import { useIsPhone } from "../../lib/useMediaQuery";
+import { AutoBadge, autoNote } from "../CurrencyConversions/AutoBadge";
 import { PhoneActivityList, type PhoneActivityItem } from "./PhoneActivity";
 import "./Activity.scss";
 
@@ -131,7 +132,12 @@ export function Activity() {
       header: "Kind",
       phone: "inline",
       sortValue: (r) => r.kind,
-      cell: (r) => <span className="activity-page__kind">{r.kind.replace("_", " ")}</span>,
+      cell: (r) => (
+        <span className="activity-page__kinds">
+          <span className="activity-page__kind">{r.kind.replace("_", " ")}</span>
+          <AutoBadge isAuto={r.is_auto} planName={r.plan_name} />
+        </span>
+      ),
     },
     {
       key: "account",
@@ -144,7 +150,12 @@ export function Activity() {
       key: "description",
       header: "Description",
       phone: "hide",
-      cell: (r) => <span className="activity-page__desc">{r.description}</span>,
+      cell: (r) => (
+        <span className="activity-page__desc">
+          {r.description}
+          {r.is_auto && <span className="activity-page__auto-note">{autoNote(r.plan_name)}</span>}
+        </span>
+      ),
     },
     {
       key: "native",
@@ -217,19 +228,30 @@ export function Activity() {
       .map((r) => ({
         key: rowKey(r),
         date: r.date,
-        title: formatDate(r.date),
+        title: (
+          <>
+            {formatDate(r.date)}
+            {r.is_auto && (
+              <>
+                {" "}
+                <AutoBadge isAuto planName={r.plan_name} />
+              </>
+            )}
+          </>
+        ),
         sub: r.account,
         amount: r.amount,
         amountOther: r.amount_other,
         pill: KIND_LABEL[r.kind] ?? r.kind.replace("_", " ").replace(/^\w/, (c) => c.toUpperCase()),
         pillSub: r.rate_source ? (r.rate_source === "ecb" ? "ECB rate" : "Converted") : undefined,
         details: [
-          ...(r.description ? [{ label: "Description", value: r.description }] : []),
           {
             label: "Native",
             value: <Money amount={toNum(r.amount_native)} currency={r.currency} />,
           },
           ...(r.rate_source ? [{ label: "Paid from", value: paidFrom(r) }] : []),
+          ...(r.is_auto ? [{ label: "Added by", value: autoNote(r.plan_name).replace(/^Added by /, "") }] : []),
+          ...(r.description ? [{ label: "Description", value: r.description, text: true }] : []),
         ],
       }));
     return (
