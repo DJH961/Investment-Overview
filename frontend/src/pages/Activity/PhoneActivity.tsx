@@ -16,13 +16,10 @@ export interface PhoneActivityItem {
   sub: ReactNode;
   amount: string | null;
   amountOther: string | null | undefined;
-  /** Far right: short label and one muted line under it. */
-  pill: string;
-  pillSub?: string;
-  /** Replaces the muted line under the pill (an "Auto" tag): words, never color alone. */
-  badge?: ReactNode;
-  /** Disclosed on tap, label above value. */
-  details: { label: string; value: ReactNode; /** Long text: full width, smaller type. */ text?: boolean }[];
+  /** Line 3: outlined pills with an icon and a word (kind, Auto, To confirm). */
+  tags?: ReactNode;
+  /** The opened panel (a receipt), shown under the row on tap. */
+  panel: ReactNode;
 }
 
 const otherCcy = (c: ReportingCurrency): ReportingCurrency => (c === "EUR" ? "USD" : "EUR");
@@ -56,26 +53,17 @@ function Row({
   return (
     <li className={`phone-act-row${open ? " phone-act-row--open" : ""}`}>
       <button type="button" className="phone-act-row__btn" aria-expanded={open} onClick={onToggle}>
-        <ChevronDown className="phone-act-row__chevron" aria-hidden />
         <span className="phone-act-row__title">{item.title}</span>
         <span className="phone-act-row__main">{main !== null && <Money amount={main} currency={currency} />}</span>
-        <span className="phone-act-row__pill" title={item.pill}>{item.pill}</span>
-        <span className="phone-act-row__sub" data-truncate-ok title={typeof item.sub === "string" ? item.sub : undefined}>{item.sub}</span>
+        <span className="phone-act-row__sub" data-truncate-ok title={typeof item.sub === "string" ? item.sub : undefined}>
+          {item.sub}
+        </span>
         <span className="phone-act-row__second">
           {second !== null && <Money amount={second} currency={otherCcy(currency)} />}
         </span>
-        <span className="phone-act-row__pillsub">{item.badge ?? item.pillSub}</span>
       </button>
-      {open && (
-        <dl className="phone-act-row__details">
-          {item.details.map((d) => (
-            <div className={`phone-act-row__detail${d.text ? " phone-act-row__detail--wide" : ""}`} key={d.label}>
-              <dt className="phone-act-row__label">{d.label}</dt>
-              <dd className={`phone-act-row__value${d.text ? " phone-act-row__value--text" : ""}`}>{d.value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      {item.tags && <div className="phone-act-row__tags">{item.tags}</div>}
+      {open && <div className="phone-act-row__panel">{item.panel}</div>}
     </li>
   );
 }

@@ -809,13 +809,24 @@ export function CurrencyConversions() {
                       onSettle={(id) => est.open(id)}
                       cashOuts={cashOuts}
                       trailId={params.get("trail")}
+                      openId={params.get("open")}
+                      onEdit={(r) => setDialog({ editing: r })}
                     />
                   ) : (
                     <>
                       <ConversionHead />
                       <ul className="conversions__list" aria-label="Currency conversions">
                         {rows.map((c) => (
-                          <ConversionRow key={c.id} c={c} menu={menuFor(c)} onSettle={() => est.open(c.id)} cashOut={cashOuts.get(c.id) ?? null} initialTrail={params.get("trail") === String(c.id)} />
+                          <ConversionRow
+                            key={c.id}
+                            c={c}
+                            menu={menuFor(c)}
+                            onSettle={() => est.open(c.id)}
+                            onEdit={() => setDialog({ editing: c })}
+                            cashOut={cashOuts.get(c.id) ?? null}
+                            initialTrail={params.get("trail") === String(c.id)}
+                            initialOpen={params.get("open") === String(c.id)}
+                          />
                         ))}
                       </ul>
                     </>
