@@ -113,12 +113,26 @@ def list_legs(session: Session, plan_id: int) -> Sequence[RecurringPlanLeg]:
 
 
 def replace_legs(session: Session, plan_id: int, legs: Sequence[dict[str, Any]]) -> None:
-    """Replace a plan's legs (new ids; est. rows already written keep the old leg id)."""
-    for old in list_legs(session, plan_id):
-        session.delete(old)
+    """Replace a plan's legs, keeping the id of every leg whose instrument stays.
+
+    Est. rows carry ``estimate_leg_id``; a leg kept in place (matched by instrument) keeps
+    its id so those rows stay linked, and a removed leg's id is never handed to another
+    holding by a delete-then-insert id reuse.
+    """
+    existing = {leg.instrument_id: leg for leg in list_legs(session, plan_id)}
+    wanted = {int(leg["instrument_id"]) for leg in legs}
+    for instrument_id, old in existing.items():
+        if instrument_id not in wanted:
+            session.delete(old)
     session.flush()
     for position, leg in enumerate(legs):
-        session.add(RecurringPlanLeg(plan_id=plan_id, position=position, **leg))
+        kept = existing.get(int(leg["instrument_id"]))
+        if kept is None:
+            session.add(RecurringPlanLeg(plan_id=plan_id, position=position, **leg))
+        else:
+            kept.position = position
+            kept.amount = leg.get("amount")
+            kept.shares = leg.get("shares")
     session.flush()
 
 

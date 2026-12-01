@@ -117,6 +117,96 @@ describe("Recurring", () => {
   });
 });
 
+describe("buy plan holdings", () => {
+  const stub = () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      const u = String(url);
+      if (init?.method === "PUT" || init?.method === "POST") return new Response(JSON.stringify(plan({})), { status: 200 });
+      if (u.startsWith("/api/accounts")) return new Response(JSON.stringify([{ id: 1, broker: "fidelity", account_label: "Main" }]), { status: 200 });
+      if (u.startsWith("/api/instruments")) {
+        return new Response(JSON.stringify([{ id: 2, symbol: "AAA" }, { id: 3, symbol: "BBB" }]), { status: 200 });
+      }
+      return new Response(JSON.stringify([]), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  };
+  const sent = (m: ReturnType<typeof stub>) => {
+    const call = m.mock.calls.find(([, init]) => init?.method === "PUT" || init?.method === "POST");
+    return call ? JSON.parse(String(call[1]?.body)) : null;
+  };
+
+  it("keeps the holdings when an edit changes only the schedule", async () => {
+    const fetchMock = stub();
+    const onSaved = vi.fn();
+    wrap(
+      <PlanForm
+        kind="buy"
+        id={1}
+        initial={{
+          unit: "weeks",
+          every: 1,
+          anchor: 0,
+          start_date: "2026-04-25",
+          account_id: 1,
+          legs: [
+            { instrument_id: 2, amount: "100.000000", shares: null },
+            { instrument_id: 3, amount: null, shares: "1.50000000" },
+          ],
+        }}
+        onSaved={onSaved}
+      />,
+    );
+    const every = screen.getByLabelText("Every");
+    await userEvent.clear(every);
+    await userEvent.type(every, "2");
+    await userEvent.click(screen.getByRole("button", { name: "Save plan" }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    const body = sent(fetchMock);
+    expect(body.every).toBe(2);
+    expect(body.legs).toEqual([
+      { instrument_id: 2, amount: "100", shares: null },
+      { instrument_id: 3, amount: null, shares: "1.5" },
+    ]);
+  });
+
+  it("refuses to save a buy plan with no holding and says why", async () => {
+    const fetchMock = stub();
+    wrap(<PlanForm kind="buy" initial={{ account_id: 1 }} onSaved={() => undefined} />);
+    await userEvent.click(screen.getByRole("button", { name: "Save plan" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Add at least one holding to this buy plan.");
+    expect(sent(fetchMock)).toBeNull();
+  });
+
+  it("refuses a holding without an amount", async () => {
+    const fetchMock = stub();
+    wrap(<PlanForm kind="buy" initial={{ account_id: 1, legs: [{ instrument_id: 2, amount: null, shares: null }] }} onSaved={() => undefined} />);
+    await userEvent.click(screen.getByRole("button", { name: "Save plan" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter an amount for every holding.");
+    expect(sent(fetchMock)).toBeNull();
+  });
+
+  it("lists the holdings on the plan card and flags a plan with none", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        String(url).startsWith("/api/recurring/plans")
+          ? new Response(
+              JSON.stringify([
+                plan({ legs: [{ id: 1, instrument_id: 2, symbol: "AAA", amount: "10.000000", shares: null }] }),
+                plan({ id: 2, legs: [] }),
+              ]),
+              { status: 200 },
+            )
+          : new Response(JSON.stringify({ count: 0, rows: [], groups: [] }), { status: 200 }),
+      ),
+    );
+    wrap(<Recurring />);
+    expect(await screen.findByText("Holdings: AAA")).toBeInTheDocument();
+    expect(screen.getByText(/No holdings chosen/)).toBeInTheDocument();
+  });
+});
+
 const buyDraft: EstimateRow = {
   row_type: "transaction",
   id: 9,
