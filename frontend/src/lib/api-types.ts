@@ -10068,6 +10068,12 @@ export interface components {
             /** Instrument Id */
             instrument_id?: number | null;
             /**
+             * Is Auto
+             * @description 7.4.1: added automatically by a recurring plan (estimate or confirmed).
+             * @default false
+             */
+            is_auto: boolean;
+            /**
              * Is Estimate
              * @description A recurring-plan estimate not yet settled (import or typed figures).
              * @default false
@@ -10086,6 +10092,16 @@ export interface components {
             net_native?: string | null;
             /** Net Usd */
             net_usd?: string | null;
+            /**
+             * Plan Id
+             * @description 7.4.1: the recurring plan that added this row, if any.
+             */
+            plan_id?: number | null;
+            /**
+             * Plan Name
+             * @description 7.4.1: that plan's name (null when the plan was deleted).
+             */
+            plan_name?: string | null;
             /** Price Native */
             price_native?: string | null;
             /** Quantity */

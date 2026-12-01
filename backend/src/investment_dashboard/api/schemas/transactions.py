@@ -48,6 +48,16 @@ class TransactionOut(ApiModel):
         default=False,
         description="A recurring-plan estimate not yet settled (import or typed figures).",
     )
+    is_auto: bool = Field(
+        default=False,
+        description="7.4.1: added automatically by a recurring plan (estimate or confirmed).",
+    )
+    plan_id: int | None = Field(
+        default=None, description="7.4.1: the recurring plan that added this row, if any."
+    )
+    plan_name: str | None = Field(
+        default=None, description="7.4.1: that plan's name (null when the plan was deleted)."
+    )
     eur_basis: Literal["your_rate", "pool", "ecb", "native"] | None = Field(
         default=None,
         description="7.4: where the EUR figure comes from (null before the cash pool).",

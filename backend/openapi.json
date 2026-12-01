@@ -23331,6 +23331,12 @@
             ],
             "title": "Instrument Id"
           },
+          "is_auto": {
+            "default": false,
+            "description": "7.4.1: added automatically by a recurring plan (estimate or confirmed).",
+            "title": "Is Auto",
+            "type": "boolean"
+          },
           "is_estimate": {
             "default": false,
             "description": "A recurring-plan estimate not yet settled (import or typed figures).",
@@ -23381,6 +23387,30 @@
               }
             ],
             "title": "Net Usd"
+          },
+          "plan_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "7.4.1: the recurring plan that added this row, if any.",
+            "title": "Plan Id"
+          },
+          "plan_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "7.4.1: that plan's name (null when the plan was deleted).",
+            "title": "Plan Name"
           },
           "price_native": {
             "anyOf": [
