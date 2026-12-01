@@ -151,7 +151,7 @@ export function TopBar({
   const showHealth = !compact || (health !== undefined && health.severity !== "ok");
   // Phones use the chip's short form ("Closed", "Open · 15:42"); wider screens stack
   // the state over its detail ("Closed" / "Prices 22:00 (close)"): two clean lines.
-  const shortChip = compact && Boolean(freshness.short);
+  const shortChip = compact && Boolean(freshness.short ?? freshness.variants);
   // The lookup box only fits beside the summary and the actions on desktop; below that it
   // lives in the Holdings page header instead (the tablet top bar must not overflow).
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
@@ -192,7 +192,7 @@ export function TopBar({
               <Freshness
                 className="top-bar__freshness"
                 status={freshness.status}
-                label={shortChip ? freshness.short! : freshness.label}
+                label={shortChip ? (freshness.short ?? freshness.variants![0]) : freshness.label}
                 variants={shortChip ? freshness.variants : undefined}
                 title={shortChip ? freshness.label : freshness.updated}
                 // Phone: ONE status line ("● Live · Today 21:57"), never stacked: the bar
