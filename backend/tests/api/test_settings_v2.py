@@ -89,6 +89,28 @@ def test_brief_autoclose_minutes_is_a_visible_display_setting(
         assert resp.status_code == 422, bad
 
 
+def test_market_chip_countdown_is_a_visible_display_setting(
+    api_client: TestClient, as_token: None
+) -> None:
+    schema = {f["key"]: f for f in api_client.get("/api/settings/schema").json()["fields"]}
+    field = schema["display.market_chip_countdown"]
+    assert (field["section"], field["level"], field["default"]) == ("display", "user", "hour")
+    assert field["choices"] == ["hour", "quarter", "countdown", "times"]
+    values = api_client.get("/api/settings/values").json()["values"]
+    assert values["display.market_chip_countdown"]["value"] == "hour"
+    for choice in field["choices"]:
+        ok = api_client.patch(
+            "/api/settings/values", json={"changes": {"display.market_chip_countdown": choice}}
+        )
+        assert ok.status_code == 200, ok.text
+        again = api_client.get("/api/settings/values").json()["values"]
+        assert again["display.market_chip_countdown"]["value"] == choice
+    bad = api_client.patch(
+        "/api/settings/values", json={"changes": {"display.market_chip_countdown": "soon"}}
+    )
+    assert bad.status_code == 422
+
+
 def test_secrets_are_write_only_and_need_a_session(
     api_client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:

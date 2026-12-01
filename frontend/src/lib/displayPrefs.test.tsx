@@ -47,6 +47,8 @@ describe("displayPrefs", () => {
     expect(resolveTimeZone("UTC")).toBe("UTC");
     expect(prefsFromValues({ "display.locale": v("xx-XX") }).locale).toBe(DEFAULT_DISPLAY_PREFS.locale);
     expect(prefsFromValues({ "display.holding_chart_cost_scale": v("invalid") }).holdingChartCostScale).toBe("auto");
+    expect(prefsFromValues({ "display.market_chip_countdown": v("countdown") }).marketCountdown).toBe("countdown");
+    expect(prefsFromValues({ "display.market_chip_countdown": v("soon") }).marketCountdown).toBe("hour");
   });
 
   it("drives lib/format and caches per device", () => {

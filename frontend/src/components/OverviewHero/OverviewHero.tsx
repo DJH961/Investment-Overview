@@ -13,6 +13,7 @@ import { useMediaQuery } from "../../lib/useMediaQuery";
 import { Percent } from "../Percent";
 import { Skeleton } from "../Skeleton";
 import { latestInstant, lastSessionLabel, PriceStamps, type PriceTime, type StampOptions } from "../Freshness";
+import { Tooltip } from "../Tooltip";
 import { toNum, type OverviewDto } from "../../lib/queries/portfolio";
 import type { ReportingCurrency } from "../../lib/prefs";
 import { useTimeZone } from "../../lib/timezone";
@@ -213,13 +214,11 @@ export function OverviewHero({ data, currency, loading, now, aside, onClockBound
           <span className="overview-hero__label-line">
             <span className="overview-hero__label">Portfolio value</span>
             {est && (
-              <span className="overview-hero__est-chip" data-testid="hero-estimate-chip" title="Estimated total">
-                ≈<span className="overview-hero__est-word"> est.</span>
-                <InfoTip
-                  label="the estimated total"
-                  content={<EstimateTip est={est} official={toNum(k.total_value)} currency={currency} />}
-                />
-              </span>
+              <Tooltip content={<EstimateTip est={est} official={toNum(k.total_value)} currency={currency} />}>
+                <button type="button" className="overview-hero__est-chip" data-testid="hero-estimate-chip" aria-label="Estimated total, what does this mean?">
+                  ≈<span className="overview-hero__est-word"> est.</span>
+                </button>
+              </Tooltip>
             )}
           </span>
           {phone && f ? (

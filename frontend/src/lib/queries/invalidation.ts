@@ -54,6 +54,7 @@ export const PRESENTATION_SETTINGS: ReadonlySet<string> = new Set([
   "display_currency",
   "theme",
   "display.holding_chart_cost_scale",
+  "display.market_chip_countdown",
 ]);
 
 /** True when a settings write touched anything a report is computed from. */

@@ -148,7 +148,7 @@ describe("OverviewHero", () => {
     const { container } = render(<OverviewHero data={estimating} currency="EUR" loading={false} now={NOW} />);
     expect(container.querySelector(".overview-hero__value")).toHaveTextContent("€201,600.00");
     expect(screen.getByTestId("hero-estimate-chip")).toHaveTextContent("≈ est.");
-    expect(screen.getByRole("button", { name: "About the estimated total" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Estimated total, what does this mean?" })).toBeInTheDocument();
     // Secondary currency follows its own estimate.
     expect(screen.getByText("$217,728.00")).toBeInTheDocument();
     // The official book sits with the headline: the estimate only ever stands in

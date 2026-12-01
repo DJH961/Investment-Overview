@@ -4,6 +4,7 @@ import { formatTime, formatWeekdayTime, parseInstant } from "../../lib/format";
 import type { OverviewDto } from "../../lib/queries/portfolio";
 import { useTimeZone } from "../../lib/timezone";
 import { Bell } from "lucide-react";
+import { countdownWindow } from "../../lib/countdownPref";
 import { stateWording } from "./chipWording";
 import { CLOSING_MAX, OPENING_MAX, useBlip, useMarketPhase, usePrevious, type MarketPhase } from "./marketPhase";
 import "./MarketClock.scss";
@@ -316,8 +317,9 @@ export function clockLabel(o: {
   if (o.phase === "closing") return { long: "Settling the closing prices", short: "Settling the close" };
   if (o.phase === "opening") return { long: "Waiting for the first prices", short: "First prices soon" };
   // Under an hour the digits below count to the bell; the label names it.
-  if (o.open && (o.remaining == null || o.remaining <= SOON || !o.target)) return { long: "Until the closing bell", short: "Until the closing bell" };
-  if (!o.open && (o.remaining == null || o.remaining <= SOON || !o.target)) return { long: "Until the opening bell", short: "Until the opening bell" };
+  const counting = countdownWindow();
+  if (o.open && (o.remaining == null || o.remaining <= counting || !o.target)) return { long: "Until the closing bell", short: "Until the closing bell" };
+  if (!o.open && (o.remaining == null || o.remaining <= counting || !o.target)) return { long: "Until the opening bell", short: "Until the opening bell" };
   // The same wording as the phone chip: state, "until", the shortest anchor.
   const w = stateWording({
     state: o.open ? "Open" : o.phase === "holiday" ? "Holiday" : "Closed",

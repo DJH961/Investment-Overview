@@ -25,6 +25,10 @@ const CHOICE_LABELS: Record<string, string> = {
   false: "Off",
   always: "Always",
   never: "Data only",
+  hour: "Last hour before a bell",
+  quarter: "Last 15 minutes",
+  countdown: "Always (countdown instead of times)",
+  times: "Never (always show times)",
 };
 const choiceLabel = (c: string) => CHOICE_LABELS[c] ?? (/^\d+[dwmy]$/.test(c) ? c.toUpperCase() : c);
 
@@ -237,7 +241,7 @@ export function SettingField({ field: f, value, draft, error, onDraft, onReset, 
     const isDate = f.key === "display.date_format";
     const options = f.choices.map((c) => ({ value: c, label: isDate ? exampleDate(c as DateFormat) : choiceLabel(c) }));
     control =
-      options.length <= 4 && !isDate ? (
+      options.length <= 4 && !isDate && options.every((o) => o.label.length <= 12) ? (
         <SegmentedControl ariaLabel={f.label} options={options} value={String(shown ?? "")} onChange={(v) => setChoice(v)} />
       ) : (
         <Select

@@ -1,12 +1,11 @@
 import { formatTime, parseInstant } from "../../lib/format";
+import { countdownWindow } from "../../lib/countdownPref";
 import type { MarketPhase } from "../../lib/marketPhase";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** Under this long to a bell the market state turns into a live "Closes in 42 min". */
-export const COUNTDOWN_WINDOW = HOUR;
 
 /** "4 PM" / "9:30 AM" (12-hour style, the full hour drops its ":00"), or "16:00" in 24-hour style. */
 export function anchorTime(at: number | Date, timeZone?: string): string {
@@ -18,9 +17,13 @@ export function anchorDay(at: number | Date, timeZone?: string): string {
   return new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone }).format(at);
 }
 
-/** "3 min", rounded up, never 0 before the moment. */
-function minutesWord(ms: number): string {
-  return `${Math.max(1, Math.ceil(ms / MINUTE))} min`;
+/** "42 min", "1 h 46 min", "2 d 3 h": rounded up, never 0 before the moment. */
+function spanWord(ms: number): string {
+  const mins = Math.max(1, Math.ceil(ms / MINUTE));
+  if (mins < 60) return `${mins} min`;
+  if (mins < 24 * 60) return mins % 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins / 60} h`;
+  const hours = Math.floor((mins % 1440) / 60);
+  return hours ? `${Math.floor(mins / 1440)} d ${hours} h` : `${Math.floor(mins / 1440)} d`;
 }
 
 /**
@@ -52,6 +55,8 @@ export interface WordingInput {
   target: string | null;
   now: Date;
   timeZone?: string;
+  /** Counts down within this long of the bell (default: the "Market chip countdown" setting). */
+  countdownMs?: number;
 }
 
 export function stateWording(o: WordingInput): StateWording {
@@ -60,8 +65,8 @@ export function stateWording(o: WordingInput): StateWording {
   if (o.phase === "opening") return all("Opening");
   const at = o.target ? parseInstant(o.target).getTime() : Number.NaN;
   if (o.remaining == null || Number.isNaN(at)) return all(o.state);
-  if (o.remaining <= COUNTDOWN_WINDOW) {
-    const text = `${o.open ? "Closes" : "Opens"} in ${minutesWord(o.remaining)}`;
+  if (o.remaining <= (o.countdownMs ?? countdownWindow())) {
+    const text = `${o.open ? "Closes" : "Opens"} in ${spanWord(o.remaining)}`;
     return { full: text, short: text, brief: text, word: o.state };
   }
   const time = anchorTime(at, o.timeZone);
