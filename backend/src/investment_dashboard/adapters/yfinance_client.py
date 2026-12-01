@@ -69,6 +69,11 @@ logging.getLogger("yfinance").setLevel(logging.CRITICAL)
 # fallback — even when the live bar hasn't published yet.
 _FALLBACK_LOOKBACK_DAYS = 10
 
+#: What the provider status says while a fund's NAV is simply not published yet. Mutual
+#: funds strike their NAV after the close and post it between about 5:30 and 7 PM ET
+#: (see ``domain.tiingo_fallback.NAV_WINDOW_START``); waiting for it is not an error.
+NAV_PENDING_MESSAGE = "Today's NAV isn't out yet; check back after 6 PM ET."
+
 #: How many tickers to name inline in a status message before truncating, so the
 #: connectivity log says *which* symbols were pulled without growing unbounded
 #: for a full-portfolio refresh.
@@ -107,7 +112,7 @@ class PriceRecord:
     close: Decimal
 
 
-def fetch_closes(
+def fetch_closes(  # noqa: PLR0912 - one narrated fetch, status per outcome
     symbols: list[str],
     start: date,
     end: date,
@@ -211,11 +216,17 @@ def fetch_closes(
     # Symbols the caller expects to lag (NAV funds before their NAV posts) are
     # waiting, not failing: they must not turn the provider status into an error.
     still_missing = [s for s in symbols if not result.get(s) and s not in expected_gaps]
+    waiting = [s for s in symbols if not result.get(s) and s in expected_gaps]
     delivered = sum(1 for s in symbols if result.get(s))
     if not still_missing:
-        msg = f"Fetched {len(symbols)} symbol(s) for {start}..{end}: {_format_symbols(symbols)}"
-        if used_fallback:
-            msg += " (last-close fallback used)"
+        if waiting and delivered == 0:
+            msg = NAV_PENDING_MESSAGE
+        else:
+            msg = f"Fetched {len(symbols)} symbol(s) for {start}..{end}: {_format_symbols(symbols)}"
+            if used_fallback:
+                msg += " (last-close fallback used)"
+            if waiting:
+                msg += f"; {NAV_PENDING_MESSAGE[:-1]} for {_format_symbols(waiting)}."
         _record_status("ok", msg)
     elif delivered == 0:
         _record_status(
