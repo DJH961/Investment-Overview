@@ -250,16 +250,18 @@
     font-weight: var(--font-weight-medium);
     letter-spacing: 0.02em;
     white-space: nowrap;
+    // A tappable status tag (a button), not an info icon: tapping it explains the estimate.
+    font-family: inherit;
+    line-height: inherit;
+    cursor: pointer;
 
-    // Keep the (i) icon centered inside the pill instead of inheriting the phone
-    // InfoTip negative margin/padding that collides with "est." and the pill edge.
-    .info-tip {
-      margin: 0;
-      padding: 0;
+    &:focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 2px;
     }
   }
 
-  // Phones: the pill collapses to its "≈" and (i); the word comes back when the row has room,
+  // Phones: the pill collapses to its "≈"; the word comes back when the row has room,
   // so the market chip beside it can say its full "Closed until 3:30 PM".
   @container hero-head (max-width: 26.25rem) {
     &__est-word {

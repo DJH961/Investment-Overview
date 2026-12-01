@@ -99,7 +99,14 @@ def invalidate(*deps: str) -> None:
 _NEUTRAL_EVENTS = frozenset({"server"})
 #: Settings no server read depends on (every /both route answers both currencies;
 #: the theme and chart scaling preference are client-only). Switching them must not throw the cache away.
-PRESENTATION_SETTINGS = frozenset({"display_currency", "theme", "display.holding_chart_cost_scale"})
+PRESENTATION_SETTINGS = frozenset(
+    {
+        "display_currency",
+        "theme",
+        "display.holding_chart_cost_scale",
+        "display.market_chip_countdown",
+    }
+)
 
 
 def invalidate_for_event(
