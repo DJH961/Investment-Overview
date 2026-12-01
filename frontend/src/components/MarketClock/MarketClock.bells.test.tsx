@@ -104,7 +104,7 @@ describe("the closing bell (Mon 23 Nov 2026, 15:59:50 to 16:05 ET)", () => {
     // Past 16:05: the bell moment is over; the clock looks ahead to tomorrow.
     advance(5 * 60_000, 10_000);
     note();
-    expect(clock()).toHaveTextContent("Opens in 17 h");
+    expect(clock()).toHaveTextContent("Closed until 14:30");
     expect(clock()).not.toHaveClass("market-clock--ring");
     expect(seen).toEqual(["Live", "Closing…", "Closed"]);
     noErrors();
@@ -164,7 +164,7 @@ describe("the opening bell (Tue 24 Nov 2026, 09:29:50 to 09:31 ET)", () => {
     advance(2000);
     expect(screen.getByTestId("hero-market-corner")).not.toHaveClass("overview-hero__corner--pulse");
     advance(5 * 60_000, 10_000);
-    expect(clock()).toHaveTextContent("Until the closing bell");
+    expect(clock()).toHaveTextContent("Open until 21:00");
     noErrors();
   });
 });
@@ -194,7 +194,46 @@ describe("the half-day close (Black Friday 27 Nov 2026, 13:00 ET)", () => {
     bell("closed", "2026-11-27T18:01:05Z");
     expect(corner()).toBe("Closed");
     advance(5 * 60_000, 10_000);
-    expect(clock()).toHaveTextContent("See you Mon 14:30");
+    expect(clock()).toHaveTextContent("Closed until Mon 14:30");
     noErrors();
+  });
+});
+
+describe("the post-close state ends with the server's closed word, not a fixed timer", () => {
+  const open: ClockFreshness = {
+    market_state: "open",
+    next_close_at: "2026-11-23T21:00:00Z",
+    next_open_at: "2026-11-24T14:30:00Z",
+    session_opened_at: "2026-11-23T14:30:00Z",
+  };
+  const closed: ClockFreshness = {
+    market_state: "closed",
+    next_close_at: "2026-11-24T21:00:00Z",
+    next_open_at: "2026-11-24T14:30:00Z",
+    last_close_at: "2026-11-23T21:00:00Z",
+  };
+
+  it("still settling 12 minutes after the bell (well past the old 5 minutes), done the moment 'closed' lands", () => {
+    vi.setSystemTime(new Date("2026-11-23T20:59:55Z"));
+    const { rerender } = render(<Harness f={open} live />);
+    advance(10_000);
+    bell("closing", "2026-11-23T21:00:01Z");
+    advance(12 * 60_000, 30_000);
+    expect(corner()).toBe("Closing…");
+    expect(clock()).toHaveTextContent("The closing bell has rung");
+    expect(clock()).toHaveClass("market-clock--ring");
+    bell("closed", "2026-11-23T21:12:30Z");
+    rerender(<Harness f={closed} live={false} />);
+    expect(clock()).not.toHaveClass("market-clock--ring");
+    expect(clock()).toHaveTextContent("Closed until 14:30");
+    expect(screen.queryByTestId("market-clock-word")).toBeNull();
+  });
+
+  it("a closed word that never comes: the safety timeout ends it after 30 minutes", () => {
+    vi.setSystemTime(new Date("2026-11-23T20:59:55Z"));
+    render(<Harness f={closed} live={false} />);
+    // The payload is already closed and no event came: the clock reads like any shut market.
+    expect(clock()).not.toHaveClass("market-clock--ring");
+    expect(marketPhase({ freshness: open, session: null, pricesLive: null, payloadLive: false, now: new Date(Date.parse("2026-11-23T21:00:00Z") + CLOSING_MAX - 1) })).toBe("closing");
   });
 });

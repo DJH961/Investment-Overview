@@ -77,11 +77,11 @@
     }
   }
 
-  // Room check: the hero head row (label, optional "≈ est." chip, this chip).
-  // Tier 1: full ("Closed until Fri 3:30 PM") when there is ample room.
-  // Tier 2: compact ("Closed until Fri" / "Holiday until Fri") on mid-phones.
-  // Tier 3: one word ("Closed" / "Holiday" / "Open") on tight 360px rows with "≈ est.".
+  // Room check: the hero head row (label, optional "≈ est." chip, this chip). Four tiers,
+  // widest first: full ("Closed until Mon 9:30 AM"), short ("Closed until Mon"), brief
+  // ("Closed · Mon", only when even "until" does not fit), word ("Closed").
   &__short,
+  &__brief,
   &__word {
     display: none;
   }
@@ -96,6 +96,27 @@
     }
   }
 
+  @container hero-head (max-width: 20rem) {
+    &__short {
+      display: none;
+    }
+
+    &__brief {
+      display: inline;
+    }
+  }
+
+  @container hero-head (max-width: 17.5rem) {
+    &__brief {
+      display: none;
+    }
+
+    &__word {
+      display: inline;
+    }
+  }
+
+  // With the "≈ est." chip beside it the row has less room: every step comes earlier.
   @container hero-head (max-width: 26.5rem) {
     .overview-hero__head--est & {
       gap: var(--space-1);
@@ -111,20 +132,18 @@
     }
   }
 
-  @container hero-head (max-width: 17.5rem) {
-    &__text,
-    &__short {
+  @container hero-head (max-width: 23rem) {
+    .overview-hero__head--est &__short {
       display: none;
     }
 
-    &__word {
+    .overview-hero__head--est &__brief {
       display: inline;
     }
   }
 
   @container hero-head (max-width: 19.5rem) {
-    .overview-hero__head--est &__text,
-    .overview-hero__head--est &__short {
+    .overview-hero__head--est &__brief {
       display: none;
     }
 

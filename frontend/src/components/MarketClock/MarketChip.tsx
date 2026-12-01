@@ -3,7 +3,8 @@ import { useState } from "react";
 import type { ReportingCurrency } from "../../lib/prefs";
 import { HeroIntraday } from "../HeroIntraday";
 import { Sheet } from "../Sheet";
-import { MarketClock, formatChipSpan, useClockModel, type ClockFreshness } from "./MarketClock";
+import { stateWording } from "./chipWording";
+import { MarketClock, useClockModel, type ClockFreshness } from "./MarketClock";
 import { useBlip, useMarketPhase, usePrevious } from "./marketPhase";
 import "./MarketChip.scss";
 
@@ -17,8 +18,8 @@ export interface MarketChipProps {
 }
 
 /**
- * The phone's quiet market chip in the hero's corner: "● Open for 1h 46m" (minutes,
- * no seconds). A button: tapping opens a bottom sheet with the full statement clock
+ * The phone's quiet market chip in the hero's corner: "● Open until 4 PM" (see
+ * chipWording.ts). A button: tapping opens a bottom sheet with the full statement clock
  * (seconds, session progress bar) and the day's Low / High / Prev close. It never asks
  * for fresh instants itself (the hero's compact band does that).
  */
@@ -29,33 +30,14 @@ export function MarketChip({ freshness, live = false, currency, now }: MarketChi
   const prev = usePrevious(phase);
   const pulse = useBlip(phase === "live" && prev === "opening", 1400);
   if (!model || !freshness) return null;
-  const { view, remaining, rung, sentence, progress, open: marketOpen, bellTime } = model;
-  const span = remaining != null ? formatChipSpan(remaining) : rung ? "bell rang" : null;
-  // From the bell until the server's next word the chip says what is happening.
-  // Three responsive tiers let phones show as much as fits without clipping:
-  // full ("Closed until Fri 3:30 PM"), compact ("Closed until Fri", time dropped),
-  // and single-word ("Closed" / "Holiday") on the tightest rows with "≈ est.".
-  const text =
-    phase === "closing"
-      ? "Closing…"
-      : phase === "opening"
-        ? "Opening"
-        : remaining != null && !marketOpen && bellTime
-          ? `${view.state} until ${bellTime}`
-          : remaining != null
-            ? `${view.state} for ${span}`
-            : span
-              ? `${view.state} · ${span}`
-              : view.state;
-  const shortText =
-    phase === "closing" || phase === "opening"
-      ? text
-      : !marketOpen && bellTime
-        ? `${view.state} until ${bellTime.match(/^[A-Za-z]{3,}\.?(?=\s)/)?.[0] ?? bellTime}`
-        : remaining != null && span
-          ? `${view.state} · ${span}`
-          : view.state;
-  const wordText = phase === "closing" || phase === "opening" ? text : view.state;
+  const { view, remaining, sentence, progress, open: marketOpen, timeZone, now: at } = model;
+  // From the bell until the server's word the chip says what is happening; after that the
+  // state, "until" and the shortest anchor ("Open until 4 PM", "Closed until Mon"), live
+  // minutes under an hour to a bell. Four widths, widest first: full, short (phones),
+  // brief ("Closed · Mon", only when even "until" does not fit) and the state word alone.
+  const settled = phase === "closed" || phase === "holiday";
+  const state = phase === "closed" ? "Closed" : phase === "holiday" ? "Holiday" : view.state;
+  const wording = stateWording({ state, open: marketOpen && !settled, phase, remaining, target: view.target, now: at, timeZone });
   // The mini progress bar is for the open intraday session only (a half-shaded fill behind
   // closed/holiday text splits the label in two).
   const fill = marketOpen && progress != null ? `${(Math.min(1, Math.max(0, progress)) * 100).toFixed(1)}%` : null;
@@ -77,14 +59,17 @@ export function MarketChip({ freshness, live = false, currency, now }: MarketChi
         {fill && <span className="market-chip__fill" data-testid="market-chip-fill" style={{ width: fill }} aria-hidden />}
         <span className="market-chip__dot" aria-hidden />
         <span className="market-chip__text" aria-hidden>
-          {text}
+          {wording.full}
         </span>
         <span className="market-chip__short" aria-hidden>
-          {shortText}
+          {wording.short}
+        </span>
+        <span className="market-chip__brief" aria-hidden>
+          {wording.brief}
         </span>
         {/* Tightest widths: one word, never a bare dot (state is not colour alone). */}
         <span className="market-chip__word" aria-hidden>
-          {wordText}
+          {wording.word}
         </span>
       </button>
       <Sheet open={open} onOpenChange={setOpen} title="Market clock">

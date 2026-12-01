@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import { MarketChip } from "./MarketChip";
-import { MarketClock, formatChipSpan, type ClockFreshness } from "./MarketClock";
+import { MarketClock, type ClockFreshness } from "./MarketClock";
 
 vi.mock("../../lib/timezone", () => ({ useTimeZone: () => "UTC" }));
 
@@ -14,17 +14,8 @@ const open: ClockFreshness = {
   session_opened_at: "2026-06-30T13:30:00Z",
 };
 
-describe("formatChipSpan", () => {
-  it("minutes resolution, never seconds", () => {
-    expect(formatChipSpan(106 * 60_000)).toBe("1h 46m");
-    expect(formatChipSpan(5 * 60_000 + 1)).toBe("6m");
-    expect(formatChipSpan(20_000)).toBe("1m");
-    expect(formatChipSpan(50 * 3_600_000)).toBe("2d 2h");
-  });
-});
-
 describe("MarketChip", () => {
-  it("shows state and minutes; a button with a full accessible name that opens the clock sheet", async () => {
+  it("says the state, until and the bell; a button with a full accessible name that opens the clock sheet", async () => {
     const qc = new QueryClient();
     render(
       <QueryClientProvider client={qc}>
@@ -32,7 +23,7 @@ describe("MarketChip", () => {
       </QueryClientProvider>,
     );
     const btn = screen.getByRole("button", { name: /Market open\. Closes at 20:00, in 1 hour 47 minutes\. Show the market clock/ });
-    expect(btn).toHaveTextContent("Open for 1h 47m");
+    expect(btn).toHaveTextContent("Open until 20:00");
     await userEvent.click(btn);
     expect(await screen.findByTestId("market-clock-digits")).toHaveTextContent("01:46:11");
   });
@@ -70,9 +61,13 @@ describe("MarketChip", () => {
 });
 
 describe("MarketClock near variant", () => {
-  it("hidden until 15 minutes before the bell, then a compact band", () => {
+  it("hidden until an hour before the bell, then a compact band", () => {
     const { rerender } = render(<MarketClock freshness={open} now={new Date("2026-06-30T18:00:00Z")} variant="near" />);
     expect(screen.queryByTestId("market-clock")).toBeNull();
+    rerender(<MarketClock freshness={open} now={new Date("2026-06-30T18:59:00Z")} variant="near" />);
+    expect(screen.queryByTestId("market-clock")).toBeNull();
+    rerender(<MarketClock freshness={open} now={new Date("2026-06-30T19:01:00Z")} variant="near" />);
+    expect(screen.getByTestId("market-clock-digits")).toHaveTextContent("00:59:00");
     rerender(<MarketClock freshness={open} now={new Date("2026-06-30T19:50:00Z")} variant="near" />);
     expect(screen.getByTestId("market-clock")).toHaveClass("market-clock--near");
     expect(screen.getByTestId("market-clock-digits")).toHaveTextContent("00:10:00");
