@@ -70,7 +70,12 @@
     line-height: var(--line-height-tight);
   }
 
+  &__group {
+    min-width: 0;
+  }
+
   &__rows {
+    min-width: 0;
     margin: 0;
     padding: 0;
     border-top: var(--border-width) solid var(--color-border);
@@ -79,6 +84,7 @@
 }
 
 .phone-act-row {
+  min-width: 0;
   border-bottom: var(--border-width) solid var(--color-border);
 
   // Line 1 date and amount, line 2 account and the other amount, line 3 tags.
@@ -153,6 +159,7 @@
 
   // The opened receipt: its own surface step, rounded, a little air under it.
   &__panel {
+    min-width: 0;
     margin-bottom: var(--space-3);
     overflow: hidden;
     border-radius: var(--radius-md);

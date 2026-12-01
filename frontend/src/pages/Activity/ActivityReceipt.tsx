@@ -45,7 +45,8 @@ export const conversionLink = (id: number) => ({
 export function ActivityReceipt({ r }: { r: DepositRowDto }) {
   const [all, setAll] = useState(false);
   const [trail, setTrail] = useState(false);
-  const batches = r.conversion_batches ?? [];
+  // Newest first: the conversion closest to the deposit leads.
+  const batches = [...(r.conversion_batches ?? [])].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   const shown = all ? batches : batches.slice(0, SHOWN);
   const rate = toNum(r.effective_rate);
   const trailKind = r.kind === "deposit" || r.kind === "withdrawal" ? r.kind : null;
