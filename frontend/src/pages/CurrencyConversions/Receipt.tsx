@@ -93,13 +93,12 @@ export function ReceiptMore({ label, action, onClick }: { label: string; action:
   );
 }
 
-/** Long text on one line with a "Show more" button; the full wrapped text opens in place. */
+/** Long text on one line with "Show more" at the right end of it; the full wrapped text opens in place. */
 export function ReceiptText({ title, text, threshold = 48 }: { title: string; text: string; threshold?: number }) {
   const [open, setOpen] = useState(false);
   const long = text.length > threshold;
   return (
-    <div className="receipt__group">
-      <p className="receipt__caption">{title}</p>
+    <div className={clsx("receipt__desc", open && "receipt__desc--open")} role="group" aria-label={title}>
       <p className={clsx("receipt__text", !open && long && "receipt__text--clamped")}>{text}</p>
       {long && (
         <button type="button" className="receipt__text-button" aria-expanded={open} onClick={() => setOpen((o) => !o)}>

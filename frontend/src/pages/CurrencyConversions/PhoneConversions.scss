@@ -107,7 +107,7 @@
     row-gap: 2px;
     align-items: baseline;
     width: 100%;
-    padding: var(--space-3) var(--phone-pad) var(--space-1);
+    padding: var(--space-2) var(--phone-pad) 2px;
     border: 0;
     background: none;
     color: inherit;
@@ -162,7 +162,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-2);
-    padding: 0 var(--phone-pad) var(--space-3);
+    padding: 0 var(--phone-pad) var(--space-2);
 
     &:empty {
       display: none;
