@@ -21,6 +21,7 @@ from investment_dashboard.domain.currency import dual_currency_amounts
 from investment_dashboard.domain.money_market import (
     is_settlement_external_id,
 )
+from investment_dashboard.readmodels.auto_origin import plan_label
 from investment_dashboard.readmodels.money_format import currency_symbol, fmt_shares
 from investment_dashboard.repositories import recurring_repo, transactions_repo
 from investment_dashboard.services import cashflows, fx_service
@@ -95,12 +96,6 @@ class LedgerRecord:
     is_auto: bool = False
     plan_id: int | None = None
     plan_name: str | None = None
-
-
-def plan_label(kind: str, unit: str, every: int) -> str:
-    """Plans carry no name column: describe one as e.g. ``Deposit plan, every 2 weeks``."""
-    cadence = f"every {unit[:-1]}" if every == 1 else f"every {every} {unit}"
-    return f"{kind.capitalize()} plan, {cadence}"
 
 
 def _plan_names(session: Session, txns: list[Transaction]) -> dict[int, str]:
