@@ -1,5 +1,5 @@
 import { ArrowDownUp, Pencil, Plus, Search, SlidersHorizontal, Tag, Upload } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
@@ -254,6 +254,20 @@ export function Transactions() {
     onRefresh,
     list.isFetching,
   );
+
+  // /transactions?edit=<id> (Activity's Edit button) opens that row's edit form once the ledger is in,
+  // and the address keeps it, so a reload opens it again.
+  const editParam = searchParams.get("edit");
+  const editOpened = useRef<string | null>(null);
+  const editRows = list.data?.rows;
+  useEffect(() => {
+    if (!editParam || !editRows || editOpened.current === editParam) return;
+    const target = editRows.find((r) => String(r.id) === editParam);
+    if (!target) return;
+    editOpened.current = editParam;
+    setEditing(target);
+    document.querySelector(`[aria-label="Edit transaction ${target.id}"]`)?.scrollIntoView?.({ block: "center" });
+  }, [editParam, editRows]);
 
   const closeForm = () => {
     setEditing(null);

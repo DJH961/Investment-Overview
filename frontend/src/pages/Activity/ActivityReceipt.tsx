@@ -16,7 +16,6 @@ import {
   ReceiptLink,
   ReceiptLinks,
   ReceiptMore,
-  ReceiptRule,
   ReceiptText,
 } from "../CurrencyConversions/Receipt";
 
@@ -89,12 +88,9 @@ export function ActivityReceipt({ r }: { r: DepositRowDto }) {
         </ReceiptLines>
       )}
       {rate !== null && (
-        <>
-          {(batches.length > 0 || r.description) && <ReceiptRule />}
-          <ReceiptLines>
-            <ReceiptLine label="Average rate">{formatNumber(rate, 4)}</ReceiptLine>
-          </ReceiptLines>
-        </>
+        <ReceiptLines className={batches.length > 0 ? "receipt__lines--ruled" : undefined}>
+          <ReceiptLine label="Average rate">{formatNumber(rate, 4)}</ReceiptLine>
+        </ReceiptLines>
       )}
       <ReceiptActions>
         {r.id !== null && (
