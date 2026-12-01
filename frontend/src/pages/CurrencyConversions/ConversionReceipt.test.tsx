@@ -54,7 +54,7 @@ describe("ConversionReceipt", () => {
     const onSettle = vi.fn();
     view(conv(), onSettle);
     expect(screen.getByText(/Added by your monthly conversion plan\. Figures are estimated until you confirm\./)).toBeInTheDocument();
-    for (const label of ["You sent", "Fees", "You received", "Your rate", "After fees", "Cost vs ECB", "Used for"]) {
+    for (const label of ["Fees", "Your rate", "After fees", "Cost vs ECB", "Used for"]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
     const compare = screen.getByRole("region", { name: "Compared with the ECB" });

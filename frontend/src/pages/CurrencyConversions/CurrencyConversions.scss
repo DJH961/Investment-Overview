@@ -518,6 +518,25 @@
       display: inline-flex;
     }
 
+    // Opened: the same header as on a phone (date and received, provider and sent, pills), then the
+    // receipt. The table columns would repeat the receipt's figures, so they step aside.
+    &--open {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      grid-template-areas:
+        "id usd menu"
+        "kept kept kept"
+        "detail detail detail";
+    }
+
+    &--open &__hero {
+      align-items: flex-end;
+    }
+
+    &--open &__cell,
+    &--open &__paid {
+      display: none;
+    }
+
     &__receipt {
       max-width: 40rem;
       margin: var(--space-2) 0 calc(-1 * var(--space-3));

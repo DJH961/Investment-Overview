@@ -123,7 +123,7 @@ export function ConversionRow({
   const cost = c.cost_eur === null || c.cost_eur === undefined ? null : -Number(c.cost_eur);
   const kept = Number(c.kept_usd);
   return (
-    <li className="conv" id={`conversion-${c.id}`}>
+    <li className={open ? "conv conv--open" : "conv"} id={`conversion-${c.id}`}>
       <div className="conv__id">
         <span className="conv__date">{formatDate(c.date)}</span>
         <div className="conv__tags">
@@ -151,13 +151,13 @@ export function ConversionRow({
         <Money amount={Number(back ? c.eur_sent : c.usd_received)} currency={back ? "EUR" : "USD"} className="conv__usd" />
         <span className="conv__sent conv__sent--wide">
           from <Money amount={Number(back ? c.usd_received : c.eur_sent)} currency={back ? "USD" : "EUR"} />
-          {fees > 0 && (
+          {fees > 0 && !open && (
             <>
               {" "}
               + <Money amount={fees} currency="EUR" /> fees
             </>
           )}
-          {feesUsd > 0 && (
+          {feesUsd > 0 && !open && (
             <>
               {" "}
               (incl. <Money amount={feesUsd} currency="USD" /> fees)

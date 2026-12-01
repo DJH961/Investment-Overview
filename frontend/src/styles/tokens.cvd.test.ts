@@ -190,6 +190,19 @@ describe.each(Object.entries(themes))("color-blind safe palette (%s)", (_name, t
     for (const v of VISIONS) expect(deltaE(t[a], t[b], v), `${a} vs ${b} (${v})`).toBeGreaterThanOrEqual(MIN_OTHER);
   });
 
+  // 7.4.1 opened-row receipt: the ECB comparison is an inset (--color-surface, with a hairline
+  // border) inside the panel (--color-surface-2). The two surfaces are one calm step apart on
+  // purpose: the inset is told apart by its border and its "Compared with the ECB" caption,
+  // never by hue. What must hold is that the loss figure and the muted labels stay readable on both.
+  it("receipt inset: loss and label text readable on the inset and the panel", () => {
+    for (const bg of ["--color-surface", "--color-surface-2"])
+      for (const tok of ["--color-neg", "--color-muted", "--color-fg"]) {
+        expect(t[bg], bg).toBeDefined();
+        expect(contrast(t[tok], t[bg], "normal"), `${tok} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(t[tok], t[bg], "protan"), `${tok} on ${bg} (protan)`).toBeGreaterThanOrEqual(3);
+      }
+  });
+
   it("text tokens stay readable on surface and bg", () => {
     for (const tok of TEXT_TOKENS)
       for (const bg of ["--color-surface", "--color-bg"]) {

@@ -64,8 +64,6 @@ export function ConversionReceipt({
   const feesUsd = c.fee_ccy === "USD" && c.fees_usd ? Number(c.fees_usd) : 0;
   const cost = c.cost_eur === null || c.cost_eur === undefined ? null : -Number(c.cost_eur);
   const kept = Number(c.kept_usd);
-  const sent = back ? { amount: Number(c.usd_received), ccy: "USD" } : { amount: Number(c.eur_sent), ccy: "EUR" };
-  const got = back ? { amount: Number(c.eur_sent), ccy: "EUR" } : { amount: Number(c.usd_received), ccy: "USD" };
   const ecbDay = c.ecb_rate ? weekdayDay(c.ecb_rate_date ?? c.date) : null;
   const caption = [c.is_auto ? `${autoCaption(c.plan_name)}.` : null, c.is_estimate ? "Figures are estimated until you confirm." : null]
     .filter(Boolean)
@@ -73,20 +71,17 @@ export function ConversionReceipt({
   return (
     <Receipt>
       {caption && <ReceiptCaption>{caption}</ReceiptCaption>}
-      <ReceiptLines>
-        <ReceiptLine label="You sent">
-          <Money amount={sent.amount} currency={sent.ccy} />
-        </ReceiptLine>
-        {(fees > 0 || feesUsd > 0) && (
-          <ReceiptLine label="Fees">
-            {fees > 0 ? <Money amount={fees} currency="EUR" /> : <Money amount={feesUsd} currency="USD" />}
-          </ReceiptLine>
-        )}
-        <ReceiptLine label="You received">
-          <Money amount={got.amount} currency={got.ccy} />
-        </ReceiptLine>
-      </ReceiptLines>
-      <ReceiptRule />
+      {/* What was sent and received is the row header's two amounts: not repeated here. */}
+      {(fees > 0 || feesUsd > 0) && (
+        <>
+          <ReceiptLines>
+            <ReceiptLine label="Fees">
+              {fees > 0 ? <Money amount={fees} currency="EUR" /> : <Money amount={feesUsd} currency="USD" />}
+            </ReceiptLine>
+          </ReceiptLines>
+          <ReceiptRule />
+        </>
+      )}
       <ReceiptLines>
         <ReceiptLine label="Your rate">{formatNumber(Number(c.rate), 4)}</ReceiptLine>
         {Number(c.all_in_rate) !== Number(c.rate) && (
