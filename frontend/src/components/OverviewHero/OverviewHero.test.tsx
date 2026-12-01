@@ -24,7 +24,7 @@ describe("OverviewHero", () => {
     expect(screen.getByText("€200,000.00")).toBeInTheDocument();
     expect(screen.getByText("$216,000.00")).toBeInTheDocument();
     expect(screen.getByText("+€1,500.00")).toBeInTheDocument();
-    expect(screen.getByText("Last session · Fri")).toBeInTheDocument();
+    expect(screen.getByText("Last session on Fri")).toBeInTheDocument();
     // When the price is from vs when the app fetched it, both labelled.
     // Compact: an older session keeps its day and drops the clock, today keeps
     // the clock and drops the word. The full wording stays in each tooltip.

@@ -56,7 +56,7 @@ describe("HeroIntraday", () => {
   it("labels the last session and shows low, high and the previous close, with no curve", () => {
     graph.data = day;
     const { container } = render(<HeroIntraday currency="EUR" now={NOW} />);
-    expect(screen.getByText("Last session · Fri")).toBeInTheDocument();
+    expect(screen.getByText("Last session on Fri")).toBeInTheDocument();
     expect(screen.getByText("€980.00")).toBeInTheDocument();
     expect(screen.getByText("€1,010.00")).toBeInTheDocument();
     expect(screen.getByText("€1,000.00")).toBeInTheDocument();

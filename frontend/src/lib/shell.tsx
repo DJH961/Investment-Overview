@@ -13,7 +13,7 @@ export interface ShellSummary {
    * not the official book: the bar marks them "≈" so they are never read as final.
    */
   estimated: boolean;
-  /** "today" or "Last session · Tue". */
+  /** "today" or "Last session on Tue". */
   dayLabel: string;
 }
 
