@@ -159,7 +159,12 @@ export function ConversionReceipt({
         <ReceiptFact label="Fees" tone={hasFees ? undefined : "muted"}>
           {hasFees ? feesNode : "None"}
         </ReceiptFact>
-        {/* What it kept in the USD account is the row's own line (KeptSplit): not repeated here. */}
+        {/* Owner 2026-12-02: the details round out with what stayed in the USD account. */}
+        {!back && (
+          <ReceiptFact label="Kept in your USD account" tone={kept > 0.005 ? undefined : "muted"}>
+            {kept > 0.005 ? <Money amount={kept} currency="USD" /> : "None"}
+          </ReceiptFact>
+        )}
         <ReceiptFact label={usedLabel} tone={usedTone}>
           {usedNode}
         </ReceiptFact>
@@ -178,13 +183,14 @@ export function ConversionReceipt({
     <Receipt>
       {caption && <ReceiptCaption>{caption}</ReceiptCaption>}
       {/* What was sent and received is the row header's two amounts: not repeated here. */}
-      {(fees > 0 || feesUsd > 0 || kept > 0) && (
+      {(fees > 0 || feesUsd > 0 || !back) && (
         <>
           <ReceiptLines>
             {(fees > 0 || feesUsd > 0) && <ReceiptLine label="Fees">{feesNode}</ReceiptLine>}
-            {kept > 0 && (
-              <ReceiptLine label="Kept in your USD account">
-                <Money amount={kept} currency="USD" />
+            {/* Owner 2026-12-02: always a line on a conversion to dollars, "None" when nothing stayed. */}
+            {!back && (
+              <ReceiptLine label="Kept in your USD account" tone={kept > 0.005 ? undefined : "muted"}>
+                {kept > 0.005 ? <Money amount={kept} currency="USD" /> : "None"}
               </ReceiptLine>
             )}
           </ReceiptLines>

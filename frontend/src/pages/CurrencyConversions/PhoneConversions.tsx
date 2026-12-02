@@ -10,6 +10,7 @@ import { AutoBadge, ToConfirmChip } from "./AutoBadge";
 import { ConversionReceipt } from "./ConversionReceipt";
 import { directionOf } from "./directionOf";
 import "./PhoneConversions.scss";
+import { keptDigits } from "./ConversionRow";
 import { providerLabel } from "./matching";
 
 /** A year group on a phone: chevron + year left, the received dollars right, one muted summary line. */
@@ -74,6 +75,7 @@ function PhoneConversionRow({
   const mainAmt = Number(back ? c.eur_sent : c.usd_received);
   const fromAmt = Number(back ? c.usd_received : c.eur_sent);
   const date = formatDate(c.date);
+  const kept = Number(c.kept_usd);
   return (
     <li className={clsx("phone-conv", open && "phone-conv--open")} id={`conversion-${c.id}`}>
       <button
@@ -101,6 +103,13 @@ function PhoneConversionRow({
         </span>
         <span className="phone-conv__from">
           from <Money amount={fromAmt} currency={fromCcy} />
+          {/* Nearly every conversion keeps some dollars: a few words on the line it already has. */}
+          {!back && kept > 0.005 && (
+            <>
+              {" · "}
+              <Money amount={kept} currency="USD" digits={keptDigits(kept)} /> kept
+            </>
+          )}
         </span>
       </button>
       {open && (

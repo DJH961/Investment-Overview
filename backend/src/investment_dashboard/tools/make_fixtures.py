@@ -1014,7 +1014,7 @@ def _seed_conversions(
         "800.00",
         "wise",
         "1.10",
-        "Kept $200 for the card",
+        None,
         kept="200.00",
     )
     for day, usd, provider, fees in _history_plan()[1]:

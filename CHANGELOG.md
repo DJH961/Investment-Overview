@@ -40,6 +40,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Conversions show the fees, the rate before fees, the all-in rate, the gap to the ECB rate
   in % and what it cost in euros as columns. On wide screens a row never opens a details
   panel: Review or Trail sit in the row.
+- Dollars kept in the USD account: conversion plans take a "Kept in your USD account"
+  amount, the +/- sheet has a stepper for it, and conversions show it as a small "$200 kept"
+  chip in the "Used for" column (phones: on the "from" line) and as a line in the details.
 - Reviewing a plan's entry defaults to auto-filling the money-market fund.
 - Health shows an Extended-hours data card: which symbols Yahoo returned pre-market, after
   hours and overnight prices for, with settings for the probe.
@@ -55,6 +58,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Phone conversion rows keep their chips on the provider line; phone plan runs put Review
   under the amount instead of on a line of its own.
 - The details chevron on wide conversion rows was squeezed to a sliver.
+- Confirming an estimated conversion with typed figures no longer wipes its kept dollars,
+  its dollar fee or its currency pair.
 
 ## [7.4.1] — 2026-12-02
 

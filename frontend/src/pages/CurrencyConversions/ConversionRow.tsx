@@ -60,11 +60,16 @@ export function PaidChips({ c }: { c: FxConversion }) {
       {kept > 0.005 && (
         <span className="conv__paid-date conv__paid-date--kept" title="Kept in your USD account">
           <Wallet aria-hidden className="conv__kept-icon" />
-          <Money amount={kept} currency="USD" /> kept
+          <Money amount={kept} currency="USD" digits={keptDigits(kept)} /> kept
         </span>
       )}
     </span>
   );
+}
+
+/** "$200 kept", not "$200.00 kept": cents only when there are some. */
+export function keptDigits(kept: number): number {
+  return Math.abs(kept - Math.round(kept)) < 0.005 ? 0 : 2;
 }
 
 /**
@@ -152,10 +157,10 @@ export function ConversionRow({
           )}
         </span>
         {/* Narrower rows: the dollars kept in the USD account, one quiet line. Wide rows show it as a chip under "Used for". */}
-        {kept > 0 && !wide && (
+        {kept > 0 && !wide && !open && (
           <span className="conv__kept">
             <Wallet aria-hidden className="conv__kept-icon" />
-            <Money amount={kept} currency="USD" /> kept in USD
+            <Money amount={kept} currency="USD" digits={keptDigits(kept)} /> kept in USD
           </span>
         )}
       </div>

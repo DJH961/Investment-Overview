@@ -251123,7 +251123,7 @@
    "is_auto": false,
    "is_estimate": false,
    "kept_usd": "200.000000",
-   "note": "Kept $200 for the card",
+   "note": null,
    "off_pct": "-0.0055895858",
    "plan_due_date": null,
    "plan_id": null,
