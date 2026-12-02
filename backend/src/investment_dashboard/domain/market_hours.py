@@ -709,7 +709,9 @@ def _et(day: date, at: time) -> datetime:
     return datetime.combine(day, at, tzinfo=_MARKET_TZ).astimezone(UTC)
 
 
-def _block(day: date, *, extended: bool, holiday_evening: bool) -> list[_Segment]:
+def _block(  # noqa: PLR0911
+    day: date, *, extended: bool, holiday_evening: bool
+) -> list[_Segment]:
     """The phases of ``[day 04:00 ET, next day 04:00 ET)`` under one hours regime."""
     nxt = day + timedelta(days=1)
     start, end = _et(day, _PRE_START), _et(nxt, _PRE_START)
