@@ -769,6 +769,40 @@ def _day_segments(day: date, holiday_evening: bool) -> tuple[_Segment, ...]:
     return tuple(out)
 
 
+def _merged(first: date, last: date, holiday_evening: bool) -> list[_Segment]:
+    """The day blocks ``first``..``last`` joined where neighbours share a phase."""
+    segs: list[_Segment] = []
+    for offset in range((last - first).days + 1):
+        for s, e, p in _day_segments(first + timedelta(days=offset), holiday_evening):
+            if segs and segs[-1][2] == p and segs[-1][1] == s:
+                segs[-1] = (segs[-1][0], e, p)
+            else:
+                segs.append((s, e, p))
+    return segs
+
+
+def phase_spans(
+    start: datetime,
+    end: datetime,
+    *,
+    holiday_evening_overnight: bool = HOLIDAY_EVENING_OVERNIGHT,
+) -> list[tuple[SessionPhase, datetime, datetime]]:
+    """The phases between ``start`` and ``end`` (UTC), clipped to that window, in order.
+
+    The spans tile the window exactly. The clock bar draws the closed stretch (last close
+    to next open) from these, so the browser never assumes where a phase begins.
+    """
+    s0, e0 = _aware_utc(start), _aware_utc(end)
+    first = s0.astimezone(_MARKET_TZ).date() - timedelta(days=1)
+    last = e0.astimezone(_MARKET_TZ).date() + timedelta(days=1)
+    out: list[tuple[SessionPhase, datetime, datetime]] = []
+    for s, e, p in _merged(first, last, holiday_evening_overnight):
+        lo, hi = max(s, s0), min(e, e0)
+        if lo < hi:
+            out.append((p, lo, hi))
+    return out
+
+
 def session_at(
     now: datetime | None = None, *, holiday_evening_overnight: bool = HOLIDAY_EVENING_OVERNIGHT
 ) -> SessionInfo:
@@ -781,13 +815,10 @@ def session_at(
     """
     at = _aware_utc(now if now is not None else clock.now())
     local_day = at.astimezone(_MARKET_TZ).date()
-    segs: list[_Segment] = []
-    for offset in range(-1, 9):  # a Friday-night to Monday-holiday run is under 5 days
-        for s, e, p in _day_segments(local_day + timedelta(days=offset), holiday_evening_overnight):
-            if segs and segs[-1][2] == p and segs[-1][1] == s:
-                segs[-1] = (segs[-1][0], e, p)
-            else:
-                segs.append((s, e, p))
+    # A Friday-night to Monday-holiday run is under 5 days.
+    segs = _merged(
+        local_day - timedelta(days=1), local_day + timedelta(days=8), holiday_evening_overnight
+    )
     for s, e, p in segs:
         if s <= at < e:
             return SessionInfo(

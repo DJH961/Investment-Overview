@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
+from itertools import pairwise
 from zoneinfo import ZoneInfo
 
-from hypothesis import given, settings
+from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
 from investment_dashboard.domain import market_hours as mh
@@ -142,3 +143,28 @@ def test_freshness_payload_carries_the_phase() -> None:
     assert block["next_open"] == block["next_open_at"]
     assert block["next_close"] == block["next_close_at"]
     assert block["market_state"] == "closed"
+
+
+def test_phase_spans_tile_the_closed_stretch() -> None:
+    start, end = et(2026, 12, 7, 16, 0), et(2026, 12, 8, 9, 30)
+    spans = mh.phase_spans(start, end)
+    assert [p for p, _, _ in spans] == [P.POST, P.BREAK, P.OVERNIGHT, P.PRE]
+    assert spans[0][1] == start.astimezone(UTC)
+    assert spans[-1][2] == end.astimezone(UTC)
+    assert all(a[2] == b[1] for a, b in pairwise(spans))
+    # a long weekend: Friday 16:00 to Tuesday 09:30 over the Monday holiday (MLK 2027)
+    weekend = mh.phase_spans(et(2027, 1, 15, 16, 0), et(2027, 1, 19, 9, 30))
+    assert [p for p, _, _ in weekend] == [P.POST, P.WEEKEND, P.HOLIDAY, P.OVERNIGHT, P.PRE]
+
+
+@settings(max_examples=150, deadline=None)
+@given(_moments)
+def test_phase_spans_tile_every_closed_stretch(naive: datetime) -> None:
+    at = naive.replace(tzinfo=UTC)
+    assume(not mh.is_us_market_open(at))
+    start, end = mh.last_session_close(at), mh.next_session_open(at)
+    spans = mh.phase_spans(start, end)
+    assert spans[0][1] == start
+    assert spans[-1][2] == end
+    assert all(a[2] == b[1] and a[0] != b[0] for a, b in pairwise(spans))
+    assert not any(p == P.REGULAR for p, _, _ in spans)

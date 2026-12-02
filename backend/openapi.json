@@ -8022,6 +8022,14 @@
               }
             ],
             "title": "Session Opened At"
+          },
+          "session_phases": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SessionPhaseSpan"
+            },
+            "title": "Session Phases",
+            "type": "array"
           }
         },
         "required": [
@@ -19939,6 +19947,30 @@
           "change"
         ],
         "title": "Sensitivity",
+        "type": "object"
+      },
+      "SessionPhaseSpan": {
+        "description": "One stretch of a session phase (UTC ISO instants).",
+        "properties": {
+          "ends_at": {
+            "title": "Ends At",
+            "type": "string"
+          },
+          "phase": {
+            "title": "Phase",
+            "type": "string"
+          },
+          "starts_at": {
+            "title": "Starts At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phase",
+          "starts_at",
+          "ends_at"
+        ],
+        "title": "SessionPhaseSpan",
         "type": "object"
       },
       "SessionSplit": {

@@ -551,6 +551,16 @@ def _freshness(freshness: dict[int, HoldingFreshness], *, now: datetime) -> dict
         "phase_ends_at": _iso_utc(session.phase_ends_at),
         "next_open": _iso_utc(session.next_open),
         "next_close": _iso_utc(session.next_close),
+        "session_phases": (
+            []
+            if market_open
+            else [
+                {"phase": p.value, "starts_at": _iso_utc(s), "ends_at": _iso_utc(e)}
+                for p, s, e in market_hours.phase_spans(
+                    market_hours.last_session_close(now), market_hours.next_session_open(now)
+                )
+            ]
+        ),
         "next_open_at": _iso_utc(market_hours.next_session_open(now)),
         "next_close_at": _iso_utc(market_hours.next_session_close(now)),
         "session_opened_at": _iso_utc(market_hours.current_session_open(now)),

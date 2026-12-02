@@ -4925,6 +4925,11 @@ export interface components {
             refresh_source?: string | null;
             /** Session Opened At */
             session_opened_at?: string | null;
+            /**
+             * Session Phases
+             * @default []
+             */
+            session_phases: components["schemas"]["SessionPhaseSpan"][];
         };
         /** FundWeightIn */
         FundWeightIn: {
@@ -8944,6 +8949,18 @@ export interface components {
             value_at_rate: string;
             /** Value At Rate Plus */
             value_at_rate_plus: string;
+        };
+        /**
+         * SessionPhaseSpan
+         * @description One stretch of a session phase (UTC ISO instants).
+         */
+        SessionPhaseSpan: {
+            /** Ends At */
+            ends_at: string;
+            /** Phase */
+            phase: string;
+            /** Starts At */
+            starts_at: string;
         };
         /**
          * SessionSplit

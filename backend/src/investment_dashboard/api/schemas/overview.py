@@ -288,6 +288,14 @@ class OverviewWarnings(ApiModel):
     missing_fx: list[str]
 
 
+class SessionPhaseSpan(ApiModel):
+    """One stretch of a session phase (UTC ISO instants)."""
+
+    phase: str
+    starts_at: str
+    ends_at: str
+
+
 class Freshness(ApiModel):
     """How fresh the figures are (drives the Live / Updated / Updating... chip)."""
 
@@ -331,6 +339,9 @@ class Freshness(ApiModel):
     #: ``next_close_at``, named for the phase model).
     next_open: str | None = None
     next_close: str | None = None
+    #: While the regular session is shut: the phases from ``last_close_at`` to
+    #: ``next_open_at`` (the clock bar's segments); empty while open.
+    session_phases: list[SessionPhaseSpan] = []  # noqa: RUF012 - pydantic copies defaults
 
 
 class DailyCaption(ApiModel):
