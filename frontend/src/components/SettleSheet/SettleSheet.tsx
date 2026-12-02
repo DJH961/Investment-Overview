@@ -87,6 +87,8 @@ function SettleSheetBody({ rows, onClose }: SettleSheetProps) {
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [mult, setMult] = useState<1 | 10>(1);
   const [editingPrice, setEditingPrice] = useState(false);
+  // Rows confirmed in this sitting: one toast at the end, not one per save.
+  const [saved, setSaved] = useState(0);
   const settle = useSettle();
   const skipper = useSkipWithUndo();
   const { toast } = useToast();
@@ -104,6 +106,7 @@ function SettleSheetBody({ rows, onClose }: SettleSheetProps) {
     setDrafts({});
     setMult(1);
     setEditingPrice(false);
+    setSaved(0);
   }
 
   const row = rows[Math.min(index, Math.max(rows.length - 1, 0))];
@@ -148,16 +151,21 @@ function SettleSheetBody({ rows, onClose }: SettleSheetProps) {
   };
 
   const last = index >= rows.length - 1;
+  const announce = (n: number) => toast({ title: n === 1 ? "Confirmed" : `${n} entries confirmed`, tone: "success" });
   const next = rows[index + 1];
   const save = () =>
     settle.mutate(
       { rows: [body()] },
       {
         onSuccess: () => {
-          toast({ title: "Settled", tone: "success" });
           setEditingPrice(false);
-          if (last) onClose();
-          else setIndex(index + 1);
+          if (last) {
+            announce(saved + 1);
+            onClose();
+          } else {
+            setSaved(saved + 1);
+            setIndex(index + 1);
+          }
         },
         onError: (e) => toast({ title: "Could not settle", description: e.message, tone: "error" }),
       },
@@ -169,13 +177,22 @@ function SettleSheetBody({ rows, onClose }: SettleSheetProps) {
     const nextIndex = rows.findIndex((r, i) => i > index && !(r.plan_id === row.plan_id && r.due_date === row.due_date));
     skipper.skipRun(row.plan_id, row.due_date, () => {
       setEditingPrice(false);
-      if (nextIndex < 0) onClose();
-      else setIndex(nextIndex);
+      if (nextIndex < 0) {
+        if (saved > 0) announce(saved);
+        onClose();
+      } else setIndex(nextIndex);
     });
   };
 
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={isBuy ? "Settle this buy" : "Settle this conversion"}>
+    <Sheet
+      open
+      onOpenChange={(o) => {
+        if (o) return;
+        if (saved > 0) announce(saved);
+        onClose();
+      }}
+      title={isBuy ? "Settle this buy" : "Settle this conversion"}>
       <div className="settle-sheet">
         <p className="settle-sheet__head">
           <strong>{titleOf(row)}</strong>

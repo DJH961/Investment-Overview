@@ -5435,6 +5435,18 @@
             "title": "Kind",
             "type": "string"
           },
+          "plan_due_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "7.5.0: the plan's due date this row was written for.",
+            "title": "Plan Due Date"
+          },
           "plan_id": {
             "anyOf": [
               {
@@ -5458,6 +5470,12 @@
             ],
             "description": "7.4.1: that plan's label (null when the plan was deleted).",
             "title": "Plan Name"
+          },
+          "plan_run_open": {
+            "default": false,
+            "description": "7.5.0: still an estimate of a plan's run (a deposit needs no input, but is unconfirmed).",
+            "title": "Plan Run Open",
+            "type": "boolean"
           },
           "rate_source": {
             "anyOf": [

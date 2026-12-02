@@ -45,5 +45,9 @@ def for_transactions(session: Session, ids: Iterable[int | None]) -> dict[int, d
     return _fields(session, auto_origin_repo.transaction_origins(session, [i for i in ids if i]))
 
 
+def open_runs(session: Session, ids: Iterable[int | None]) -> set[int]:
+    return auto_origin_repo.open_run_ids(session, [i for i in ids if i])
+
+
 def for_conversions(session: Session) -> dict[int, dict[str, Any]]:
     return _fields(session, auto_origin_repo.conversion_origins(session))

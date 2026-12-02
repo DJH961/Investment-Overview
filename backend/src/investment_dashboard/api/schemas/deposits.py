@@ -54,6 +54,13 @@ class DepositRowOut(ApiModel):
     plan_name: str | None = Field(
         default=None, description="7.4.1: that plan's label (null when the plan was deleted)."
     )
+    plan_due_date: str | None = Field(
+        default=None, description="7.5.0: the plan's due date this row was written for."
+    )
+    plan_run_open: bool = Field(
+        default=False,
+        description="7.5.0: still an estimate of a plan's run (a deposit needs no input, but is unconfirmed).",
+    )
 
 
 class DepositYearOut(ApiModel):

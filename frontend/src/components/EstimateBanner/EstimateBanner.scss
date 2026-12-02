@@ -1,0 +1,35 @@
+// The strip at the top of an opened estimate: who estimated it, then Confirm / Didn't happen.
+.estimate-banner {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-estimate-soft);
+
+  &__text {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+
+    svg {
+      flex: none;
+      width: var(--space-4);
+      height: var(--space-4);
+    }
+  }
+
+  &__actions {
+    display: flex;
+    gap: var(--space-2);
+
+    > * {
+      flex: 1 1 0;
+      justify-content: center;
+      min-height: var(--tap-min);
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { Input } from "../../components/Input";
@@ -83,11 +83,11 @@ export interface TransactionFormProps {
   onSubmit: (body: TransactionWrite) => void;
   onCancel: () => void;
   onDelete?: () => void;
-  /** An unconfirmed run of a recurring plan: "Didn't happen" removes it for good (with undo). */
-  onSkip?: () => void;
+  /** Shown at the top: an unconfirmed plan entry's banner (Confirm / Didn't happen). */
+  banner?: ReactNode;
 }
 
-export function TransactionForm({ row, accounts, busy, serverError, onSubmit, onCancel, onDelete, onSkip }: TransactionFormProps) {
+export function TransactionForm({ row, accounts, busy, serverError, onSubmit, onCancel, onDelete, banner }: TransactionFormProps) {
   const [state, setState] = useState<FormState>(() => initial(row, accounts));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setState((s) => ({ ...s, [key]: value }));
@@ -167,6 +167,7 @@ export function TransactionForm({ row, accounts, busy, serverError, onSubmit, on
 
   return (
     <form className="transaction-form" onSubmit={submit} noValidate>
+      {banner}
       {err("_form") && (
         <p className="transaction-form__error" role="alert">
           {err("_form")}
@@ -253,11 +254,6 @@ export function TransactionForm({ row, accounts, busy, serverError, onSubmit, on
         {onDelete && (
           <Button type="button" variant="danger" onClick={onDelete}>
             Delete
-          </Button>
-        )}
-        {onSkip && (
-          <Button type="button" variant="secondary" onClick={onSkip}>
-            Didn&apos;t happen
           </Button>
         )}
         <span className="transaction-form__spacer" />

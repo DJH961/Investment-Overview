@@ -4117,6 +4117,11 @@ export interface components {
             /** Kind */
             kind: string;
             /**
+             * Plan Due Date
+             * @description 7.5.0: the plan's due date this row was written for.
+             */
+            plan_due_date?: string | null;
+            /**
              * Plan Id
              * @description 7.4.1: the plan that added this row.
              */
@@ -4126,6 +4131,12 @@ export interface components {
              * @description 7.4.1: that plan's label (null when the plan was deleted).
              */
             plan_name?: string | null;
+            /**
+             * Plan Run Open
+             * @description 7.5.0: still an estimate of a plan's run (a deposit needs no input, but is unconfirmed).
+             * @default false
+             */
+            plan_run_open: boolean;
             /**
              * Rate Source
              * @description "conversions", "ecb" (pool did not cover it), "mixed"; null without conversions

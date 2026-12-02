@@ -9,6 +9,7 @@ import type { TransactionOut } from "../../lib/queries/ledger";
 import type { LedgerMonth } from "../../lib/queries/ledgerAll";
 import type { DepositMatch } from "../../lib/queries/manage";
 import { Chip } from "../../components/Chip";
+import { ToConfirmChip } from "../CurrencyConversions/AutoBadge";
 import { usePersistentState } from "../../lib/usePersistentState";
 import { AutoBadge, autoCaption, autoTitle } from "./EstChip";
 import { formatPrice, formatQuantity, num } from "./numbers";
@@ -108,9 +109,7 @@ function TxRow({ row: r, currency, depositMap, kindLabel, trailKindOf, onEdit, o
               To confirm
             </Chip>
           ) : r.plan_run_open ? (
-            <Chip size="sm" tone="accent" outline icon={<Clock aria-hidden />}>
-              Estimate
-            </Chip>
+            <ToConfirmChip />
           ) : r.is_auto ? (
             <AutoBadge planName={r.plan_name} />
           ) : null}

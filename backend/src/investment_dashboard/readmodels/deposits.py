@@ -177,6 +177,7 @@ def build_for_ccy(
     usd = ccy == "USD"
     conv = _conversion_info(session)
     auto = auto_origin.for_transactions(session, [r.id for r in records])
+    open_runs = auto_origin.open_runs(session, [r.id for r in records])
     no_conv: dict[str, Any] = {
         "effective_rate": None,
         "rate_source": None,
@@ -209,6 +210,7 @@ def build_for_ccy(
                     if r.id is not None
                     else auto_origin.NOT_AUTO
                 ),
+                "plan_run_open": r.id in open_runs,
             }
             for r in records
         ],

@@ -1,4 +1,4 @@
-import { ArrowDownUp, Clock, Pencil, Plus, Search, SlidersHorizontal, Tag, Upload } from "lucide-react";
+import { ArrowDownUp, Pencil, Plus, Search, SlidersHorizontal, Tag, Upload } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Button } from "../../components/Button";
@@ -33,12 +33,13 @@ import { useFxConversions, useFxPool, type DepositMatch } from "../../lib/querie
 import { depositsById } from "../CurrencyConversions/matching";
 import { RateChip, RateSheet, TrailChip, TrailSheet } from "./RateChip";
 import type { TrailKind } from "../../lib/journey-types";
-import { Chip } from "../../components/Chip";
 import { AutoBadge, EstChip, useEstimateQueue } from "./EstChip";
+import { ToConfirmChip } from "../CurrencyConversions/AutoBadge";
 import { ReminderCard } from "../../components/ReminderCard";
 import { SettleSheet } from "../../components/SettleSheet";
 import { ConfirmEstimate } from "../../components/ConfirmEstimate";
 import { useSkipWithUndo } from "../../components/SkipRun/useSkipWithUndo";
+import { EstimateBanner } from "../../components/EstimateBanner";
 import { useShellStatus } from "../../lib/shell";
 import { useDebouncedValue } from "../../lib/useDebouncedValue";
 import { useIsPhone } from "../../lib/useMediaQuery";
@@ -340,11 +341,7 @@ export function Transactions() {
             {!match && trailKindOf(r) && <TrailChip kind={trailKindOf(r)!} onOpen={() => setTrailFor({ kind: trailKindOf(r)!, id: r.id })} />}
             {r.is_auto && <AutoBadge planName={r.plan_name} />}
             {r.is_estimate && <EstChip onOpen={() => est.open(r.id)} />}
-            {r.plan_run_open && !r.is_estimate && (
-              <Chip size="sm" tone="accent" outline icon={<Clock aria-hidden />} title="Added by a plan from estimated figures; an import confirms it">
-                Estimate
-              </Chip>
-            )}
+            {r.plan_run_open && !r.is_estimate && <ToConfirmChip />}
           </span>
         );
       },
@@ -406,10 +403,10 @@ export function Transactions() {
       onSubmit={save}
       onCancel={closeForm}
       onDelete={editing === "new" ? undefined : () => setDeleting(editing)}
-      onSkip={
-        editing !== "new" && editing.plan_run_open && editing.plan_id != null && editing.plan_due_date
-          ? () => skipper.skipRun(editing.plan_id!, editing.plan_due_date!, closeForm)
-          : undefined
+      banner={
+        editing !== "new" && editing.plan_run_open ? (
+          <EstimateBanner rowType="transaction" id={editing.id} planId={editing.plan_id ?? null} dueDate={editing.plan_due_date ?? null} planName={editing.plan_name} onDone={closeForm} />
+        ) : undefined
       }
     />
   );
