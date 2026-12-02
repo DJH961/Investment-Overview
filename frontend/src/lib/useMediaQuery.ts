@@ -23,3 +23,6 @@ export const PHONE_LIST_QUERY = "(max-width: 767px)";
 export const useIsPhone = () => useMediaQuery(PHONE_QUERY);
 export const useIsDesktop = () => useMediaQuery(DESKTOP_QUERY);
 export const useIsPhoneList = () => useMediaQuery(PHONE_LIST_QUERY);
+/** The SCSS `wide` breakpoint ($bp-wide): tables show every column on one line. */
+export const WIDE_QUERY = "(min-width: 1280px)";
+export const useIsWide = () => useMediaQuery(WIDE_QUERY);

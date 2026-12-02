@@ -83,6 +83,23 @@ describe("TransactionForm", () => {
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ kind: "deposit", total: "1000.00", route_money_market: false });
   });
 
+  it("defaults money-market auto-fill on when reviewing a plan's estimate", () => {
+    const onSubmit = vi.fn();
+    render(
+      <TransactionForm
+        row={{ account_id: 1, kind: "deposit", date: "2026-01-02", net_native: "1000.00000000", gross_native: null, is_estimate: true } as never}
+        accounts={ACCOUNTS}
+        busy={false}
+        serverError={null}
+        onSubmit={onSubmit}
+        onCancel={() => undefined}
+        reviewing
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ kind: "deposit", route_money_market: true });
+  });
+
   it("trims trade figures on edit", () => {
     render(
       <TransactionForm

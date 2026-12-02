@@ -70,8 +70,9 @@ function initial(row: TransactionOut | null, accounts: SelectOption[]): FormStat
     total: magnitude(row?.gross_native ?? (TRADE_KINDS.has(row?.kind ?? "") ? null : row?.net_native)),
     fees: magnitude(row?.fees_native),
     description: row?.description ?? "",
-    // A new cash move defaults to booking the fund leg; an edit leaves legs alone unless asked.
-    route: !row,
+    // A new cash move, or a plan's estimate under review (owner 2026-12-02), defaults to booking
+    // the fund leg; the server adds one only where none exists. A plain edit leaves legs alone.
+    route: !row || row.is_estimate === true,
   };
 }
 

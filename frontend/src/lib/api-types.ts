@@ -4145,6 +4145,16 @@ export interface components {
             /** Description */
             description: string;
             /**
+             * Ecb Rate
+             * @description 7.5.0: ECB USD per EUR fixing for a USD row's day (or the last one up to a week before); reference only. Null for other currencies or when none is that close.
+             */
+            ecb_rate?: string | null;
+            /**
+             * Ecb Rate Date
+             * @description 7.5.0: the date of that fixing.
+             */
+            ecb_rate_date?: string | null;
+            /**
              * Effective Rate
              * @description USD per EUR actually paid for a USD deposit; null without conversions
              */

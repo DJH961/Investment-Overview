@@ -30,6 +30,16 @@ const SHOWN = 3;
 /** On desktop the strip has room for more links before "N more". */
 const SHOWN_WIDE = 6;
 
+/** "Fri, Nov 27": the ECB fixing's day. */
+function weekdayDay(iso: string): string {
+  return new Intl.DateTimeFormat(getFormatPrefs().locale, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(new Date(`${iso}T00:00:00Z`));
+}
+
 /** "31 Oct": the day of a conversion. */
 function shortDay(iso: string): string {
   return new Intl.DateTimeFormat(getFormatPrefs().locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(
@@ -115,6 +125,9 @@ export function ActivityReceipt({ r, layout = "phone" }: { r: DepositRowDto; lay
   const trailKind = r.kind === "deposit" || r.kind === "withdrawal" ? r.kind : null;
   const odd = r.currency !== "EUR" && r.currency !== "USD";
   const ecbPart = r.rate_source === "ecb" || r.rate_source === "mixed";
+  // The day's ECB fixing (server-sent, USD rows only): a reference beside the rate, never a figure.
+  const ecb = r.ecb_rate ? toNum(r.ecb_rate) : null;
+  const ecbDay = r.ecb_rate_date ? weekdayDay(r.ecb_rate_date) : null;
   const buttons = (
     <>
       {r.id !== null && (
@@ -160,6 +173,11 @@ export function ActivityReceipt({ r, layout = "phone" }: { r: DepositRowDto; lay
             {rate !== null ? formatNumber(rate, 4) : <Money amount={toNum(r.amount_native)} currency={r.currency} />}
           </ReceiptFact>
         )}
+        {ecb !== null && (
+          <ReceiptFact label="ECB rate" tone="reference" sub={ecbDay ?? undefined}>
+            {formatNumber(ecb, 4)}
+          </ReceiptFact>
+        )}
       </ReceiptPanel>
     );
   }
@@ -194,7 +212,7 @@ export function ActivityReceipt({ r, layout = "phone" }: { r: DepositRowDto; lay
           )}
         </ReceiptLinks>
       )}
-      {(rate !== null || r.rate_source === "ecb" || r.rate_source === "mixed") && (
+      {(rate !== null || ecb !== null || r.rate_source === "ecb" || r.rate_source === "mixed") && (
         <ReceiptLines className={batches.length > 0 ? "receipt__lines--ruled" : undefined}>
           {ecbPart && (
             <ReceiptLine label={batches.length > 0 ? "The rest" : "Paid from"} tone="muted">
@@ -202,6 +220,12 @@ export function ActivityReceipt({ r, layout = "phone" }: { r: DepositRowDto; lay
             </ReceiptLine>
           )}
           {rate !== null && <ReceiptLine label="Average rate">{formatNumber(rate, 4)}</ReceiptLine>}
+          {/* Owner 2026-12-02: the ECB rate of the day, for reference (muted italics, like Conversions). */}
+          {ecb !== null && (
+            <ReceiptLine label={ecbDay ? `ECB rate, ${ecbDay}` : "ECB rate"} tone="reference">
+              {formatNumber(ecb, 4)}
+            </ReceiptLine>
+          )}
         </ReceiptLines>
       )}
       <ReceiptActions>{buttons}</ReceiptActions>

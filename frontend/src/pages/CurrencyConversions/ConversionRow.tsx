@@ -1,5 +1,7 @@
-import { ChevronDown, ChevronRight, Undo2, Wallet } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Route, Undo2, Wallet } from "lucide-react";
+import { Button } from "../../components/Button";
 import { IconButton } from "../../components/IconButton";
+import { useIsWide } from "../../lib/useMediaQuery";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Chip } from "../../components/Chip";
@@ -8,7 +10,7 @@ import { Money } from "../../components/Money";
 import { formatDate, formatNumber, getFormatPrefs } from "../../lib/format";
 import type { FxConversion } from "../../lib/queries/manage";
 import { AutoBadge, ToConfirmChip } from "./AutoBadge";
-import { ConversionReceipt } from "./ConversionReceipt";
+import { ConversionReceipt, ConversionTrail } from "./ConversionReceipt";
 import { directionOf } from "./directionOf";
 import { ecbCell, offPctText, offPctWords, providerLabel } from "./matching";
 
@@ -111,6 +113,8 @@ export function ConversionRow({
   initialTrail?: boolean;
 }) {
   const [open, setOpen] = useState(initialOpen || initialTrail);
+  const wide = useIsWide();
+  const [trail, setTrail] = useState(initialTrail);
   const back = directionOf(c) === "to_eur";
   const e = ecbCell(c);
   // An estimate already wears the "est." chip: the plan's own "est. (recurring plan)" note would say it twice.
@@ -138,7 +142,8 @@ export function ConversionRow({
             </Chip>
           )}
           {c.is_estimate && <ToConfirmChip onOpen={onSettle} />}
-          <AutoBadge isAuto={c.is_auto} planName={c.plan_name} />
+          {/* An estimate is always a plan's: "To review" says it; "Auto" shows once it is confirmed. */}
+          {!c.is_estimate && <AutoBadge isAuto={c.is_auto} planName={c.plan_name} />}
           {note && (
             <span className="conv__note conv__note--wide" title={note} data-truncate-ok>
               {note}
@@ -151,13 +156,13 @@ export function ConversionRow({
         <Money amount={Number(back ? c.eur_sent : c.usd_received)} currency={back ? "EUR" : "USD"} className="conv__usd" />
         <span className="conv__sent conv__sent--wide">
           from <Money amount={Number(back ? c.usd_received : c.eur_sent)} currency={back ? "USD" : "EUR"} />
-          {fees > 0 && !open && (
+          {fees > 0 && (wide || !open) && (
             <>
               {" "}
               + <Money amount={fees} currency="EUR" /> fees
             </>
           )}
-          {feesUsd > 0 && !open && (
+          {feesUsd > 0 && (wide || !open) && (
             <>
               {" "}
               (incl. <Money amount={feesUsd} currency="USD" /> fees)
@@ -166,12 +171,26 @@ export function ConversionRow({
         </span>
       </div>
       <div className="conv__menu">
-        <IconButton
-          label={open ? "Hide the details" : "Show the details"}
-          aria-expanded={open}
-          icon={open ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
-          onClick={() => setOpen((o) => !o)}
-        />
+        {wide ? (
+          // Owner 2026-12-02: on wide rows every figure is a column, so no details panel. An estimate
+          // shows its Review button here (Edit's spot); a confirmed row its trail.
+          c.is_estimate && onEdit ? (
+            <Button size="sm" variant="secondary" leftIcon={<Check aria-hidden />} onClick={onEdit}>
+              Review
+            </Button>
+          ) : (
+            <Button size="sm" variant="secondary" leftIcon={<Route aria-hidden />} aria-expanded={trail} onClick={() => setTrail((t) => !t)}>
+              {back ? "Result" : "Trail"}
+            </Button>
+          )
+        ) : (
+          <IconButton
+            label={open ? "Hide the details" : "Show the details"}
+            aria-expanded={open}
+            icon={open ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
+            onClick={() => setOpen((o) => !o)}
+          />
+        )}
         <span className="conv__menu-actions">{menu}</span>
       </div>
       {kept > 0 && <KeptSplit c={c} />}
@@ -204,7 +223,13 @@ export function ConversionRow({
         </span>
       </div>
 
-      {open && (
+      {wide && trail && (
+        <div className="conv__trail">
+          <ConversionTrail c={c} cashOut={cashOut} />
+        </div>
+      )}
+
+      {!wide && open && (
         <div className="conv__receipt">
           <ConversionReceipt
             c={c}

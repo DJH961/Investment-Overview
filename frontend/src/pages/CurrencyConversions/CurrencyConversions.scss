@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--page-gap);
-  --conv-cols: minmax(7rem, 1fr) minmax(11rem, 1.2fr) 5.5rem 5.5rem 7rem 7.5rem minmax(8rem, 1.2fr) 5.5rem;
+  --conv-cols: minmax(7rem, 1fr) minmax(11rem, 1.2fr) 5.5rem 5.5rem 7rem 7.5rem minmax(8rem, 1.2fr) 9rem;
 
   &__muted {
     color: var(--color-muted);
@@ -532,16 +532,15 @@
       display: none;
     }
 
-    // Opened: the row keeps its columns (owner 2026-12-02: an open row read like a different
-    // table), so the panel below drops the figures the columns already show.
-    &__receipt {
-      margin-top: var(--space-2);
-    }
-
-    // The note is in the row header on wide rows; the rates, ECB, cost and use are its columns.
-    &__receipt-note.receipt-panel__fact,
-    &__receipt-col.receipt-panel__fact {
-      display: none;
+    // Owner 2026-12-02: wide rows show every figure as a column, so they never open a details
+    // panel; the Trail button opens where the dollars went under the row.
+    &__trail {
+      grid-area: detail;
+      min-width: 0;
+      margin: var(--space-3) calc(-1 * var(--card-pad-x)) calc(-1 * var(--space-3));
+      padding: var(--space-3) var(--card-pad-x);
+      border-top: var(--border-width) solid var(--color-border);
+      background: var(--color-surface-2);
     }
 
     &__cell {

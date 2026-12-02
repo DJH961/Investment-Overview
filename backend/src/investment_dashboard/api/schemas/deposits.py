@@ -61,6 +61,12 @@ class DepositRowOut(ApiModel):
         default=False,
         description="7.5.0: still an estimate of a plan's run (a deposit needs no input, but is unconfirmed).",
     )
+    ecb_rate: DecStr | None = Field(
+        default=None,
+        description="7.5.0: ECB USD per EUR fixing for a USD row's day (or the last one up to a "
+        "week before); reference only. Null for other currencies or when none is that close.",
+    )
+    ecb_rate_date: str | None = Field(default=None, description="7.5.0: the date of that fixing.")
 
 
 class DepositYearOut(ApiModel):

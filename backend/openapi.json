@@ -5401,6 +5401,31 @@
             "title": "Description",
             "type": "string"
           },
+          "ecb_rate": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "7.5.0: ECB USD per EUR fixing for a USD row's day (or the last one up to a week before); reference only. Null for other currencies or when none is that close.",
+            "title": "Ecb Rate"
+          },
+          "ecb_rate_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "7.5.0: the date of that fixing.",
+            "title": "Ecb Rate Date"
+          },
           "effective_rate": {
             "anyOf": [
               {

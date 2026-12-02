@@ -46,6 +46,16 @@ function shortDay(iso: string): string {
   );
 }
 
+/** Where a conversion's dollars went, or (a conversion back) what it brought back. */
+export function ConversionTrail({ c, cashOut }: { c: FxConversion; cashOut?: CashOutOut | null }) {
+  if (directionOf(c) !== "to_eur") return <TrailPanel kind="conversion" id={c.id} label="Where these dollars went" />;
+  return cashOut ? (
+    <CashOutCard out={cashOut} />
+  ) : (
+    <ReceiptCaption>The result shows once the server has matched these dollars.</ReceiptCaption>
+  );
+}
+
 /**
  * The opened conversion. Phone (owner-approved receipt): one column, the fees, the rates with the
  * ECB rate as their last line in muted italics (owner 2026-12-02: no box), then the cost and what
@@ -126,17 +136,7 @@ export function ConversionReceipt({
       {extra}
     </>
   );
-  const trailNode =
-    trail &&
-    (back ? (
-      cashOut ? (
-        <CashOutCard out={cashOut} />
-      ) : (
-        <ReceiptCaption>The result shows once the server has matched these dollars.</ReceiptCaption>
-      )
-    ) : (
-      <TrailPanel kind="conversion" id={c.id} label="Where these dollars went" />
-    ));
+  const trailNode = trail && <ConversionTrail c={c} cashOut={cashOut} />;
 
   if (layout === "panel") {
     // One band; the page's stylesheet (`.conv__receipt`) lays the areas on the list's columns:
@@ -147,20 +147,20 @@ export function ConversionReceipt({
     const hasFees = fees > 0 || feesUsd > 0;
     return (
       <ReceiptPanel actions={buttons} after={trailNode || undefined}>
-        <ReceiptFact label="Your rate" className="conv__receipt-col">{formatNumber(rate, 4)}</ReceiptFact>
+        <ReceiptFact label="Your rate">{formatNumber(rate, 4)}</ReceiptFact>
         {/* Owner 2026-12-02: the rate after fees is as important as the rate itself. */}
-        {allIn !== null && <ReceiptFact label="After fees" className="conv__receipt-col">{formatNumber(allIn, 4)}</ReceiptFact>}
-        <ReceiptFact label="ECB rate" tone="reference" className="conv__receipt-col" sub={c.ecb_rate ? ecbDay : undefined}>
+        {allIn !== null && <ReceiptFact label="After fees">{formatNumber(allIn, 4)}</ReceiptFact>}
+        <ReceiptFact label="ECB rate" tone="reference" sub={c.ecb_rate ? ecbDay : undefined}>
           {c.ecb_rate ? formatNumber(Number(c.ecb_rate), 4) : "Not published"}
         </ReceiptFact>
-        <ReceiptFact label="Cost vs ECB" tone={costTone} className="conv__receipt-col">
+        <ReceiptFact label="Cost vs ECB" tone={costTone}>
           {costNode}
         </ReceiptFact>
         <ReceiptFact label="Fees" tone={hasFees ? undefined : "muted"}>
           {hasFees ? feesNode : "None"}
         </ReceiptFact>
         {/* What it kept in the USD account is the row's own line (KeptSplit): not repeated here. */}
-        <ReceiptFact label={usedLabel} tone={usedTone} className="conv__receipt-col">
+        <ReceiptFact label={usedLabel} tone={usedTone}>
           {usedNode}
         </ReceiptFact>
         {c.is_auto && <ReceiptFact label="Added by">{addedBy(c.plan_name)}</ReceiptFact>}
