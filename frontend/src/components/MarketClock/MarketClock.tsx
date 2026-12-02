@@ -6,6 +6,7 @@ import { useTimeZone } from "../../lib/timezone";
 import { Bell } from "lucide-react";
 import { countdownWindow } from "../../lib/countdownPref";
 import { stateWording } from "./chipWording";
+import { bandsCaption, closeHourLabel, sessionBands } from "./sessionBands";
 import { CLOSING_MAX, OPENING_MAX, useBlip, useMarketPhase, usePrevious, type MarketPhase } from "./marketPhase";
 import "./MarketClock.scss";
 
@@ -14,6 +15,10 @@ export type ClockFreshness = Pick<FreshnessDto, "market_state" | "next_open_at" 
   session_opened_at?: string | null;
   /** The last close before now (half-days and holidays included); the overnight bar starts here. */
   last_close_at?: string | null;
+  /** The 23/5 phase now ("pre" | "regular" | "post" | "break" | "overnight" | "weekend" | "holiday" | "closed"). */
+  phase?: string | null;
+  /** While shut: the phases from the last close to the next open (the bar's segments). */
+  session_phases?: { phase: string; starts_at: string; ends_at: string }[] | null;
 };
 
 export interface MarketClockProps {
@@ -43,12 +48,8 @@ export function firstFullHour(ms: number, timeZone?: string): number {
 const DAY = 24 * HOUR;
 /** After the boundary passed, "closing now" / "the opening bell rang" is said for this long while the refetch lands. */
 const JUST_PASSED = 5 * MINUTE;
-/** A regular NYSE session (09:30-16:00) and the wait overnight (16:00-09:30). */
-const SESSION = 6.5 * HOUR;
-const OVERNIGHT = 17.5 * HOUR;
 /** Under this long to a bell the digits take the accent color. */
 const SOON = HOUR;
-const NY = "America/New_York";
 
 /** "3 h 12 min", "12 min", "45 s": rounded up, so it never says 0 before the moment. */
 export function formatCountdown(ms: number): string {
@@ -134,20 +135,11 @@ export function trackSpan(f: ClockFreshness): { start: number; end: number } | n
   if (!target) return null;
   const at = parseInstant(target).getTime();
   if (Number.isNaN(at)) return null;
-  let start: number;
-  if (open) {
-    const opened = f.session_opened_at ? parseInstant(f.session_opened_at).getTime() : Number.NaN;
-    start = Number.isNaN(opened) ? at - SESSION : opened;
-  } else {
-    // The server's real last close (13:00 ET after a half-day, the day before a holiday);
-    // an estimate only for older payloads without it.
-    const closed = f.last_close_at ? parseInstant(f.last_close_at).getTime() : Number.NaN;
-    if (!Number.isNaN(closed)) start = closed;
-    else {
-      const weekday = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: NY }).format(at);
-      start = at - OVERNIGHT - (weekday === "Mon" ? 2 * DAY : 0);
-    }
-  }
+  // Both ends come from the server's calendar (the session's real open, the last real
+  // close: 13:00 ET after a half-day, the day before a holiday); no assumed spans.
+  const from = open ? f.session_opened_at : f.last_close_at;
+  const start = from ? parseInstant(from).getTime() : Number.NaN;
+  if (Number.isNaN(start)) return null;
   return at > start ? { start, end: at } : null;
 }
 
@@ -203,7 +195,13 @@ function usePrefersStill(): boolean {
  * the countdown reaches zero it asks once for fresh instants; a target already in the
  * past at mount (stale data) never triggers a refetch loop and never shows a negative.
  */
-export function useClockModel(freshness: ClockFreshness | null | undefined, onBoundary: (() => void) | undefined, fixed: Date | undefined, fire: boolean) {
+export function useClockModel(
+  freshness: ClockFreshness | null | undefined,
+  onBoundary: (() => void) | undefined,
+  fixed: Date | undefined,
+  fire: boolean,
+  variant: "full" | "near" | "sheet" = "full",
+) {
   const timeZone = useTimeZone();
   const still = usePrefersStill();
   const open = freshness?.market_state === "open";
@@ -261,7 +259,11 @@ export function useClockModel(freshness: ClockFreshness | null | undefined, onBo
     .filter(Boolean)
     .join(" ");
 
-  return { view, open, remaining, parts, progress, span, ticks, rung, bellRang, phase, label, short: copy.short, stateWord, soon, last, bellTime, sentence, still, now, timeZone };
+  // The extended phases (pre, after hours, overnight) as thin labeled bands under the track.
+  const bands = open || variant === "near" ? [] : sessionBands(freshness.session_phases, now.getTime());
+  const bandsNote = bands.length ? bandsCaption(closeHourLabel(freshness.last_close_at)) : null;
+
+  return { view, open, remaining, parts, progress, span, ticks, bands, bandsNote, rung, bellRang, phase, label, short: copy.short, stateWord, soon, last, bellTime, sentence, still, now, timeZone };
 }
 
 /**
@@ -337,13 +339,13 @@ export function clockLabel(o: {
 export const NEAR_WINDOW = HOUR;
 
 export function MarketClock({ freshness, onBoundary, now: fixed, variant = "full", fire = true }: MarketClockProps) {
-  const model = useClockModel(freshness, onBoundary, fixed, fire);
+  const model = useClockModel(freshness, onBoundary, fixed, fire, variant);
   // The session bar finishes with one light sweep when the closing bell rings.
   const modelPhase = model?.phase ?? null;
   const prevPhase = usePrevious(modelPhase);
   const sweeping = useBlip(modelPhase === "closing" && prevPhase !== "closing", 1800) && !model?.still;
   if (!model) return null;
-  const { open, remaining, parts, progress, span, ticks, rung, bellRang, phase, label, short, stateWord, soon, last, bellTime, sentence, still, timeZone } =
+  const { open, remaining, parts, progress, span, ticks, bands, bandsNote, rung, bellRang, phase, label, short, stateWord, soon, last, bellTime, sentence, still, timeZone } =
     model;
   // Settling the close / waiting for the first tick: the head says so even without digits.
   const pending = phase === "closing" || phase === "opening";
@@ -420,6 +422,26 @@ export function MarketClock({ freshness, onBoundary, now: fixed, variant = "full
               <span>{open ? formatTime(new Date(span.start), timeZone) : "Last close"}</span>{" "}
               <span>{bellTime}</span>
             </div>
+            {bands.length > 0 && (
+              <>
+                <div className="market-clock__bands" data-testid="market-clock-bands">
+                  {bands.map((b) => (
+                    <span
+                      key={`${b.phase}-${b.left}`}
+                      className={clsx("market-clock__band", `market-clock__band--${b.phase}`, b.now && "market-clock__band--now")}
+                      style={{ left: `${b.left.toFixed(3)}%`, width: `${b.width.toFixed(3)}%` }}
+                      title={b.label ?? undefined}
+                      data-phase={b.phase}
+                    >
+                      {b.showLabel ? <span className="market-clock__band-label">{b.label}</span> : null}
+                    </span>
+                  ))}
+                </div>
+                <p className="market-clock__bands-note" data-testid="market-clock-bands-note">
+                  {bandsNote}
+                </p>
+              </>
+            )}
           </div>
         )}
       </div>

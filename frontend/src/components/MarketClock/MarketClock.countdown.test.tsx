@@ -43,7 +43,7 @@ describe("MarketClock countdown", () => {
   });
 
   it("closed over a weekend: counts to the opening bell with days", () => {
-    render(<MarketClock freshness={closed} now={new Date("2026-06-28T18:55:49Z")} />);
+    render(<MarketClock freshness={{ ...closed, last_close_at: "2026-06-26T20:00:00+00:00" }} now={new Date("2026-06-28T18:55:49Z")} />);
     expect(root()).toHaveTextContent("Closed until Wed 13:30");
     expect(digits()).toBe("2d18:34:11");
     expect(root()).toHaveTextContent("Last close Wed 13:30");

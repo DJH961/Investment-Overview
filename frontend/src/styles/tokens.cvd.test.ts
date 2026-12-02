@@ -103,6 +103,7 @@ export const CVD_PAIRS: { a: string; b: string; why: string }[] = [
   // Bell moments (7.3.1): the brass bell and its ripple in the market clock, beside the
   // accent session track / soon digits and the hero's blue/orange day move.
   { a: "--color-bell", b: "--color-accent", why: "market clock: ringing bell vs session track / soon digits" },
+  { a: "--color-accent", b: "--color-border-strong", why: "market clock: current session-phase band vs the other bands" },
   { a: "--color-bell", b: "--color-pos", why: "market clock: ringing bell vs the hero's up-day move / live dot" },
   { a: "--color-bell", b: "--color-neg", why: "market clock: ringing bell vs the hero's down-day move" },
   // FX weekend (7.3.1): the moon (weekend close) and sunrise (reopen) glyphs in the rate

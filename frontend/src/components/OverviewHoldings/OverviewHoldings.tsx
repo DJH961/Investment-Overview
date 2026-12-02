@@ -399,7 +399,8 @@ export function OverviewHoldings({ currency, movers }: OverviewHoldingsProps) {
   // when the previous session is three days back.
   const screen = useScreenPhase();
   const trading = screen.live;
-  const stampOpts = useMemo(() => ({ timeZone, weekdays: true, trading }) as const, [timeZone, trading]);
+  const bell = screen.bell;
+  const stampOpts = useMemo(() => ({ timeZone, weekdays: true, trading, bell }) as const, [timeZone, trading, bell]);
   const stamps = useMemo(() => foldStamps(q.data?.holdings ?? [], stampOpts), [q.data, stampOpts]);
   const marks = useMemo(() => holdingMarks(q.data?.holdings ?? [], { timeZone }), [q.data, timeZone]);
   // ☾ once for the card: the night (currency) move is the same for every dollar holding,

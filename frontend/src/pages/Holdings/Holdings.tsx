@@ -128,13 +128,14 @@ export function Holdings() {
   // The price time is said once (page header + top bar); a row says its own only when it differs.
   const day = useScreenPhase();
   const trading = day.live;
-  const stamps = useMemo(() => foldStamps(data?.holdings ?? [], { timeZone, trading }), [data, timeZone, trading]);
+  const bell = day.bell;
+  const stamps = useMemo(() => foldStamps(data?.holdings ?? [], { timeZone, trading, bell }), [data, timeZone, trading, bell]);
   const priceText = stamps.price;
   const marks = useMemo(() => holdingMarks(data?.holdings ?? [], { timeZone }), [data, timeZone]);
   const label = data ? `Prices as of ${priceText ?? formatDate(data.as_of)}` : query.isPending ? "Loading" : "Offline";
   const shortText = useMemo(
-    () => foldStamps(data?.holdings ?? [], { timeZone, weekdays: true, trading }).price,
-    [data, timeZone, trading],
+    () => foldStamps(data?.holdings ?? [], { timeZone, weekdays: true, trading, bell }).price,
+    [data, timeZone, trading, bell],
   );
   const short = data ? (shortText ?? formatAxisDate(Date.parse(data.as_of), 0)) : undefined;
   const updated = stamps.updated ? `Updated ${formatStamp(stamps.updated, { timeZone })}` : undefined;

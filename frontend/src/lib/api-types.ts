@@ -4889,10 +4889,18 @@ export interface components {
              * @enum {string}
              */
             market_state: "open" | "closed" | "holiday";
+            /** Next Close */
+            next_close?: string | null;
             /** Next Close At */
             next_close_at?: string | null;
+            /** Next Open */
+            next_open?: string | null;
             /** Next Open At */
             next_open_at?: string | null;
+            /** Phase */
+            phase?: string | null;
+            /** Phase Ends At */
+            phase_ends_at?: string | null;
             /** Price Market At */
             price_market_at?: string | null;
             /** Price Observed At */
@@ -4917,6 +4925,8 @@ export interface components {
             refresh_source?: string | null;
             /** Session Opened At */
             session_opened_at?: string | null;
+            /** Session Phases */
+            session_phases?: components["schemas"]["SessionPhaseSpan"][] | null;
         };
         /** FundWeightIn */
         FundWeightIn: {
@@ -8936,6 +8946,18 @@ export interface components {
             value_at_rate: string;
             /** Value At Rate Plus */
             value_at_rate_plus: string;
+        };
+        /**
+         * SessionPhaseSpan
+         * @description One stretch of a session phase (UTC ISO instants).
+         */
+        SessionPhaseSpan: {
+            /** Ends At */
+            ends_at: string;
+            /** Phase */
+            phase: string;
+            /** Starts At */
+            starts_at: string;
         };
         /**
          * SessionSplit

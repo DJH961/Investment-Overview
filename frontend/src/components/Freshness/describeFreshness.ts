@@ -5,7 +5,7 @@ import type { RefreshState } from "../../lib/refresh";
 import type { components } from "../../lib/api-types";
 import type { MarketPhase } from "../../lib/marketPhase";
 import type { FreshnessStatus } from "./Freshness";
-import { formatStamp, priceAsOf, relativeDay, type PriceTime, type StampOptions } from "./stamps";
+import { closingBell, formatStamp, priceAsOf, relativeDay, type PriceTime, type StampOptions } from "./stamps";
 
 type FreshnessDto = components["schemas"]["Freshness"];
 
@@ -75,7 +75,7 @@ export function describeFreshness(
   } & StampOptions,
 ): FreshnessView {
   const { live, refresh } = opts;
-  const stamp = { timeZone: opts.timeZone, now: opts.now };
+  const stamp = { timeZone: opts.timeZone, now: opts.now, bell: closingBell(freshness.last_close_at) };
   // Quiet by default: a run nobody asked for (scheduled, another device) only spins the
   // top-bar icon. The chip says "Updating…" for the owner's own refresh and for a historic
   // download, which has real progress to show.
