@@ -341,7 +341,7 @@ class Freshness(ApiModel):
     next_close: str | None = None
     #: While the regular session is shut: the phases from ``last_close_at`` to
     #: ``next_open_at`` (the clock bar's segments); empty while open.
-    session_phases: list[SessionPhaseSpan] = []  # noqa: RUF012 - pydantic copies defaults
+    session_phases: list[SessionPhaseSpan] | None = None
 
 
 class DailyCaption(ApiModel):

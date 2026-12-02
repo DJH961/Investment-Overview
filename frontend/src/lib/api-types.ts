@@ -4925,11 +4925,8 @@ export interface components {
             refresh_source?: string | null;
             /** Session Opened At */
             session_opened_at?: string | null;
-            /**
-             * Session Phases
-             * @default []
-             */
-            session_phases: components["schemas"]["SessionPhaseSpan"][];
+            /** Session Phases */
+            session_phases?: components["schemas"]["SessionPhaseSpan"][] | null;
         };
         /** FundWeightIn */
         FundWeightIn: {

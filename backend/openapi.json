@@ -8024,12 +8024,18 @@
             "title": "Session Opened At"
           },
           "session_phases": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/SessionPhaseSpan"
-            },
-            "title": "Session Phases",
-            "type": "array"
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SessionPhaseSpan"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Phases"
           }
         },
         "required": [

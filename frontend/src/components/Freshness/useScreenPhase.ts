@@ -3,7 +3,7 @@ import { parseInstant } from "../../lib/format";
 import { useMarketPhase, type MarketPhase } from "../../lib/marketPhase";
 import { overviewQuery } from "../../lib/queries/portfolio";
 import { useTimeZone } from "../../lib/timezone";
-import { lastSessionLabel } from "./stamps";
+import { closingBell, lastSessionLabel, type ClosingBell } from "./stamps";
 
 /** What the day figures (a holding's move, the day KPI) are called at each moment. */
 export interface DayWords {
@@ -43,11 +43,11 @@ export function dayWords(phase: MarketPhase | null, sessionDate: string | null |
  * already holds (never a fetch of its own), so a list or a holding page says the same
  * thing as the top bar and the hero. (Freshness and the session date are the same in both currencies.)
  */
-export function useScreenPhase(): DayWords & { phase: MarketPhase | null } {
+export function useScreenPhase(): DayWords & { phase: MarketPhase | null; bell: ClosingBell | null } {
   const timeZone = useTimeZone();
   const data = useQuery({ ...overviewQuery("EUR"), enabled: false }).data;
   const { phase } = useMarketPhase(data?.freshness, Boolean(data?.daily_caption?.live));
   const f = data?.freshness;
   const gap = f?.last_close_at && f?.next_open_at ? parseInstant(f.next_open_at).getTime() - parseInstant(f.last_close_at).getTime() : Number.NaN;
-  return { phase, ...dayWords(phase, data?.kpis?.daily_growth_as_of, timeZone, Number.isNaN(gap) ? null : gap < 24 * 3_600_000) };
+  return { phase, bell: closingBell(f?.last_close_at), ...dayWords(phase, data?.kpis?.daily_growth_as_of, timeZone, Number.isNaN(gap) ? null : gap < 24 * 3_600_000) };
 }

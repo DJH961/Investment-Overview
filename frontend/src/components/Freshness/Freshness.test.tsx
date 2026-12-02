@@ -5,6 +5,7 @@ import { IDLE_REFRESH } from "../../lib/refresh";
 import { splitFreshness } from "./Freshness";
 import {
   closeOf,
+  closingBell,
   describeFreshness,
   foldStamps,
   formatStamp,
@@ -39,7 +40,7 @@ const opts = { live: "connected" as const, refresh: IDLE_REFRESH, timeZone: "UTC
 afterEach(() => setFormatPrefs({ locale: "en-US", timeZone: undefined, hour12: undefined }));
 
 describe("stamps", () => {
-  const o = { timeZone: "UTC", now: NOW };
+  const o = { timeZone: "UTC", now: NOW, bell: closingBell("2026-10-30T20:00:00Z") };
   it("summarises instants relative to today", () => {
     expect(formatStamp("2026-11-02T13:42:00Z", o)).toBe("today 13:42");
     expect(formatStamp("2026-11-01T09:10:00Z", o)).toBe("yesterday 09:10");
@@ -68,11 +69,18 @@ describe("stamps", () => {
     // 16:00 New York: 21:00 UTC after the US clock change (1 Nov 2026), 20:00 UTC before it.
     expect(closeOf("2026-11-02", o)).toBe("today 21:00 (close)");
     expect(closeOf("2026-10-30", o)).toBe("Fri 20:00 (close)");
-    expect(closeOf("2026-10-30", { timeZone: "Europe/Berlin", now: NOW })).toBe("Fri 21:00 (close)");
+    expect(closeOf("2026-10-30", { timeZone: "Europe/Berlin", now: NOW, bell: o.bell })).toBe("Fri 21:00 (close)");
     expect(closeOf("2026-10-12", o)).toBe("Mon 12 Oct (close)");
     // An exchange with no known closing bell: the day only.
     expect(closeOf("2026-10-30", { ...o, close: null })).toBe("Fri (close)");
     expect(zonedInstant("2026-07-01", 16, "America/New_York")).toBe("2026-07-01T20:00:00.000Z");
+    // No bell given (no payload yet): the day alone, never an assumed hour.
+    expect(closeOf("2026-10-30", { timeZone: "UTC", now: NOW })).toBe("Fri (close)");
+  });
+  it("reads the closing bell from the server's last close (a half day closes at 13:00)", () => {
+    expect(closingBell("2026-10-30T20:00:00Z")).toEqual({ zone: "America/New_York", hour: 16 });
+    expect(closingBell("2026-12-24T18:00:00Z")).toEqual({ zone: "America/New_York", hour: 13 });
+    expect(closingBell(null)).toBeNull();
   });
   it("says what a price is: live, close or NAV", () => {
     const row = { updated_at: "2026-11-02T14:30:00Z", price_as_of: "2026-11-02", market_open: true, daily_is_stale: false };
@@ -139,7 +147,7 @@ describe("stamps", () => {
 });
 
 describe("foldStamps", () => {
-  const o = { timeZone: "UTC", now: NOW };
+  const o = { timeZone: "UTC", now: NOW, bell: closingBell("2026-10-30T20:00:00Z") };
   const etf = (id: number, extra: object = {}) => ({
     id,
     updated_at: `2026-11-02T14:${10 + id}:00Z`,
@@ -170,7 +178,7 @@ describe("foldStamps", () => {
 });
 
 describe("holdingMarks", () => {
-  const o = { timeZone: "UTC", now: NOW };
+  const o = { timeZone: "UTC", now: NOW, bell: closingBell("2026-10-30T20:00:00Z") };
   const row = (extra: object = {}) => ({
     price_as_of: "2026-10-30",
     daily_growth_as_of: "2026-10-30",
@@ -277,7 +285,7 @@ describe("Freshness", () => {
 
 describe("PriceStamps", () => {
   it("labels both moments and says a shared moment once", () => {
-    const o = { timeZone: "UTC", now: NOW };
+    const o = { timeZone: "UTC", now: NOW, bell: closingBell("2026-10-30T20:00:00Z") };
     const { container, rerender } = render(
       <PriceStamps price={{ date: "2026-10-30" }} updated="2026-11-02T14:32:00Z" options={o} />,
     );
