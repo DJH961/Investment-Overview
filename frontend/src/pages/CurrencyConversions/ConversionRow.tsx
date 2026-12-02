@@ -207,11 +207,12 @@ export function ConversionRow({
         <div className="conv__receipt">
           <ConversionReceipt
             c={c}
+            layout="panel"
             onSettle={onSettle}
             onEdit={onEdit}
             cashOut={cashOut}
             initialTrail={initialTrail}
-            extra={menu}
+            extra={<span className="conv__receipt-menu">{menu}</span>}
           />
         </div>
       )}

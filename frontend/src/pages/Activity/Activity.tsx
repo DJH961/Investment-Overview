@@ -326,7 +326,7 @@ export function Activity() {
                 renderExpanded={(row) =>
                   openRow === rowKey(row) ? (
                     <div className="activity-page__receipt">
-                      <ActivityReceipt r={row} />
+                      <ActivityReceipt r={row} layout="panel" />
                     </div>
                   ) : null
                 }

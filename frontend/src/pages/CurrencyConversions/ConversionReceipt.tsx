@@ -11,12 +11,16 @@ import type { FxConversion } from "../../lib/queries/manage";
 import { autoCaption } from "./AutoBadge";
 import { directionOf } from "./directionOf";
 import { offPctText } from "./matching";
+import { RateStrip } from "./RateStrip";
 import {
   Receipt,
   ReceiptActions,
   ReceiptCaption,
+  ReceiptFact,
+  type ReceiptLayout,
   ReceiptLine,
   ReceiptLines,
+  ReceiptPanel,
   ReceiptRule,
 } from "./Receipt";
 
@@ -38,9 +42,11 @@ function shortDay(iso: string): string {
 }
 
 /**
- * The opened conversion (owner-approved receipt): what you sent and got, your rate, the ECB
- * comparison as plain lines (the ECB rate in muted italics, owner 2026-12-02: no box), what it
- * paid for, and one row of buttons.
+ * The opened conversion. Phone (owner-approved receipt): one column, the fees, the rates with the
+ * ECB rate as their last line in muted italics (owner 2026-12-02: no box), then the cost and what
+ * it paid for, and one row of buttons. Panel (desktop, like the Holdings peek): the rates as a
+ * small scale with the ECB on it | cost, fees and use as label-over-value facts | the buttons
+ * stacked on the right.
  */
 export function ConversionReceipt({
   c,
@@ -49,6 +55,7 @@ export function ConversionReceipt({
   cashOut,
   initialTrail = false,
   extra,
+  layout = "phone",
 }: {
   c: FxConversion;
   onSettle?: () => void;
@@ -57,6 +64,7 @@ export function ConversionReceipt({
   initialTrail?: boolean;
   /** More buttons for the row (the actions menu). */
   extra?: ReactNode;
+  layout?: ReceiptLayout;
 }) {
   const [trail, setTrail] = useState(initialTrail);
   const back = directionOf(c) === "to_eur";
@@ -64,22 +72,124 @@ export function ConversionReceipt({
   const feesUsd = c.fee_ccy === "USD" && c.fees_usd ? Number(c.fees_usd) : 0;
   const cost = c.cost_eur === null || c.cost_eur === undefined ? null : -Number(c.cost_eur);
   const kept = Number(c.kept_usd);
+  const rate = Number(c.rate);
+  const allIn = Number(c.all_in_rate) !== rate ? Number(c.all_in_rate) : null;
   const ecbDay = c.ecb_rate ? weekdayDay(c.ecb_rate_date ?? c.date) : null;
+  const ecbLabel = ecbDay ? `ECB rate, ${ecbDay}` : "ECB rate";
   const caption = [c.is_auto ? `${autoCaption(c.plan_name)}.` : null, c.is_estimate ? "Figures are estimated until you confirm." : null]
     .filter(Boolean)
     .join(" ");
+  const note = c.note && !(c.is_estimate && c.note.startsWith("est.")) ? c.note : null;
+
+  const feesNode = fees > 0 ? <Money amount={fees} currency="EUR" /> : <Money amount={feesUsd} currency="USD" />;
+  const costNode =
+    cost === null ? (
+      "–"
+    ) : (
+      <>
+        <Money amount={cost} currency="EUR" signed />
+        {c.off_pct !== null && c.off_pct !== undefined && ` (${offPctText(c.off_pct).replace(/^[-+−]/, "")})`}
+      </>
+    );
+  const costTone = cost !== null && cost < 0 ? "neg" : undefined;
+  const usedLabel = back ? "Dollars from" : "Used for";
+  const usedTone = c.used_by.length === 0 || back ? "muted" : undefined;
+  const usedNode = back ? (
+    "USD account"
+  ) : c.used_by.length === 0 ? (
+    "Not used yet"
+  ) : (
+    <>
+      {c.used_by.slice(0, 3).map((u, i) => (
+        <span key={`${u.deposit_id}-${u.pinned}`}>
+          {i > 0 && ", "}
+          <Link to={{ hash: `#deposit-${u.deposit_id}` }}>{shortDay(u.date)}</Link>
+        </span>
+      ))}
+      {c.used_by.length > 3 && ` and ${c.used_by.length - 3} more`}
+    </>
+  );
+  const buttons = (
+    <>
+      {c.is_estimate && onSettle && (
+        <Button size="sm" variant={layout === "panel" ? "primary" : "secondary"} leftIcon={<Check aria-hidden />} onClick={onSettle}>
+          Confirm
+        </Button>
+      )}
+      {onEdit && (
+        <Button size="sm" variant="secondary" leftIcon={<Pencil aria-hidden />} onClick={onEdit}>
+          Edit
+        </Button>
+      )}
+      <Button size="sm" variant="secondary" leftIcon={<Route aria-hidden />} aria-expanded={trail} onClick={() => setTrail((t) => !t)}>
+        {back ? "Result" : "Trail"}
+      </Button>
+      {extra}
+    </>
+  );
+  const trailNode =
+    trail &&
+    (back ? (
+      cashOut ? (
+        <CashOutCard out={cashOut} />
+      ) : (
+        <ReceiptCaption>The result shows once the server has matched these dollars.</ReceiptCaption>
+      )
+    ) : (
+      <TrailPanel kind="conversion" id={c.id} label="Where these dollars went" />
+    ));
+
+  if (layout === "panel") {
+    const ecb = c.ecb_rate ? Number(c.ecb_rate) : null;
+    return (
+      <ReceiptPanel
+        caption={caption || undefined}
+        graphic={
+          ecb !== null ? (
+            <RateStrip rate={rate} allIn={allIn} ecb={ecb} ecbLabel={ecbLabel} costly={cost !== null && cost < 0} />
+          ) : undefined
+        }
+        actions={buttons}
+        after={trailNode || undefined}
+      >
+        {ecb === null && (
+          <>
+            <ReceiptFact label="Your rate">{formatNumber(rate, 4)}</ReceiptFact>
+            {allIn !== null && <ReceiptFact label="After fees">{formatNumber(allIn, 4)}</ReceiptFact>}
+            <ReceiptFact label="ECB rate" tone="reference">
+              Not published
+            </ReceiptFact>
+          </>
+        )}
+        <ReceiptFact label="Cost vs ECB" tone={costTone}>
+          {costNode}
+        </ReceiptFact>
+        {(fees > 0 || feesUsd > 0) && <ReceiptFact label="Fees">{feesNode}</ReceiptFact>}
+        {kept > 0 && (
+          <ReceiptFact label="Kept in your USD account">
+            <Money amount={kept} currency="USD" />
+          </ReceiptFact>
+        )}
+        <ReceiptFact label={usedLabel} tone={usedTone}>
+          {usedNode}
+        </ReceiptFact>
+        {note && (
+          <ReceiptFact label="Note" wide>
+            {note}
+          </ReceiptFact>
+        )}
+      </ReceiptPanel>
+    );
+  }
+
   return (
     <Receipt>
       {caption && <ReceiptCaption>{caption}</ReceiptCaption>}
       {/* What was sent and received is the row header's two amounts: not repeated here. */}
       {(fees > 0 || feesUsd > 0 || kept > 0) && (
         <>
-          <ReceiptLines title="Amounts">
-            {(fees > 0 || feesUsd > 0) && (
-              <ReceiptLine label="Fees">
-                {fees > 0 ? <Money amount={fees} currency="EUR" /> : <Money amount={feesUsd} currency="USD" />}
-              </ReceiptLine>
-            )}
+          <ReceiptLines>
+            {(fees > 0 || feesUsd > 0) && <ReceiptLine label="Fees">{feesNode}</ReceiptLine>}
             {kept > 0 && (
               <ReceiptLine label="Kept in your USD account">
                 <Money amount={kept} currency="USD" />
@@ -89,80 +199,25 @@ export function ConversionReceipt({
           <ReceiptRule />
         </>
       )}
-      {/* The rates together, as in the approved mockup: the ECB rate is the last of them, set apart
-          only by muted italics (owner 2026-12-02: no box). */}
-      <ReceiptLines title="Rates">
-        <ReceiptLine label="Your rate">{formatNumber(Number(c.rate), 4)}</ReceiptLine>
-        {Number(c.all_in_rate) !== Number(c.rate) && (
-          <ReceiptLine label="After fees">{formatNumber(Number(c.all_in_rate), 4)}</ReceiptLine>
-        )}
-        <ReceiptLine label={ecbDay ? `ECB rate, ${ecbDay}` : "ECB rate"} tone="reference">
+      <ReceiptLines>
+        <ReceiptLine label="Your rate">{formatNumber(rate, 4)}</ReceiptLine>
+        {allIn !== null && <ReceiptLine label="After fees">{formatNumber(allIn, 4)}</ReceiptLine>}
+        <ReceiptLine label={ecbLabel} tone="reference">
           {c.ecb_rate ? formatNumber(Number(c.ecb_rate), 4) : "Not published"}
         </ReceiptLine>
       </ReceiptLines>
       <ReceiptRule />
-      <ReceiptLines title="Cost and use">
-        <ReceiptLine label="Cost vs ECB" tone={cost !== null && cost < 0 ? "neg" : undefined}>
-          {cost === null ? (
-            "–"
-          ) : (
-            <>
-              <Money amount={cost} currency="EUR" signed />
-              {c.off_pct !== null && c.off_pct !== undefined && ` (${offPctText(c.off_pct).replace(/^[-+−]/, "")})`}
-            </>
-          )}
+      <ReceiptLines>
+        <ReceiptLine label="Cost vs ECB" tone={costTone}>
+          {costNode}
         </ReceiptLine>
-        <ReceiptLine label={back ? "Dollars from" : "Used for"} tone={c.used_by.length === 0 || back ? "muted" : undefined}>
-          {back ? (
-            "USD account"
-          ) : c.used_by.length === 0 ? (
-            "Not used yet"
-          ) : (
-            <>
-              {c.used_by.slice(0, 3).map((u, i) => (
-                <span key={`${u.deposit_id}-${u.pinned}`}>
-                  {i > 0 && ", "}
-                  <Link to={{ hash: `#deposit-${u.deposit_id}` }}>{shortDay(u.date)}</Link>
-                </span>
-              ))}
-              {c.used_by.length > 3 && ` and ${c.used_by.length - 3} more`}
-            </>
-          )}
+        <ReceiptLine label={usedLabel} tone={usedTone}>
+          {usedNode}
         </ReceiptLine>
       </ReceiptLines>
-      {c.note && !(c.is_estimate && c.note.startsWith("est.")) && <ReceiptCaption>{c.note}</ReceiptCaption>}
-      <ReceiptActions>
-        {c.is_estimate && onSettle && (
-          <Button size="sm" variant="secondary" leftIcon={<Check aria-hidden />} onClick={onSettle}>
-            Confirm
-          </Button>
-        )}
-        {onEdit && (
-          <Button size="sm" variant="secondary" leftIcon={<Pencil aria-hidden />} onClick={onEdit}>
-            Edit
-          </Button>
-        )}
-        <Button
-          size="sm"
-          variant="secondary"
-          leftIcon={<Route aria-hidden />}
-          aria-expanded={trail}
-          onClick={() => setTrail((t) => !t)}
-        >
-          {back ? "Result" : "Trail"}
-        </Button>
-        {extra}
-      </ReceiptActions>
-      {trail &&
-        (back ? (
-          cashOut ? (
-            <CashOutCard out={cashOut} />
-          ) : (
-            <ReceiptCaption>The result shows once the server has matched these dollars.</ReceiptCaption>
-          )
-        ) : (
-          <TrailPanel kind="conversion" id={c.id} label="Where these dollars went" />
-        ))}
+      {note && <ReceiptCaption>{note}</ReceiptCaption>}
+      <ReceiptActions>{buttons}</ReceiptActions>
+      {trailNode}
     </Receipt>
   );
 }

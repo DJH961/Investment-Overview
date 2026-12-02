@@ -21,6 +21,7 @@ const MIN_OTHER = 15; // normal and deutan, and the "rare" pairs below
  */
 export const CVD_PAIRS: { a: string; b: string; why: string }[] = [
   { a: "--color-pos", b: "--color-neg", why: "gain/loss everywhere (Money, Percent, DeltaBadge, bars, sparklines)" },
+  { a: "--color-fg", b: "--color-pos", why: "desktop receipt rate strip: ink marks (dot, ring, dashed ECB tick) on a gain band" },
   { a: "--color-warn", b: "--color-neg", why: "status dots (TopBar), Freshness, Diagnostics, Import, Settings badges" },
   { a: "--color-warn", b: "--color-pos", why: "TopBar pos/warn/neg status dots, Freshness" },
   // Main value chart: on 1D the primary line is recoloured pos/neg (trend); the

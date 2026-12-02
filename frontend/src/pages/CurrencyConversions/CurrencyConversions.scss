@@ -308,11 +308,19 @@
     display: none;
   }
 
-  // The opened receipt, under the whole row.
+  // ...and on wide rows it stays in the row header, so the receipt leaves it out.
+  &__receipt-menu {
+    display: flex;
+    justify-content: center;
+  }
+
+  // The opened receipt, under the whole row: the desktop panel on its own surface step.
   &__receipt {
     grid-area: detail;
     min-width: 0;
     margin: var(--space-1) calc(-1 * var(--card-pad-x)) calc(-1 * var(--space-3));
+    border-top: var(--border-width) solid var(--color-border);
+    background: var(--color-surface-2);
   }
 
   // Only wide rows list what a conversion paid for in a column; narrower ones read it in the receipt.
@@ -518,6 +526,10 @@
       display: inline-flex;
     }
 
+    &__receipt-menu {
+      display: none;
+    }
+
     // Opened: the same header as on a phone (date and received, provider and sent, pills), then the
     // receipt. The table columns would repeat the receipt's figures, so they step aside.
     &--open {
@@ -537,7 +549,7 @@
       display: none;
     }
 
-    // Full row width: the receipt's groups become columns there (Receipt.scss container query).
+    // Full row width, like the Holdings peek.
     &__receipt {
       margin: var(--space-2) 0 calc(-1 * var(--space-3));
       border-radius: var(--radius-md);

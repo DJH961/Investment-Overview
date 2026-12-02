@@ -1,10 +1,9 @@
 @use "../../styles/mixins" as m;
 
 // The opened-row "receipt": one column, label left / value right, captions over groups.
-// Sits one surface step from the row it opens from, with a top hairline. The panel is a size
-// container: once it is wide, its groups become columns (see the @container block at the end).
+// Sits one surface step from the row it opens from, with a top hairline. Phone only: the
+// desktop opened row is the .receipt-panel block below.
 .receipt {
-  container-type: inline-size;
   min-width: 0;
   padding: var(--space-3) var(--space-4);
   border-top: var(--border-width) solid var(--color-border);
@@ -23,11 +22,6 @@
     font-size: var(--font-size-xs);
     line-height: var(--line-height-base);
     overflow-wrap: anywhere;
-  }
-
-  // A column caption: only a wide panel shows it (the @container block at the end).
-  &__caption--wide {
-    display: none;
   }
 
   &__group {
@@ -200,57 +194,108 @@
   }
 }
 
-// Wide panel (desktop rows): the groups stand side by side as columns, split by a hairline,
-// and the buttons sit at the right. Captions, the trail and anything else keep the full width.
-@container (min-width: 44rem) {
-  .receipt__body {
-    flex-flow: row wrap;
-    align-items: flex-start;
-    gap: var(--space-3) var(--space-5);
+// The desktop opened row, built like the Holdings peek: a full-width panel in three zones,
+// a small picture | the facts as label-over-value pairs | the buttons stacked on the right.
+.receipt-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+  font-size: var(--font-size-sm);
 
-    > * {
-      flex: 1 1 100%;
-    }
+  &__zones {
+    display: grid;
+    grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr) 10rem;
+    gap: var(--space-6);
+    align-items: start;
+    min-width: 0;
 
-    // Columns stay a readable width, so a value is never far from its label.
-    > .receipt__lines,
-    > .receipt__group,
-    > .receipt__desc {
-      flex: 0 1 18rem;
-      min-width: 12rem;
-    }
-
-    // Every column after the first gets a hairline on its left (~: hidden rules sit between them).
-    > :is(.receipt__lines, .receipt__group, .receipt__desc) ~ :is(.receipt__lines, .receipt__group, .receipt__desc) {
-      padding-left: var(--space-5);
-      border-left: var(--border-width) solid var(--color-border);
-    }
-
-    > .receipt__actions {
-      flex: 0 0 auto;
-      margin-left: auto;
+    &--plain {
+      grid-template-columns: minmax(0, 1fr) 10rem;
     }
   }
 
-  .receipt__rule {
-    display: none;
+  &__graphic,
+  &__main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
   }
 
-  .receipt__caption--wide {
-    display: block;
+  &__caption {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-base);
   }
 
-  .receipt__group {
+  // Label over value, as many columns as fit: the panel stays as short as the picture beside it.
+  &__facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: var(--space-3) var(--space-6);
+    min-width: 0;
+    margin: 0;
+  }
+
+  &__fact {
+    display: flex;
+    flex-direction: column;
     gap: var(--space-1);
+    min-width: 0;
+
+    &--wide {
+      grid-column: 1 / -1;
+    }
+
+    &--reference {
+      font-style: italic;
+    }
   }
 
-  // Link rows keep a tap height on phone only, so they line up with the plain lines beside them.
-  .receipt__line--link {
-    min-height: 0;
+  &__key {
+    color: var(--color-muted);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
   }
 
-  .receipt__lines--ruled {
-    padding-top: 0;
-    border-top: 0;
+  &__value {
+    min-width: 0;
+    margin: 0;
+    color: var(--color-fg);
+    font-size: var(--font-size-md);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+
+    &--muted {
+      color: var(--color-muted);
+    }
+
+    &--neg {
+      color: var(--color-neg);
+    }
+  }
+
+  &__fact--reference &__value {
+    color: var(--color-muted);
+  }
+
+  // A long description: body size, wrapped, never a wall (three lines, then "Show more").
+  &__text {
+    margin: 0;
+    color: var(--color-fg);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-base);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  &__actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
   }
 }

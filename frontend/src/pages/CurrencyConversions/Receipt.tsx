@@ -4,12 +4,13 @@ import { type ReactNode, useState } from "react";
 import { Link, type To } from "react-router";
 import "./Receipt.scss";
 
+/** Phone: the approved one-column receipt. Panel: the desktop full-width row (like the Holdings peek). */
+export type ReceiptLayout = "phone" | "panel";
+
 /**
- * The opened-row panel (7.4.1, owner-approved "receipt" design). Narrow (phone): one column, a
- * label on the left and a tabular value on the right, hairlines between groups, one row of buttons
- * at the bottom. Wide (the panel itself is 44rem or more, a container query): the same groups sit
- * side by side as columns with the buttons at the right, so an opened row costs little height.
- * Shared by Activity and Conversions so both read the same.
+ * The opened-row panel on phone (7.4.1, owner-approved "receipt" design): one column, a label on
+ * the left and a tabular value on the right, hairlines between groups, one row of buttons at the
+ * bottom. Shared by Activity and Conversions so both read the same. Desktop uses `ReceiptPanel`.
  */
 export function Receipt({ children, className }: { children: ReactNode; className?: string }) {
   return (
@@ -19,20 +20,66 @@ export function Receipt({ children, className }: { children: ReactNode; classNam
   );
 }
 
+/**
+ * The desktop opened row, in the Holdings peek's three zones: a small picture of the figures on
+ * the left, the facts as label-over-value pairs in the middle, the buttons stacked on the right.
+ * `after` (the trail) opens under all three at full width.
+ */
+export function ReceiptPanel({
+  graphic,
+  caption,
+  children,
+  actions,
+  after,
+}: {
+  graphic?: ReactNode;
+  caption?: ReactNode;
+  children: ReactNode;
+  actions: ReactNode;
+  after?: ReactNode;
+}) {
+  return (
+    <div className="receipt-panel">
+      <div className={clsx("receipt-panel__zones", !graphic && "receipt-panel__zones--plain")}>
+        {graphic && <div className="receipt-panel__graphic">{graphic}</div>}
+        <div className="receipt-panel__main">
+          {caption && <p className="receipt-panel__caption">{caption}</p>}
+          <dl className="receipt-panel__facts">{children}</dl>
+        </div>
+        <div className="receipt-panel__actions">{actions}</div>
+      </div>
+      {after}
+    </div>
+  );
+}
+
+/** One label-over-value fact in a `ReceiptPanel`. `wide` spans the facts grid. */
+export function ReceiptFact({
+  label,
+  children,
+  tone,
+  wide = false,
+}: {
+  label: ReactNode;
+  children: ReactNode;
+  tone?: "muted" | "neg" | "reference";
+  wide?: boolean;
+}) {
+  return (
+    <div className={clsx("receipt-panel__fact", wide && "receipt-panel__fact--wide", tone === "reference" && "receipt-panel__fact--reference")}>
+      <dt className="receipt-panel__key">{label}</dt>
+      <dd className={clsx("receipt-panel__value", tone && tone !== "reference" && `receipt-panel__value--${tone}`)}>{children}</dd>
+    </div>
+  );
+}
+
 /** A muted sentence above a group ("Added by your monthly deposit plan"). */
 export function ReceiptCaption({ children }: { children: ReactNode }) {
   return <p className="receipt__caption">{children}</p>;
 }
 
-/** A group of lines. `title` is the column caption a wide panel shows (phone leaves it out). */
-export function ReceiptLines({ children, className, title }: { children: ReactNode; className?: string; title?: string }) {
-  if (!title) return <dl className={clsx("receipt__lines", className)}>{children}</dl>;
-  return (
-    <div className={clsx("receipt__group", className)}>
-      <p className="receipt__caption receipt__caption--wide">{title}</p>
-      <dl className="receipt__lines">{children}</dl>
-    </div>
-  );
+export function ReceiptLines({ children, className }: { children: ReactNode; className?: string }) {
+  return <dl className={clsx("receipt__lines", className)}>{children}</dl>;
 }
 
 /**
