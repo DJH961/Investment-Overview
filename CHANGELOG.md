@@ -17,6 +17,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- docs: the 7.6 tax plan (`docs/v7_6_plan.md`). It covers the Taxes page, the broker cost-basis methods (including Vanguard MinTax), the explainers, golden ledgers and the open tax questions, settled against IRS sources. `v7_plan.md` points to it and lists a 7.7 candidate: importing the broker's lot detail.
+
 ## [7.5.0] — 2026-12-02
 
 ### Added

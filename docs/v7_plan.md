@@ -21,6 +21,9 @@
 > Health (plan: [`v7_235_plan.md`](v7_235_plan.md)), plus the Review flow with the +/- sheet, the
 > Overview review strip, conversion cost columns and dollars kept in the USD account. Tax moved to 7.6 and the finish to 7.7;
 > the overnight value layer is planned for 7.7.
+> **7.6 (tax) is planned in detail in [`v7_6_plan.md`](v7_6_plan.md)** (2026-12-02, owner-approved,
+> built later). It supersedes push 9 below where they differ. Its open tax questions are settled
+> there against IRS sources (S1–S17), and it adds a 7.7 candidate: importing the broker's own lot detail.
 >
 > Earlier status (2026-11-26): 7.4.0 released. It brings money-maths consistency on the
 > Currency page (deposit carry counted as currency, one range meaning, EUR | USD side by
@@ -994,6 +997,21 @@ elsewhere.
 Supporting both: one new column for withholding tax per transaction, which also
 unlocks net-of-withholding dividend income.
 
+**Detailed plan (2026-12-02): [`v7_6_plan.md`](v7_6_plan.md).** What it adds to the above:
+
+- **One Taxes page** with sections: Tax year, Gains, Losses & wash sales, Sell planner,
+  1099 check and Learn.
+- **Every figure explained:** plain English with an IRS source link, plus a Learn guide.
+  The owner cannot check tax rules, so the page teaches them.
+- **The broker's cost-basis method, replicated:** per account and per holding. Covers
+  Vanguard's average cost, FIFO, **MinTax** and HIFO, and Fidelity's methods including
+  Tax-Sensitive. The app works out which method matches the typed-in 1099 totals.
+- **A `tax_class` column** (capital-gain distribution, return of capital, foreign tax)
+  instead of new transaction kinds, so existing maths stays unchanged.
+- **Every open tax question settled** against primary sources (S1–S17), for example:
+  - wash sales under average cost are flagged, not computed;
+  - fund dividends paid in January with an Oct–Dec ex-date count in the prior year.
+
 ---
 
 ## 7. The cleanup, and what the UI audit found
@@ -1274,14 +1292,27 @@ that push. The P numbers are labels other notes refer to.
 - Then the cash pool, holding EUR cost from the pool rate, the tranche EUR column, dollars back to euros, realised versus unrealised, the currency effect on cash and idle dollars.
 - **The Overview counts uninvested brokerage cash** (P18, moved here from 7.1 by the owner on 2026-11-21). Since #413 the Risk curve counts cash sitting in a brokerage account outside a money-market fund (B-017); the Overview total does not yet. Every brokerage the owner uses sweeps into a settlement fund, so for him the amount is zero today. Why it moved: built in 7.1 it shifted the Overview total, day move, XIRR/TWR, the graphs and the stored snapshots, broke 48 tests, and a ledger imported without its deposits has *negative* ledger cash, which would lower the total; the cash pool in this push is the natural home for cash rules. Settle first: clamp negative cash at zero or flag it in Data Health. A draft exists from 7.1 (one shared `ledger_cash_balances` rule), kept locally, not in git, at `.claude/p18_draft.patch` in the main checkout; if it is gone, rebuild from this note. Money maths: golden tests and a list of figures that move.
 
-**Push 9 — 7.6, tax information** (§6.2, shown as decided in C3, §9a)
+**Push 9 — 7.6, tax information** (§6.2, shown as decided in C3, §9a; **build from [`v7_6_plan.md`](v7_6_plan.md)**)
 
 - Realised gains by holding period, wash sales, the sell planner, the withholding column.
 - The loss list (P3, second half): tranches with an unrealised loss, short or long, with the wash-sale window marked.
 - **Tax year page (USD)** (P1). Per calendar year, collected from the ledger: dividends, money-market and interest income, capital-gain distributions, realised short- and long-term gains, wash-sale adjustments, withholding paid, fees. Year to date for the running year. EUR-native instruments translated at each transaction's own date. CSV export. Headed "information from your ledger, not tax advice; your broker's 1099 is what counts".
-- **1099 check** (P2). You type in the totals from the broker's 1099; the page shows where the ledger differs.
+- **1099 check** (P2). You type in the totals from the broker's 1099; the page shows where the ledger differs, and which cost-basis method reproduces the 1099.
+- **Cost-basis methods** (added 2026-12-02): a method per account with a per-holding override, matching the broker (FIFO, average cost, Vanguard MinTax and HIFO, Fidelity Tax-Sensitive and others), plus the explainer pages and the Learn guide.
 
 **Push 10 — 7.7, the finish**
+
+- **Candidate (owner's call): import the broker's lot detail** (added 2026-12-02; details in
+  [`v7_6_plan.md`](v7_6_plan.md), "Later").
+  - What gets parsed:
+    - Fidelity's tax-form CSV and its Realized Gain/Loss download;
+    - Vanguard's cost-basis export (Realized gains & losses).
+  - What it gives:
+    - the lots each sale actually used, according to the broker;
+    - the method, inferred per account and per holding;
+    - every sale where the ledger and the broker disagree.
+  - How it is stored: as a reconciliation table, never as ledger rows.
+  - First step: a header-only sample from the owner.
 
 - **Month and year recaps** (P8). The Brief's deterministic maths over a month or a year: contributed, market effect, currency effect, dividends, conversion cost. A card on the first visit of a new month or year, and always available on Periods.
 - **Real euro return** (P10). Periods and the recaps show the EUR return after euro-area inflation, from the public HICP series.

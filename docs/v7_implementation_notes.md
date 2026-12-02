@@ -495,7 +495,11 @@ Strictly after pushes 4 and 7, and after B-017 and B-009 are settled.
 
 ---
 
-## Push 9 — 7.5: tax information
+## Push 9 — 7.6: tax information
+
+> Moved to 7.6. Detailed plan: [`v7_6_plan.md`](v7_6_plan.md) (2026-12-02); it supersedes the
+> notes below where they differ (for example: wash sales under average cost are flagged, not
+> computed; the method is matched against the typed 1099).
 
 Everything here is calculated in USD, labelled as information from the
 ledger, not tax advice.
