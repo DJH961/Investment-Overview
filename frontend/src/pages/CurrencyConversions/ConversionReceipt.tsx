@@ -153,9 +153,9 @@ export function ConversionReceipt({
     const hasFees = fees > 0 || feesUsd > 0;
     return (
       <ReceiptPanel actions={buttons} after={trailNode || undefined}>
-        <ReceiptFact label="Your rate" sub={allIn !== null ? `After fees ${formatNumber(allIn, 4)}` : undefined}>
-          {formatNumber(rate, 4)}
-        </ReceiptFact>
+        <ReceiptFact label="Your rate">{formatNumber(rate, 4)}</ReceiptFact>
+        {/* Owner 2026-12-02: the rate after fees is as important as the rate itself. */}
+        {allIn !== null && <ReceiptFact label="After fees">{formatNumber(allIn, 4)}</ReceiptFact>}
         <ReceiptFact label="ECB rate" tone="reference" sub={c.ecb_rate ? ecbDay : undefined}>
           {c.ecb_rate ? formatNumber(Number(c.ecb_rate), 4) : "Not published"}
         </ReceiptFact>

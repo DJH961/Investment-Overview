@@ -238,6 +238,11 @@
     font-style: italic;
   }
 
+  // A single figure never wraps: its cell is at least as wide as the figure.
+  &__fact:not(&__fact--wide) {
+    min-width: max-content;
+  }
+
   &__band:has(.receipt-panel__fact--wide) .receipt-panel__fact:not(.receipt-panel__fact--wide) {
     flex: 0 0 auto;
     min-width: 10rem;
