@@ -14,6 +14,7 @@ from investment_dashboard.models import (
     FxConversion,
     RecurringPlan,
     RecurringPlanLeg,
+    RecurringSkip,
     Transaction,
 )
 
@@ -72,6 +73,8 @@ def delete_plan(session: Session, row: RecurringPlan) -> None:
     )
     for leg in list_legs(session, row.id):
         session.delete(leg)
+    for skip in session.scalars(select(RecurringSkip).where(RecurringSkip.plan_id == row.id)):
+        session.delete(skip)
     session.flush()
     session.expire_all()
     session.delete(row)
@@ -183,6 +186,39 @@ def list_plan_conversions(session: Session, plan_id: int) -> Sequence[FxConversi
         select(FxConversion)
         .where(FxConversion.estimate_plan_id == plan_id)
         .order_by(FxConversion.date.desc(), FxConversion.id.desc())
+    )
+    return session.scalars(stmt).all()
+
+
+def skip_exists(session: Session, plan_id: int, due: date) -> bool:
+    stmt = select(RecurringSkip.id).where(
+        RecurringSkip.plan_id == plan_id, RecurringSkip.due_date == due
+    )
+    return session.scalar(stmt) is not None
+
+
+def add_skip(session: Session, plan_id: int, due: date) -> None:
+    if not skip_exists(session, plan_id, due):
+        session.add(RecurringSkip(plan_id=plan_id, due_date=due))
+        session.flush()
+
+
+def remove_skip(session: Session, plan_id: int, due: date) -> bool:
+    row = session.scalar(
+        select(RecurringSkip).where(RecurringSkip.plan_id == plan_id, RecurringSkip.due_date == due)
+    )
+    if row is None:
+        return False
+    session.delete(row)
+    session.flush()
+    return True
+
+
+def list_skips(session: Session, plan_id: int) -> Sequence[date]:
+    stmt = (
+        select(RecurringSkip.due_date)
+        .where(RecurringSkip.plan_id == plan_id)
+        .order_by(RecurringSkip.due_date.desc())
     )
     return session.scalars(stmt).all()
 

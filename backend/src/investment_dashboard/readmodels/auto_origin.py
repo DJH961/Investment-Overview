@@ -27,12 +27,18 @@ def _fields(session: Session, origins: auto_origin_repo.Origins) -> dict[int, di
             "is_auto": True,
             "plan_id": pid,
             "plan_name": names.get(pid) if pid is not None else None,
+            "plan_due_date": due.isoformat() if due is not None else None,
         }
-        for rid, (pid, _due) in origins.items()
+        for rid, (pid, due) in origins.items()
     }
 
 
-NOT_AUTO: dict[str, Any] = {"is_auto": False, "plan_id": None, "plan_name": None}
+NOT_AUTO: dict[str, Any] = {
+    "is_auto": False,
+    "plan_id": None,
+    "plan_name": None,
+    "plan_due_date": None,
+}
 
 
 def for_transactions(session: Session, ids: Iterable[int | None]) -> dict[int, dict[str, Any]]:

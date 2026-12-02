@@ -1898,6 +1898,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recurring/plans/{plan_id}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Skip Run
+         * @description The run of ``due_date`` did not happen: delete its estimated rows and never re-add it.
+         */
+        post: operations["skip_run_api_recurring_plans__plan_id__skip_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recurring/plans/{plan_id}/skip/{due_date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Unskip Run
+         * @description Undo a skip: the run comes back as an estimate (when its price has settled).
+         */
+        delete: operations["unskip_run_api_recurring_plans__plan_id__skip__due_date__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recurring/settle": {
         parameters: {
             query?: never;
@@ -5091,6 +5131,11 @@ export interface components {
              */
             off_pct?: string | null;
             /**
+             * Plan Due Date
+             * @description 7.5.0: the plan's due date this row was written for.
+             */
+            plan_due_date?: string | null;
+            /**
              * Plan Id
              * @description 7.4.1: the plan that added this row.
              */
@@ -5552,6 +5597,11 @@ export interface components {
             received_total: string | null;
             /** Runs */
             runs: number;
+            /**
+             * Skipped
+             * @description Runs the owner marked as not happened.
+             */
+            skipped: number;
             /**
              * Total
              * @description Bought / deposited, or EUR sent for a conversion.
@@ -7822,6 +7872,11 @@ export interface components {
              * @description Every row the plan wrote, newest first.
              */
             rows: components["schemas"]["HistoryRowOut"][];
+            /**
+             * Skipped
+             * @description Due dates skipped as not happened, newest first.
+             */
+            skipped: string[];
             summary: components["schemas"]["HistorySummaryOut"];
         };
         /** PlanIn */
@@ -9515,6 +9570,22 @@ export interface components {
             /** Counts */
             counts: components["schemas"]["ShareCountEntry"][];
         };
+        /** SkipIn */
+        SkipIn: {
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+        };
+        /** SkipOut */
+        SkipOut: {
+            /**
+             * Removed
+             * @description Estimated rows deleted by the skip.
+             */
+            removed: number;
+        };
         /** SliceOut */
         SliceOut: {
             /** Conversion Id */
@@ -10297,6 +10368,11 @@ export interface components {
             net_native?: string | null;
             /** Net Usd */
             net_usd?: string | null;
+            /**
+             * Plan Due Date
+             * @description 7.5.0: the plan's due date this row was written for.
+             */
+            plan_due_date?: string | null;
             /**
              * Plan Id
              * @description 7.4.1: the recurring plan that added this row, if any.
@@ -14531,6 +14607,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    skip_run_api_recurring_plans__plan_id__skip_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkipIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkipOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unskip_run_api_recurring_plans__plan_id__skip__due_date__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+                due_date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkipOut"];
                 };
             };
             /** @description Validation Error */

@@ -567,7 +567,7 @@ def _generate_conversion(
     return True
 
 
-def generate_due_estimates(
+def generate_due_estimates(  # noqa: PLR0912 - one narrated catch-up loop
     session: Session,
     *,
     today: date | None = None,
@@ -597,6 +597,9 @@ def generate_due_estimates(
         handled: date | None = None
         made = 0
         for due in dues:
+            if repo.skip_exists(session, plan.id, due):
+                handled = due  # the owner said this run did not happen
+                continue
             if plan.kind == "buy":
                 wrote, waiting = _generate_buy_due(
                     session, plan, due, settled, downloader=downloader
@@ -629,6 +632,53 @@ def generate_due_estimates(
             "recurring plans: %s estimated row(s) added at settled prices", report.created
         )
     return report
+
+
+# ------------------------------------------------------------------------ skipping
+
+
+def skip_run(session: Session, plan_id: int, due: date) -> int:
+    """Mark the run of ``due`` as not happened: delete its estimated rows and remember it.
+
+    Only estimates can be skipped (a confirmed row is real). The skip is stored, so the
+    generator treats ``due`` as handled for good, whatever ``generated_through`` says.
+    Returns how many rows were removed.
+    """
+    plan = get_plan(session, plan_id)
+    txns = [t for t in repo.list_plan_transactions(session, plan_id) if t.estimate_due_date == due]
+    convs = [c for c in repo.list_plan_conversions(session, plan_id) if c.estimate_due_date == due]
+    if any(not t.is_estimate for t in txns) or any(not c.is_estimate for c in convs):
+        raise RecurringError("this run is already confirmed, so it cannot be skipped")
+    if not txns and not convs:
+        raise RecurringError("there is no estimated run on that date")
+    for t in txns:
+        transaction_edit_service.delete(session, t.id)
+    for c in convs:
+        fx_conversion_service.delete_conversion(session, c.id)
+    repo.add_skip(session, plan_id, due)
+    repo.update_plan(session, plan, generated_through=max(plan.generated_through or date.min, due))
+    activity("changes").info(
+        "recurring run skipped: plan=%s due=%s rows=%s",
+        plan_id,
+        due.isoformat(),
+        len(txns) + len(convs),
+    )
+    return len(txns) + len(convs)
+
+
+def unskip_run(session: Session, plan_id: int, due: date) -> bool:
+    """Undo a skip: forget it and let the generator write that run again."""
+    plan = get_plan(session, plan_id)
+    if not repo.remove_skip(session, plan_id, due):
+        return False
+    repo.update_plan(
+        session,
+        plan,
+        generated_through=min(plan.generated_through or date.max, due - timedelta(days=1)),
+    )
+    activity("changes").info("recurring skip undone: plan=%s due=%s", plan_id, due.isoformat())
+    generate_due_estimates(session)
+    return True
 
 
 # ----------------------------------------------------------------------- settling

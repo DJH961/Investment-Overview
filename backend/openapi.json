@@ -8361,6 +8361,18 @@
             "description": "all_in_rate / ecb_rate - 1: negative means fewer dollars per euro than the ECB daily reference. Null when the fixing is not published.",
             "title": "Off Pct"
           },
+          "plan_due_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "7.5.0: the plan's due date this row was written for.",
+            "title": "Plan Due Date"
+          },
           "plan_id": {
             "anyOf": [
               {
@@ -9582,6 +9594,11 @@
             "title": "Runs",
             "type": "integer"
           },
+          "skipped": {
+            "description": "Runs the owner marked as not happened.",
+            "title": "Skipped",
+            "type": "integer"
+          },
           "total": {
             "anyOf": [
               {
@@ -9600,6 +9617,7 @@
           "runs",
           "confirmed",
           "estimates",
+          "skipped",
           "currency",
           "total",
           "received_total"
@@ -16290,6 +16308,14 @@
             "title": "Rows",
             "type": "array"
           },
+          "skipped": {
+            "description": "Due dates skipped as not happened, newest first.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped",
+            "type": "array"
+          },
           "summary": {
             "$ref": "#/components/schemas/HistorySummaryOut"
           }
@@ -16298,6 +16324,7 @@
           "plan",
           "rows",
           "summary",
+          "skipped",
           "next_run"
         ],
         "title": "PlanHistoryOut",
@@ -21712,6 +21739,34 @@
         "title": "ShareCountsOut",
         "type": "object"
       },
+      "SkipIn": {
+        "properties": {
+          "due_date": {
+            "format": "date",
+            "title": "Due Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "due_date"
+        ],
+        "title": "SkipIn",
+        "type": "object"
+      },
+      "SkipOut": {
+        "properties": {
+          "removed": {
+            "description": "Estimated rows deleted by the skip.",
+            "title": "Removed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "removed"
+        ],
+        "title": "SkipOut",
+        "type": "object"
+      },
       "SliceOut": {
         "properties": {
           "conversion_id": {
@@ -23971,6 +24026,18 @@
               }
             ],
             "title": "Net Usd"
+          },
+          "plan_due_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "7.5.0: the plan's due date this row was written for.",
+            "title": "Plan Due Date"
           },
           "plan_id": {
             "anyOf": [
@@ -30695,6 +30762,112 @@
           }
         },
         "summary": "Resume Plan",
+        "tags": [
+          "recurring"
+        ]
+      }
+    },
+    "/api/recurring/plans/{plan_id}/skip": {
+      "post": {
+        "description": "The run of ``due_date`` did not happen: delete its estimated rows and never re-add it.",
+        "operationId": "skip_run_api_recurring_plans__plan_id__skip_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkipIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkipOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Skip Run",
+        "tags": [
+          "recurring"
+        ]
+      }
+    },
+    "/api/recurring/plans/{plan_id}/skip/{due_date}": {
+      "delete": {
+        "description": "Undo a skip: the run comes back as an estimate (when its price has settled).",
+        "operationId": "unskip_run_api_recurring_plans__plan_id__skip__due_date__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "due_date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Due Date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkipOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unskip Run",
         "tags": [
           "recurring"
         ]

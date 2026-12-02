@@ -158,6 +158,21 @@ def test_plan_history_and_buy_time(api_client: TestClient) -> None:
     assert api_client.get("/api/recurring/plans/999/history").status_code == 404
 
 
+def test_skip_routes(api_client: TestClient) -> None:
+    plan = api_client.post("/api/recurring/plans", json=CONVERSION).json()
+    url = f"/api/recurring/plans/{plan['id']}/skip"
+    assert api_client.post(url, json={"due_date": "2026-02-10"}).status_code == 422  # no estimate
+    assert api_client.delete(f"{url}/2026-02-10").status_code == 422  # nothing skipped
+    assert (
+        api_client.post(
+            "/api/recurring/plans/999/skip", json={"due_date": "2026-02-10"}
+        ).status_code
+        == 404
+    )
+    assert subject_for("POST", url) == "changes"
+    assert subject_for("DELETE", f"{url}/2026-02-10") == "changes"
+
+
 def test_writes_are_logged_under_changes() -> None:
     assert subject_for("POST", "/api/recurring/settle") == "changes"
     assert subject_for("PUT", "/api/recurring/plans/3") == "changes"

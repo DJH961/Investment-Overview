@@ -5,6 +5,7 @@
 * ``recurring_plans.learned_fills`` (Integer, nullable): fills the last learning saw.
 * ``transactions.estimate_price_time`` (String(5), nullable): the time an est. buy was
   priced at (``NULL`` = the close).
+* ``recurring_skips`` (plan_id, due_date, unique): runs the owner marked as not happened.
 
 Idempotent: columns are added only when absent and dropped on downgrade only when present.
 
@@ -33,9 +34,32 @@ _ADDED: tuple[tuple[str, str, sa.types.TypeEngine], ...] = (  # type: ignore[typ
 )
 
 
+_SKIPS = "recurring_skips"
+
+
 def upgrade() -> None:
     inspector = sa.inspect(op.get_bind())
     tables = set(inspector.get_table_names())
+    if "recurring_plans" in tables and _SKIPS not in tables:
+        op.create_table(
+            _SKIPS,
+            sa.Column("id", sa.Integer(), primary_key=True),
+            sa.Column(
+                "plan_id",
+                sa.Integer(),
+                sa.ForeignKey("recurring_plans.id", ondelete="CASCADE"),
+                nullable=False,
+            ),
+            sa.Column("due_date", sa.Date(), nullable=False),
+            sa.Column(
+                "created_at",
+                sa.DateTime(),
+                server_default=sa.func.current_timestamp(),
+                nullable=False,
+            ),
+            sa.UniqueConstraint("plan_id", "due_date", name="uq_recurring_skips_plan_due"),
+        )
+        op.create_index("ix_recurring_skips_plan_id", _SKIPS, ["plan_id"])
     for table, name, type_ in _ADDED:
         if table not in tables:
             continue
@@ -47,6 +71,9 @@ def upgrade() -> None:
 def downgrade() -> None:
     inspector = sa.inspect(op.get_bind())
     tables = set(inspector.get_table_names())
+    if _SKIPS in tables:
+        op.drop_index("ix_recurring_skips_plan_id", table_name=_SKIPS)
+        op.drop_table(_SKIPS)
     for table, name, _type in reversed(_ADDED):
         if table not in tables:
             continue

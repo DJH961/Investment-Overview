@@ -429,6 +429,7 @@ def _to_record(
         is_estimate=bool(t.is_estimate) and t.kind not in recurring_repo.NEEDS_NO_INPUT_KINDS,
         is_auto=t.estimate_plan_id is not None or t.estimate_due_date is not None,
         plan_id=t.estimate_plan_id,
+        plan_due_date=t.estimate_due_date.isoformat() if t.estimate_due_date else None,
         plan_name=(plan_names or {}).get(t.estimate_plan_id) if t.estimate_plan_id else None,
     )
 

@@ -58,6 +58,7 @@ class HistorySummary:
     runs: int
     confirmed: int
     estimates: int
+    skipped: int
     currency: str | None
     total: Decimal | None
     received_total: Decimal | None
@@ -70,6 +71,7 @@ class PlanHistory:
     summary: HistorySummary
     buy_time: str | None
     buy_time_source: str | None
+    skipped: list[date]
 
 
 @dataclass(frozen=True)
@@ -145,6 +147,7 @@ def _history_rows(session: Session, plan: RecurringPlan) -> list[HistoryRow]:
 def plan_history(session: Session, plan_id: int) -> PlanHistory:
     plan = recurring_service.get_plan(session, plan_id)
     rows = _history_rows(session, plan)
+    skipped = list(repo.list_skips(session, plan.id))
     runs = {r.due_date or r.date for r in rows}
     # A run (one due date, however many holdings) is an estimate while any of its rows is.
     estimate_runs = {r.due_date or r.date for r in rows if r.is_estimate}
@@ -164,12 +167,14 @@ def plan_history(session: Session, plan_id: int) -> PlanHistory:
             runs=len(runs),
             confirmed=len(runs) - len(estimate_runs),
             estimates=len(estimate_runs),
+            skipped=len(skipped),
             currency=currency,
             total=total,
             received_total=received,
         ),
         buy_time=when,
         buy_time_source=source,
+        skipped=skipped,
     )
 
 

@@ -58,6 +58,9 @@ class TransactionOut(ApiModel):
     plan_name: str | None = Field(
         default=None, description="7.4.1: that plan's name (null when the plan was deleted)."
     )
+    plan_due_date: str | None = Field(
+        default=None, description="7.5.0: the plan's due date this row was written for."
+    )
     eur_basis: Literal["your_rate", "pool", "ecb", "native"] | None = Field(
         default=None,
         description="7.4: where the EUR figure comes from (null before the cash pool).",

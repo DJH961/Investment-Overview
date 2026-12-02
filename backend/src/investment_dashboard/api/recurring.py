@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal, cast
 
@@ -30,6 +31,8 @@ from investment_dashboard.api.schemas.recurring import (
     SettleIn,
     SettleOut,
     SetupPlanOut,
+    SkipIn,
+    SkipOut,
     SplitLegOut,
     SuggestedLegOut,
     SuggestionOut,
@@ -144,10 +147,12 @@ def plan_history(plan_id: int, session: SessionDep) -> PlanHistoryOut:
             )
             for r in h.rows
         ],
+        skipped=[d.isoformat() for d in h.skipped],
         summary=HistorySummaryOut(
             runs=s.runs,
             confirmed=s.confirmed,
             estimates=s.estimates,
+            skipped=s.skipped,
             currency=s.currency,
             total=_s(s.total),
             received_total=_s(s.received_total),
@@ -208,6 +213,21 @@ def end_plan(plan_id: int, session: SessionDep) -> PlanOut:
 def delete_plan(plan_id: int, session: SessionDep) -> Response:
     service.delete_plan(session, plan_id)
     return Response(status_code=204)
+
+
+@router.post("/recurring/plans/{plan_id}/skip", response_model=SkipOut)
+def skip_run(plan_id: int, body: SkipIn, session: SessionDep) -> SkipOut:
+    """The run of ``due_date`` did not happen: delete its estimated rows and never re-add it."""
+    return SkipOut(removed=service.skip_run(session, plan_id, body.due_date))
+
+
+@router.delete("/recurring/plans/{plan_id}/skip/{due_date}", response_model=SkipOut)
+def unskip_run(plan_id: int, due_date: date, session: SessionDep) -> SkipOut:
+    """Undo a skip: the run comes back as an estimate (when its price has settled)."""
+    service.get_plan(session, plan_id)
+    if not service.unskip_run(session, plan_id, due_date):
+        raise service.RecurringError("that run was not skipped")
+    return SkipOut(removed=0)
 
 
 @router.get("/recurring/suggestions", response_model=list[SuggestionOut])

@@ -138,6 +138,7 @@ class HistorySummaryOut(ApiModel):
     runs: int
     confirmed: int
     estimates: int
+    skipped: int = Field(description="Runs the owner marked as not happened.")
     currency: str | None
     total: DecStr | None = Field(description="Bought / deposited, or EUR sent for a conversion.")
     received_total: DecStr | None = Field(description="Conversions: USD received in all.")
@@ -171,6 +172,7 @@ class PlanHistoryOut(ApiModel):
     plan: PlanOut
     rows: list[HistoryRowOut] = Field(description="Every row the plan wrote, newest first.")
     summary: HistorySummaryOut
+    skipped: list[str] = Field(description="Due dates skipped as not happened, newest first.")
     next_run: NextRunOut | None = Field(description="The next scheduled run; null when none.")
 
 
@@ -270,6 +272,14 @@ class SettleIn(ApiModel):
     due_date: date_type | None = Field(
         default=None, description="Also settle (as estimated) every est. row of this due date."
     )
+
+
+class SkipIn(ApiModel):
+    due_date: date_type
+
+
+class SkipOut(ApiModel):
+    removed: int = Field(description="Estimated rows deleted by the skip.")
 
 
 class SettleOut(ApiModel):

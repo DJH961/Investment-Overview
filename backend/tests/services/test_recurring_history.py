@@ -246,3 +246,44 @@ def test_deposit_and_conversion_next_runs(session: Session) -> None:
     )
     nxt = hist.next_run(session, conv.id, today=date(2026, 3, 1))
     assert nxt is not None and nxt.kind == "conversion" and nxt.est_received is None  # no ECB rate
+
+
+def test_a_skipped_run_never_comes_back_and_undo_restores_it(session: Session) -> None:
+    acct, inst = _world(session)
+    (day,) = _trading_days(1)
+    prices_service.store_closes(session, inst.id, {day: D("100")}, source="test")
+    plan_id = _plan(session, acct, inst, day)
+    later = day + timedelta(days=1)
+    assert svc.generate_due_estimates(session, today=later, settled=later).created == 1
+
+    removed = svc.skip_run(session, plan_id, day)
+    assert removed == 1
+    assert not list(session.scalars(select(Transaction)))  # the buy and its fund leg are gone
+    # The next end-of-day job does not re-add it ...
+    assert svc.generate_due_estimates(session, today=later, settled=later).created == 0
+    # ... not even when the plan's progress marker is lost and everything is replayed.
+    plan = svc.get_plan(session, plan_id)
+    plan.generated_through = None
+    session.flush()
+    assert svc.generate_due_estimates(session, today=later, settled=later).created == 0
+    assert not list(session.scalars(select(Transaction)))
+
+    h = hist.plan_history(session, plan_id)
+    assert h.skipped == [day] and h.summary.skipped == 1 and h.summary.runs == 0
+
+    # Undo brings the run back as an estimate.
+    assert svc.unskip_run(session, plan_id, day) is True
+    (row,) = session.scalars(select(Transaction).where(Transaction.is_estimate.is_(True)))
+    assert row.estimate_due_date == day
+
+
+def test_only_an_estimated_run_can_be_skipped(session: Session) -> None:
+    acct, inst = _world(session)
+    (day,) = _trading_days(1)
+    plan_id = _plan(session, acct, inst, day)
+    with pytest.raises(svc.RecurringError, match="no estimated run"):
+        svc.skip_run(session, plan_id, day)
+    _confirmed_fill(session, acct, inst, plan_id, day, "100")
+    with pytest.raises(svc.RecurringError, match="already confirmed"):
+        svc.skip_run(session, plan_id, day)
+    assert svc.unskip_run(session, plan_id, day) is False
