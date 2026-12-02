@@ -20,12 +20,15 @@ import {
   ReceiptLink,
   ReceiptLinks,
   ReceiptMore,
+  ReceiptPanelText,
   ReceiptText,
 } from "../CurrencyConversions/Receipt";
 import "./PaidSplit.scss";
 
 /** How many conversions "Paid from" lists before "N more". */
 const SHOWN = 3;
+/** On desktop the strip has room for more links before "N more". */
+const SHOWN_WIDE = 6;
 
 /** "31 Oct": the day of a conversion. */
 function shortDay(iso: string): string {
@@ -47,56 +50,54 @@ function depositUsd(r: DepositRowDto): number | null {
 }
 
 /**
- * The desktop picture: one bar split by the conversions that paid for the deposit (ink), the rest
- * at the ECB rate hatched, and under it each conversion as a link with its dollars.
+ * "Paid from" on desktop: each conversion as a compact link ("Nov 3 · $1,501.63 ›") on one
+ * wrapping line, then the part at the ECB rate in muted italics. The amounts say the split.
  */
 function PaidSplit({ r, batches }: { r: DepositRowDto; batches: NonNullable<DepositRowDto["conversion_batches"]> }) {
   const [all, setAll] = useState(false);
-  const shown = all ? batches : batches.slice(0, SHOWN);
+  const shown = all ? batches : batches.slice(0, SHOWN_WIDE);
   const covered = batches.reduce((sum, b) => sum + (toNum(b.usd) ?? 0), 0);
   const total = Math.max(covered, depositUsd(r) ?? 0);
   const rest = r.rate_source === "mixed" || r.rate_source === "ecb" ? Math.max(total - covered, 0) : 0;
-  const pct = (v: number) => `${total > 0 ? ((v / total) * 100).toFixed(2) : 0}%`;
   return (
-    <div className="paid-split">
-      <p className="paid-split__title">Paid from</p>
-      <span className="paid-split__bar" aria-hidden>
-        {batches.map((b) => (
-          <span key={`${b.conversion_id}-${b.usd}`} className="paid-split__part" style={{ width: pct(toNum(b.usd) ?? 0) }} />
-        ))}
-        {rest > 0 && <span className="paid-split__part paid-split__part--ecb" style={{ width: pct(rest) }} />}
-      </span>
-      <ul className="paid-split__list">
-        {shown.map((b) => (
-          <li key={`${b.conversion_id}-${b.usd}`} className="paid-split__item">
-            <Link to={conversionLink(b.conversion_id)} className="paid-split__link">
-              Conversion {shortDay(b.date)}
-              <ChevronRight aria-hidden className="paid-split__chevron" />
-            </Link>
-            <span className="paid-split__amount">
-              <Money amount={toNum(b.usd)} currency="USD" />
+    <ul className="paid-split">
+      {shown.map((b) => (
+        <li key={`${b.conversion_id}-${b.usd}`} className="paid-split__item">
+          <Link to={conversionLink(b.conversion_id)} className="paid-split__link">
+            <span className="u-sr-only">Conversion </span>
+            {shortDay(b.date)}
+            <span className="paid-split__dot" aria-hidden>
+              ·
             </span>
-          </li>
-        ))}
-        {!all && batches.length > SHOWN && (
-          <li className="paid-split__item">
-            <span className="paid-split__more">{`${batches.length - SHOWN} more conversion${batches.length - SHOWN === 1 ? "" : "s"}`}</span>
-            <button type="button" className="paid-split__show" onClick={() => setAll(true)}>
-              Show
-            </button>
-          </li>
-        )}
-        {rest > 0 && (
-          <li className="paid-split__item paid-split__item--ecb">
-            <span>At the ECB rate</span>
-            <span className="paid-split__amount">
-              <Money amount={rest} currency="USD" />
-            </span>
-          </li>
-        )}
-      </ul>
-    </div>
+            <Money amount={toNum(b.usd)} currency="USD" />
+            <ChevronRight aria-hidden className="paid-split__chevron" />
+          </Link>
+        </li>
+      ))}
+      {!all && batches.length > SHOWN_WIDE && (
+        <li className="paid-split__item">
+          <button type="button" className="paid-split__show" onClick={() => setAll(true)}>
+            {`${batches.length - SHOWN_WIDE} more`}
+          </button>
+        </li>
+      )}
+      {rest > 0 && (
+        <li className="paid-split__item paid-split__item--ecb">
+          Rest at the ECB rate
+          <span className="paid-split__dot" aria-hidden>
+            ·
+          </span>
+          <Money amount={rest} currency="USD" />
+        </li>
+      )}
+    </ul>
   );
+}
+
+/** "Your monthly deposit plan": who added an auto row, as a fact's value. */
+function addedBy(planName: string | null | undefined): string {
+  const words = autoCaption(planName).replace(/^Added by /, "");
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 /**
@@ -131,27 +132,32 @@ export function ActivityReceipt({ r, layout = "phone" }: { r: DepositRowDto; lay
   const trailNode = trail && r.id !== null && trailKind ? <TrailPanel kind={trailKind} id={r.id} label="Where this deposit went" /> : null;
 
   if (layout === "panel") {
+    // One strip: where the dollars came from, who added it, the description, the rate, buttons.
     return (
-      <ReceiptPanel
-        caption={r.is_auto ? `${autoCaption(r.plan_name)}.` : undefined}
-        graphic={batches.length > 0 ? <PaidSplit r={r} batches={batches} /> : undefined}
-        actions={buttons}
-        after={trailNode ?? undefined}
-      >
-        {rate !== null && <ReceiptFact label="Average rate">{formatNumber(rate, 4)}</ReceiptFact>}
-        {ecbPart && batches.length === 0 && (
-          <ReceiptFact label="Paid from" tone="muted">
-            ECB rate
+      <ReceiptPanel actions={buttons} after={trailNode ?? undefined}>
+        {batches.length > 0 ? (
+          <ReceiptFact label="Paid from" wide>
+            <PaidSplit r={r} batches={batches} />
           </ReceiptFact>
+        ) : (
+          ecbPart && (
+            <ReceiptFact label="Paid from" tone="reference">
+              ECB rate
+            </ReceiptFact>
+          )
         )}
-        {odd && (
-          <ReceiptFact label="Original amount">
-            <Money amount={toNum(r.amount_native)} currency={r.currency} />
-          </ReceiptFact>
-        )}
+        {r.is_auto && <ReceiptFact label="Added by">{addedBy(r.plan_name)}</ReceiptFact>}
         {r.description && (
           <ReceiptFact label="Description" wide>
-            <ReceiptText title="Description" text={r.description} threshold={160} />
+            <ReceiptPanelText text={r.description} />
+          </ReceiptFact>
+        )}
+        {(rate !== null || odd) && (
+          <ReceiptFact
+            label={rate !== null ? "Average rate" : "Original amount"}
+            sub={rate !== null && odd ? <Money amount={toNum(r.amount_native)} currency={r.currency} /> : undefined}
+          >
+            {rate !== null ? formatNumber(rate, 4) : <Money amount={toNum(r.amount_native)} currency={r.currency} />}
           </ReceiptFact>
         )}
       </ReceiptPanel>

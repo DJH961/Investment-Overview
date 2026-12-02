@@ -1,61 +1,21 @@
 @use "../../styles/mixins" as m;
 
-// Desktop receipt picture for a deposit: one bar split by the conversions that paid for it
-// (ink, a hairline gap between them), the part at the ECB rate hatched; the list under it
-// names each part. Shape (solid vs hatched) and the words carry the meaning, not color.
+// "Paid from" in the desktop opened row: compact conversion links ("Nov 3 · $1,501.63 ›") on one
+// line that wraps, then the part at the ECB rate in muted italics (a benchmark, not a link).
 .paid-split {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
   min-width: 0;
-
-  &__title {
-    margin: 0;
-    color: var(--color-muted);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
-  }
-
-  &__bar {
-    display: flex;
-    gap: calc(var(--border-width) * 2);
-    height: var(--space-1);
-    overflow: hidden;
-    border-radius: var(--radius-full);
-    background: var(--color-surface);
-  }
-
-  &__part {
-    display: block;
-    flex: none;
-    height: 100%;
-    background: var(--color-ink);
-
-    &--ecb {
-      background: repeating-linear-gradient(
-        135deg,
-        var(--color-muted) 0 var(--space-1),
-        transparent var(--space-1) var(--space-2)
-      );
-    }
-  }
-
-  &__list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
+  margin: 0;
+  padding: 0;
+  list-style: none;
 
   &__item {
     display: flex;
     align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-3);
     min-width: 0;
-    font-size: var(--font-size-sm);
+    white-space: nowrap;
 
     &--ecb {
       color: var(--color-muted);
@@ -65,14 +25,15 @@
 
   &__link {
     display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
+    align-items: baseline;
     min-width: 0;
     color: var(--color-accent);
+    font-variant-numeric: tabular-nums;
     text-decoration: none;
 
     &:hover {
       text-decoration: underline;
+      text-underline-offset: 0.2em;
     }
 
     &:focus-visible {
@@ -80,17 +41,17 @@
     }
   }
 
+  &__dot {
+    padding: 0 var(--space-1);
+    color: var(--color-muted);
+  }
+
   &__chevron {
+    flex: none;
+    align-self: center;
     width: var(--icon-sm);
     height: var(--icon-sm);
-  }
-
-  &__amount {
-    font-variant-numeric: tabular-nums;
-  }
-
-  &__more {
-    color: var(--color-muted);
+    margin-left: calc(var(--space-1) / 2);
   }
 
   &__show {
