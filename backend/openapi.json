@@ -24996,7 +24996,7 @@
   "info": {
     "summary": "v6 API: the server owns data, prices and all maths.",
     "title": "Investment Overview",
-    "version": "7.4.0"
+    "version": "7.4.1"
   },
   "openapi": "3.1.0",
   "paths": {
