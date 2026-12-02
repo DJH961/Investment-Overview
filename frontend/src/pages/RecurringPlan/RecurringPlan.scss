@@ -167,9 +167,19 @@
   // The summary: label over value, three to a row on a phone, a plain list in the side column.
   &__stats {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
-    gap: var(--space-3);
+    // Phone: runs, confirmed and estimates in one line; the totals each take a line below.
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2) var(--space-3);
     margin: 0;
+
+    @include m.phone {
+      > :nth-child(n + 4) {
+        grid-column: 1 / -1;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+    }
 
     @include m.desktop {
       grid-template-columns: minmax(0, 1fr);
@@ -211,6 +221,13 @@
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-1);
+
+    // Phone: the chip and its basis share one line.
+    @include m.phone {
+      flex-direction: row;
+      align-items: center;
+      gap: var(--space-2);
+    }
   }
 
   &__basis {
@@ -230,6 +247,144 @@
     svg {
       width: var(--space-4);
       height: var(--space-4);
+    }
+  }
+
+  &__sr {
+    @include m.visually-hidden;
+  }
+
+  // Desktop: one row per run, the holdings of that run stacked in the middle column.
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+
+    th,
+    td {
+      padding: var(--space-3) var(--space-4);
+      border-bottom: var(--border-width) solid var(--color-border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--color-muted);
+      font-size: var(--font-size-xs);
+      font-weight: var(--font-weight-medium);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+  }
+
+  &__num {
+    text-align: right !important;
+    white-space: nowrap;
+  }
+
+  &__date {
+    white-space: nowrap;
+  }
+
+  &__run-legs {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__run-leg {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  // Phone: three short lines per run, the whole row taps through.
+  &__runs {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__run {
+    border-bottom: var(--border-width) solid var(--color-border);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  &__run-btn {
+    display: grid;
+    gap: 2px;
+    width: 100%;
+    padding: var(--space-2) var(--space-4);
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  &__run-top {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__run-date {
+    font-weight: var(--font-weight-medium);
+  }
+
+  &__run-legs-short {
+    overflow: hidden;
+    color: var(--color-muted);
+    font-size: var(--font-size-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__run-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  &__run-chevron {
+    flex: none;
+    width: var(--space-4);
+    height: var(--space-4);
+    color: var(--color-muted);
+  }
+
+  &__pick {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__pick-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: var(--tap-min);
+    color: var(--color-fg);
+    text-decoration: none;
+
+    svg {
+      width: var(--space-4);
+      height: var(--space-4);
+      color: var(--color-accent);
     }
   }
 }

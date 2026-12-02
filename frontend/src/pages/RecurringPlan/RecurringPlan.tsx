@@ -1,10 +1,9 @@
-import { ArrowLeftRight, Banknote, ChevronLeft, CircleCheck, CirclePause, CirclePlay, CircleSlash, Clock, ExternalLink, Pencil, Receipt } from "lucide-react";
+import { ArrowLeftRight, Banknote, ChevronLeft, CircleCheck, CirclePause, CirclePlay, CircleSlash, Pencil, Receipt } from "lucide-react";
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Chip } from "../../components/Chip";
-import { type Column, DataTable } from "../../components/DataTable";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorState } from "../../components/ErrorState";
 import { PageHeader } from "../../components/PageHeader";
@@ -14,15 +13,15 @@ import { useToast } from "../../components/Toast";
 import { formatDate, formatMoney, formatNumber } from "../../lib/format";
 import { usePrefs } from "../../lib/prefs";
 import { useHoldings } from "../../lib/queries/holdings";
-import { usePlanAction, usePlanHistory, type PlanHistory, type PlanHistoryRow, type PlanNextRun } from "../../lib/queries/recurring";
-import { ToConfirmChip } from "../CurrencyConversions/AutoBadge";
+import { usePlanAction, usePlanHistory, type PlanHistory, type PlanNextRun } from "../../lib/queries/recurring";
 import { PlanEditSheet } from "../Recurring/PlanEditSheet";
-import { cadenceText, formatEtTime, priceBasisText, titleText } from "../Recurring/planFormat";
+import { cadenceText, formatEtTime, titleText } from "../Recurring/planFormat";
 import { nextRunFigures } from "./nextRun";
+import { RunHistory } from "./RunHistory";
+export { runHref } from "./runs";
 import "./RecurringPlan.scss";
 
 const KIND_ICON = { conversion: ArrowLeftRight, deposit: Banknote, buy: Receipt } as const;
-const KIND_WORD = { conversion: "Conversion", deposit: "Deposit", buy: "Buy" } as const;
 const STATUS = {
   active: { label: "Active", icon: <CircleCheck aria-hidden />, tone: "neutral" as const },
   paused: { label: "Paused", icon: <CirclePause aria-hidden />, tone: "warn" as const },
@@ -31,68 +30,6 @@ const STATUS = {
 
 const ccyOf = (c: string | null | undefined): "USD" | "EUR" => (c === "EUR" ? "EUR" : "USD");
 const money = (v: string | null, c: string | null | undefined) => (v == null ? "–" : formatMoney(Number(v), ccyOf(c)));
-
-/** Where a run lives in the ledger: a buy or deposit opens its edit form, a conversion its card. */
-export function runHref(r: Pick<PlanHistoryRow, "row_type" | "id">): string {
-  return r.row_type === "transaction" ? `/transactions?edit=${r.id}` : `/conversions?open=${r.id}#conversion-${r.id}`;
-}
-
-function StatusCell({ row }: { row: PlanHistoryRow }) {
-  if (!row.is_estimate) {
-    return (
-      <Chip size="sm" tone="pos" icon={<CircleCheck aria-hidden />}>
-        Confirmed
-      </Chip>
-    );
-  }
-  return (
-    <span className="recurring-plan__status">
-      {row.kind === "deposit" ? (
-        <Chip size="sm" tone="estimate" icon={<Clock aria-hidden />}>
-          Estimate
-        </Chip>
-      ) : (
-        <ToConfirmChip />
-      )}
-      {row.kind === "buy" && <span className="recurring-plan__basis">Priced {priceBasisText(row.price_time)}</span>}
-    </span>
-  );
-}
-
-function whatText(r: PlanHistoryRow): string {
-  if (r.kind === "buy") return `Bought ${r.symbol ?? ""}`.trim();
-  if (r.kind === "deposit") return "Deposited";
-  return "Converted";
-}
-
-function amountText(r: PlanHistoryRow): string {
-  if (r.kind === "conversion") return `${money(r.sent, "EUR")} to ${money(r.received, "USD")}`;
-  return money(r.total, r.currency);
-}
-
-const COLUMNS: Column<PlanHistoryRow>[] = [
-  { key: "date", header: "Date", primary: true, sortValue: (r) => r.date, cell: (r) => formatDate(r.date) },
-  { key: "what", header: "What", phone: "sub", cell: whatText },
-  { key: "amount", header: "Amount", align: "right", phone: "headline", emphasis: true, cell: amountText },
-  {
-    key: "shares",
-    header: "Shares",
-    align: "right",
-    cell: (r) => (r.quantity == null ? "–" : formatNumber(Number(r.quantity), 4)),
-  },
-  { key: "price", header: "Price", align: "right", cell: (r) => (r.price == null ? "–" : money(r.price, r.currency)) },
-  { key: "status", header: "Status", phone: "inline", cell: (r) => <StatusCell row={r} /> },
-  {
-    key: "open",
-    header: "Entry",
-    phone: "inline",
-    cell: (r) => (
-      <Link className="recurring-plan__open" to={runHref(r)} aria-label={`Open the ${KIND_WORD[r.kind].toLowerCase()} of ${formatDate(r.date)}`}>
-        Open <ExternalLink aria-hidden />
-      </Link>
-    ),
-  },
-];
 
 function Stat({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -207,7 +144,6 @@ export function RecurringPlan() {
   const { currency } = usePrefs();
   const holdings = useHoldings(currency);
   const action = usePlanAction();
-  const navigate = useNavigate();
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
 
@@ -296,13 +232,7 @@ export function RecurringPlan() {
               description={plan.next_due ? `The first run is due ${formatDate(plan.next_due)}. It appears here as an estimate once its price has settled.` : "This plan has not added anything."}
             />
           ) : (
-            <DataTable
-              caption="Every run of this plan, newest first"
-              columns={COLUMNS}
-              rows={data.rows}
-              rowKey={(r) => `${r.row_type}-${r.id}`}
-              onRowClick={(r) => navigate(runHref(r))}
-            />
+            <RunHistory rows={data.rows} />
           )}
         </Card>
         <div className="recurring-plan__side">
