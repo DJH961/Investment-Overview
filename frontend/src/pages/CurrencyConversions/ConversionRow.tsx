@@ -200,7 +200,8 @@ export function ConversionRow({
       </div>
       <div className="conv__cell conv__cell--ecb" title={e.title}>
         {e.text}
-        {e.from && <span className="conv__sub">{e.from}</span>}
+        {/* The year is the fold's title: "Fri 27 Nov" stays on one line in the narrow column. */}
+        {e.from && <span className="conv__sub">{e.from.replace(/,?\s\d{4}$/, "")}</span>}
       </div>
       {/* Owner 2026-12-02: the gap in % (any size) and what it cost in euros, each its own column. */}
       <div className="conv__cell conv__cell--off" title={offPctWords(c.off_pct) ?? undefined}>

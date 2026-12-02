@@ -1342,6 +1342,17 @@ that push. The P numbers are labels other notes refer to.
   - **Desktop:** click a column header to sort by it, and click again to reverse the order. An arrow marks the active column. Every page uses the same table header.
   - **Phone:** there is no header row, so this needs its own design. Starting idea: a "Sort" chip next to Filters opens a sheet listing the same fields the desktop columns have, each with ascending and descending. The chip shows the active sort ("Sort: Cost ↓"). When the sort is not by date, the list stops grouping by month and year. Mock this and get the owner's OK before building.
   - Each list remembers its sort, and the server does the sorting wherever a list is paged.
+- **Major dependency upgrades** (owner, 2026-12-02: part of the 7.7 cleanup). Dependabot's
+  major bumps (#436 Docker, #440 frontend) are validated and landed here, one PR per area so
+  a break is easy to trace. Minor and patch Dependabot PRs are merged as they come, outside
+  this push.
+  - **Python** 3.12 → the newest version SQLCipher, pandas, numpy and scipy all have wheels
+    for (3.15 if they do). Checked by the CI `image` job on a real SQLCipher database.
+  - **Node** 22 → 24 (the long-term-support line; Dependabot proposes 25, which is
+    short-lived), in the Dockerfile and CI.
+  - **TypeScript** 5.9 → 7 (the new compiler): fix whatever new type errors it reports.
+  - **react-router** 7 → 8, with jsdom 31, jest-dom 8 and @types/node: check every link,
+    `?open=` / `?trail=` link and redirect, with shots of each page.
 
 **Already shipped:** ledger completeness checks (P7, 6.15.0 and 7.0), the market
 clock (P13, 7.0), the USD-view currency figure (P12, 7.0) and the day rule (D1,

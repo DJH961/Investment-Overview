@@ -108,9 +108,11 @@
     align-items: center;
     justify-content: flex-start;
     gap: var(--space-1) var(--space-2);
-    margin-left: calc(var(--space-7) + var(--space-3));
+    // Padding, not margin: a full-width row plus a margin ran 44px past the card.
+    padding-left: calc(var(--space-7) + var(--space-3));
 
     @include m.desktop {
+      padding-left: 0;
       flex: none;
       justify-content: flex-end;
       align-self: center;

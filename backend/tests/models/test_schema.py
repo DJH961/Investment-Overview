@@ -48,6 +48,7 @@ EXPECTED_TABLES = {
     "fx_conversion_pins",
     "recurring_plans",
     "recurring_plan_legs",
+    "recurring_skips",
     "usd_received_deposits",
     "app_config_audit",
     "import_batches",
