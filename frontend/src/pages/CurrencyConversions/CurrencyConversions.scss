@@ -314,8 +314,10 @@
     justify-content: center;
   }
 
-  // The opened receipt, under the whole row: the desktop panel on its own surface step.
+  // The opened receipt, under the whole row on its own surface step (Receipt.scss draws the strip).
   &__receipt {
+    --receipt-pad-x: var(--card-pad-x);
+
     grid-area: detail;
     min-width: 0;
     margin: var(--space-1) calc(-1 * var(--card-pad-x)) calc(-1 * var(--space-3));
@@ -549,10 +551,13 @@
       display: none;
     }
 
-    // Full row width, like the Holdings peek.
     &__receipt {
-      margin: var(--space-2) 0 calc(-1 * var(--space-3));
-      border-radius: var(--radius-md);
+      margin-top: var(--space-2);
+    }
+
+    // The note is in the row header on wide rows.
+    &__receipt-note.receipt-panel__fact {
+      display: none;
     }
 
     &__cell {

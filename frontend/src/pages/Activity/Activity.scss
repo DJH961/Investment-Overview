@@ -53,10 +53,11 @@
     color: var(--color-muted);
   }
 
-  // The opened contribution on a wide table: the whole row width, so the receipt's groups stand
-  // side by side as columns (Receipt.scss container query) instead of stacking.
+  // The opened contribution: the whole row width. `width: 0; min-width: 100%` makes the strip
+  // take the cell's width without its one-line description widening the table.
   &__receipt {
-    min-width: 0;
+    width: 0;
+    min-width: 100%;
   }
 
   &__auto-note {
