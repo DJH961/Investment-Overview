@@ -158,3 +158,24 @@ describe("the Market chip countdown setting", () => {
     expect(clockLabel(base).long).toBe("Until the closing bell");
   });
 });
+
+describe("the extended session names itself", () => {
+  const now = new Date("2026-12-07T22:00:00Z"); // 17:00 ET, after hours
+  const base = { state: "Closed", open: false, phase: null, remaining: 17 * 3_600_000, target: "2026-12-08T14:30:00Z", now, timeZone: NY } as const;
+  it("after hours until its end, the word alone when tight, no dot in the long forms", () => {
+    expect(stateWording({ ...base, extended: { label: "After hours", endsAt: "2026-12-08T01:00:00Z" } })).toEqual({
+      full: "After hours until 8 PM",
+      short: "After hours until 8 PM",
+      brief: "After hours · 8 PM",
+      word: "After hours",
+    });
+  });
+  it("overnight and pre-market; the break and weekends keep 'Closed until'", () => {
+    expect(stateWording({ ...base, extended: { label: "Overnight", endsAt: "2026-12-08T09:00:00Z" } }).full).toBe("Overnight until 4 AM");
+    expect(stateWording({ ...base, extended: null }).full).toBe("Closed until 9:30 AM");
+  });
+  it("pre-market within the countdown window still counts down", () => {
+    const soon = { ...base, now: new Date("2026-12-08T14:00:00Z"), remaining: 30 * 60_000, extended: { label: "Pre-market", endsAt: "2026-12-08T14:30:00Z" } };
+    expect(stateWording(soon).full).toBe("Opens in 30 min");
+  });
+});

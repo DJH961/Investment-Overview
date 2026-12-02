@@ -1,5 +1,6 @@
 import { formatTime, parseInstant } from "../../lib/format";
 import { stateWording } from "../MarketClock/chipWording";
+import { extendedNow } from "../MarketClock/sessionBands";
 import type { LiveStatus } from "../../lib/live";
 import type { RefreshState } from "../../lib/refresh";
 import type { components } from "../../lib/api-types";
@@ -45,7 +46,7 @@ function stateVariants(f: FreshnessDto, state: string, open: boolean, opts: { ph
   const now = opts.now ?? new Date();
   const at = target ? parseInstant(target).getTime() : Number.NaN;
   const remaining = Number.isNaN(at) || at <= now.getTime() ? null : at - now.getTime();
-  const w = stateWording({ state, open, phase: opts.phase ?? null, remaining, target, now, timeZone: opts.timeZone });
+  const w = stateWording({ state, open, phase: opts.phase ?? null, remaining, target, now, timeZone: opts.timeZone, extended: extendedNow(f.session_phases, now.getTime()) });
   return [...new Set([w.full, w.short, w.word])];
 }
 
@@ -144,7 +145,10 @@ export function describeFreshness(
     };
   }
   // Same wording as the Overview hero: a settled price is named by its close.
-  const word = freshness.market_state === "holiday" || opts.phase === "holiday" ? "Holiday" : "Closed";
+  const holiday = freshness.market_state === "holiday" || opts.phase === "holiday";
+  // An extended session running now ("After hours") is named instead of plain "Closed".
+  const ext = holiday ? null : extendedNow(freshness.session_phases, (opts.now ?? new Date()).getTime());
+  const word = holiday ? "Holiday" : (ext?.label ?? "Closed");
   const price: PriceTime = {
     instant: freshness.price_market_at ?? freshness.price_observed_at,
     date: opts.sessionDate,
@@ -156,8 +160,8 @@ export function describeFreshness(
     status: "closed",
     label: when ? `${word} · prices as of ${when}` : word,
     // Phone: just the day ("Closed · Fri"); today's close needs no date.
-    short: day && day !== "today" && day !== "–" ? `${word} · ${day}` : word,
-    variants: stateVariants(freshness, word, false, opts),
+    short: !ext && day && day !== "today" && day !== "–" ? `${word} · ${day}` : word,
+    variants: stateVariants(freshness, holiday ? "Holiday" : "Closed", false, opts),
     updated: unlessSame(when),
   };
 }

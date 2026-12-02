@@ -6,7 +6,7 @@ import { useTimeZone } from "../../lib/timezone";
 import { Bell } from "lucide-react";
 import { countdownWindow } from "../../lib/countdownPref";
 import { stateWording } from "./chipWording";
-import { bandsCaption, closeHourLabel, sessionBands } from "./sessionBands";
+import { bandsCaption, closeHourLabel, extendedNow, sessionBands, type ExtendedNow } from "./sessionBands";
 import { CLOSING_MAX, OPENING_MAX, useBlip, useMarketPhase, usePrevious, type MarketPhase } from "./marketPhase";
 import "./MarketClock.scss";
 
@@ -239,7 +239,7 @@ export function useClockModel(
   if (span && span.end - span.start <= 8 * HOUR)
     for (let t = firstFullHour(span.start, timeZone); t < span.end - 1000; t += HOUR)
       if (t > span.start + 1000) ticks.push((t - span.start) / (span.end - span.start));
-  const copy = clockLabel({ open, remaining, bellRang, phase, target: view.target, now, timeZone });
+  const copy = clockLabel({ open, remaining, bellRang, phase, target: view.target, now, timeZone, extended: extendedNow(freshness.session_phases, now.getTime()) });
   const label = copy.long;
   const soon = remaining != null && remaining <= SOON;
   const last = remaining != null && remaining <= MINUTE;
@@ -312,6 +312,7 @@ export function clockLabel(o: {
   target: string | null;
   now: Date;
   timeZone?: string;
+  extended?: ExtendedNow | null;
 }): { long: string; short: string } {
   // Once the close is settled the clock reads like any shut market ("Closed until 9:30 AM"), not "Bell! Closing time".
   if (o.bellRang === "close" && o.phase !== "closed") return { long: "The closing bell has rung", short: "Bell! Closing time" };
@@ -331,6 +332,7 @@ export function clockLabel(o: {
     target: o.target,
     now: o.now,
     timeZone: o.timeZone,
+    extended: o.extended,
   });
   return { long: w.full, short: w.short };
 }

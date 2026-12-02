@@ -4,6 +4,7 @@ import type { ReportingCurrency } from "../../lib/prefs";
 import { HeroIntraday } from "../HeroIntraday";
 import { Sheet } from "../Sheet";
 import { stateWording } from "./chipWording";
+import { extendedNow } from "./sessionBands";
 import { MarketClock, useClockModel, type ClockFreshness } from "./MarketClock";
 import { useBlip, useMarketPhase, usePrevious } from "./marketPhase";
 import "./MarketChip.scss";
@@ -37,7 +38,7 @@ export function MarketChip({ freshness, live = false, currency, now }: MarketChi
   // brief ("Closed · Mon", only when even "until" does not fit) and the state word alone.
   const settled = phase === "closed" || phase === "holiday";
   const state = phase === "closed" ? "Closed" : phase === "holiday" ? "Holiday" : view.state;
-  const wording = stateWording({ state, open: marketOpen && !settled, phase, remaining, target: view.target, now: at, timeZone });
+  const wording = stateWording({ state, open: marketOpen && !settled, phase, remaining, target: view.target, now: at, timeZone, extended: extendedNow(freshness.session_phases, at.getTime()) });
   // The mini progress bar is for the open intraday session only (a half-shaded fill behind
   // closed/holiday text splits the label in two).
   const fill = marketOpen && progress != null ? `${(Math.min(1, Math.max(0, progress)) * 100).toFixed(1)}%` : null;

@@ -58,6 +58,25 @@ export function sessionBands(spans: readonly Span[] | null | undefined, nowMs: n
   });
 }
 
+/** The extended session running now ("After hours" until its end), or null (regular hours, the break, weekend, holiday). */
+export interface ExtendedNow {
+  label: string;
+  /** When it ends (ISO, the server's instant). */
+  endsAt: string;
+}
+
+const NAMED_EXTENDED = new Set(["pre", "post", "overnight"]);
+
+export function extendedNow(spans: readonly Span[] | null | undefined, nowMs: number): ExtendedNow | null {
+  for (const s of spans ?? []) {
+    if (!NAMED_EXTENDED.has(s.phase)) continue;
+    if (nowMs >= parseInstant(s.starts_at).getTime() && nowMs < parseInstant(s.ends_at).getTime()) {
+      return { label: LABELS[s.phase] as string, endsAt: s.ends_at };
+    }
+  }
+  return null;
+}
+
 /** "4 PM" / "1 PM": the hour the official close struck, in exchange time (the caption names it, never assumes it). */
 export function closeHourLabel(lastCloseAt: string | null | undefined): string | null {
   if (!lastCloseAt) return null;
