@@ -147,20 +147,20 @@ export function ConversionReceipt({
     const hasFees = fees > 0 || feesUsd > 0;
     return (
       <ReceiptPanel actions={buttons} after={trailNode || undefined}>
-        <ReceiptFact label="Your rate">{formatNumber(rate, 4)}</ReceiptFact>
+        <ReceiptFact label="Your rate" className="conv__receipt-col">{formatNumber(rate, 4)}</ReceiptFact>
         {/* Owner 2026-12-02: the rate after fees is as important as the rate itself. */}
-        {allIn !== null && <ReceiptFact label="After fees">{formatNumber(allIn, 4)}</ReceiptFact>}
-        <ReceiptFact label="ECB rate" tone="reference" sub={c.ecb_rate ? ecbDay : undefined}>
+        {allIn !== null && <ReceiptFact label="After fees" className="conv__receipt-col">{formatNumber(allIn, 4)}</ReceiptFact>}
+        <ReceiptFact label="ECB rate" tone="reference" className="conv__receipt-col" sub={c.ecb_rate ? ecbDay : undefined}>
           {c.ecb_rate ? formatNumber(Number(c.ecb_rate), 4) : "Not published"}
         </ReceiptFact>
-        <ReceiptFact label="Cost vs ECB" tone={costTone}>
+        <ReceiptFact label="Cost vs ECB" tone={costTone} className="conv__receipt-col">
           {costNode}
         </ReceiptFact>
         <ReceiptFact label="Fees" tone={hasFees ? undefined : "muted"}>
           {hasFees ? feesNode : "None"}
         </ReceiptFact>
         {/* What it kept in the USD account is the row's own line (KeptSplit): not repeated here. */}
-        <ReceiptFact label={usedLabel} tone={usedTone}>
+        <ReceiptFact label={usedLabel} tone={usedTone} className="conv__receipt-col">
           {usedNode}
         </ReceiptFact>
         {c.is_auto && <ReceiptFact label="Added by">{addedBy(c.plan_name)}</ReceiptFact>}

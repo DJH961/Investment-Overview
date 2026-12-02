@@ -56,7 +56,6 @@ function PhoneConversionRow({
   menu,
   open,
   onToggle,
-  onSettle,
   onEdit,
   cashOut,
   initialTrail,
@@ -65,7 +64,6 @@ function PhoneConversionRow({
   menu: ReactNode;
   open: boolean;
   onToggle: () => void;
-  onSettle?: () => void;
   onEdit?: () => void;
   cashOut?: CashOutOut | null;
   initialTrail: boolean;
@@ -89,20 +87,22 @@ function PhoneConversionRow({
         <span className="phone-conv__main">
           <Money amount={mainAmt} currency={mainCcy} />
         </span>
-        <span className="phone-conv__who">{c.provider ? providerLabel(c.provider) : "Conversion"}</span>
+        {/* Owner 2026-12-02: the chips sit on the provider line, not a line of their own. The row tap
+            opens the receipt with its Review button, so the chip is a plain label here (no nested button). */}
+        <span className="phone-conv__who">
+          <span className="phone-conv__provider">{c.provider ? providerLabel(c.provider) : "Conversion"}</span>
+          {back && (
+            <Chip size="sm" outline icon={<Undo2 aria-hidden />}>
+              Back to euros
+            </Chip>
+          )}
+          {/* An estimate is always a plan's (its receipt says which): "To review" alone keeps one line at 360. */}
+          {c.is_estimate ? <ToConfirmChip /> : <AutoBadge isAuto={c.is_auto} planName={c.plan_name} />}
+        </span>
         <span className="phone-conv__from">
           from <Money amount={fromAmt} currency={fromCcy} />
         </span>
       </button>
-      <div className="phone-conv__tags">
-        {back && (
-          <Chip size="sm" outline icon={<Undo2 aria-hidden />}>
-            Back to euros
-          </Chip>
-        )}
-        <AutoBadge isAuto={c.is_auto} planName={c.plan_name} />
-        {c.is_estimate && <ToConfirmChip onOpen={onSettle} />}
-      </div>
       {open && (
         <div className="phone-conv__panel">
           <ConversionReceipt
@@ -122,7 +122,6 @@ function PhoneConversionRow({
 export function PhoneConversionList({
   rows,
   menuFor,
-  onSettle,
   cashOuts,
   trailId,
   openId: openParam = null,
@@ -130,7 +129,6 @@ export function PhoneConversionList({
 }: {
   rows: readonly FxConversion[];
   menuFor: (c: FxConversion) => ReactNode;
-  onSettle: (id: number) => void;
   cashOuts: Map<number | null, CashOutOut>;
   trailId: string | null;
   /** `?open=<id>`: that row starts open (a link from Activity's "Paid from"). */
@@ -150,7 +148,6 @@ export function PhoneConversionList({
           menu={menuFor(c)}
           open={openId === c.id}
           onToggle={() => setOpenId((cur) => (cur === c.id ? null : c.id))}
-          onSettle={() => onSettle(c.id)}
           onEdit={onEdit ? () => onEdit(c) : undefined}
           cashOut={cashOuts.get(c.id) ?? null}
           initialTrail={trailId === String(c.id)}

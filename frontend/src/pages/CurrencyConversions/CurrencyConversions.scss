@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--page-gap);
-  --conv-cols: minmax(7rem, 1fr) minmax(11rem, 1.2fr) 5.5rem 7rem 7.5rem minmax(8rem, 1.2fr) 2.75rem;
+  --conv-cols: minmax(7rem, 1fr) minmax(11rem, 1.2fr) 5.5rem 5.5rem 7rem 7.5rem minmax(8rem, 1.2fr) 5.5rem;
 
   &__muted {
     color: var(--color-muted);
@@ -510,9 +510,9 @@
   @include m.wide {
     grid-template-columns: var(--conv-cols);
     grid-template-areas:
-      "id usd rate ecb off paid menu"
-      ". kept kept . . . ."
-      "detail detail detail detail detail detail detail";
+      "id usd rate allin ecb off paid menu"
+      ". kept kept . . . . ."
+      "detail detail detail detail detail detail detail detail";
     gap: 0 var(--space-3);
     padding: var(--space-3) var(--card-pad-x);
 
@@ -532,31 +532,15 @@
       display: none;
     }
 
-    // Opened: the same header as on a phone (date and received, provider and sent, pills), then the
-    // receipt. The table columns would repeat the receipt's figures, so they step aside.
-    &--open {
-      grid-template-columns: minmax(0, 1fr) auto auto;
-      grid-template-areas:
-        "id usd menu"
-        "kept kept kept"
-        "detail detail detail";
-    }
-
-    &--open &__hero {
-      align-items: flex-end;
-    }
-
-    &--open &__cell,
-    &--open &__paid {
-      display: none;
-    }
-
+    // Opened: the row keeps its columns (owner 2026-12-02: an open row read like a different
+    // table), so the panel below drops the figures the columns already show.
     &__receipt {
       margin-top: var(--space-2);
     }
 
-    // The note is in the row header on wide rows.
-    &__receipt-note.receipt-panel__fact {
+    // The note is in the row header on wide rows; the rates, ECB, cost and use are its columns.
+    &__receipt-note.receipt-panel__fact,
+    &__receipt-col.receipt-panel__fact {
       display: none;
     }
 
@@ -568,6 +552,10 @@
 
       &--rate {
         grid-area: rate;
+      }
+
+      &--allin {
+        grid-area: allin;
       }
 
       &--ecb {
@@ -628,6 +616,7 @@
     }
 
     &__menu {
+      justify-content: flex-end;
       margin-right: 0;
     }
   }

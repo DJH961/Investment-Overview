@@ -176,9 +176,10 @@ export function ConversionRow({
       </div>
       {kept > 0 && <KeptSplit c={c} />}
 
-      <div className="conv__cell conv__cell--rate">
-        {formatNumber(Number(c.rate), 4)}
-        {allIn && <span className="conv__sub">all-in {formatNumber(Number(c.all_in_rate), 4)}</span>}
+      {/* Owner 2026-12-02: the rate before fees and the all-in rate are two columns of their own. */}
+      <div className="conv__cell conv__cell--rate">{formatNumber(Number(c.rate), 4)}</div>
+      <div className="conv__cell conv__cell--allin" title={allIn ? "Fees included" : "No fees"}>
+        {formatNumber(Number(c.all_in_rate), 4)}
       </div>
       <div className="conv__cell conv__cell--ecb" title={e.title}>
         {e.text}
@@ -225,7 +226,8 @@ export function ConversionHead() {
     <div className="conv-head" aria-hidden>
       <span>Date</span>
       <span>Received</span>
-      <span>Rate</span>
+      <span>Before fees</span>
+      <span>All-in</span>
       <span>ECB that day</span>
       <span>vs ECB</span>
       <span>Paid for deposits</span>

@@ -107,7 +107,7 @@
     row-gap: 2px;
     align-items: baseline;
     width: 100%;
-    padding: var(--space-2) var(--phone-pad) 2px;
+    padding: var(--space-2) var(--phone-pad);
     border: 0;
     background: none;
     color: inherit;
@@ -144,8 +144,17 @@
     font-size: var(--font-size-sm);
   }
 
+  // Provider, then its chips on the same line (they wrap only when they must).
   &__who {
     grid-area: who;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    min-width: 0;
+  }
+
+  &__provider {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -154,19 +163,9 @@
 
   &__from {
     grid-area: from;
+    align-self: center;
     justify-self: end;
     white-space: nowrap;
-  }
-
-  &__tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-2);
-    padding: 0 var(--phone-pad) var(--space-2);
-
-    &:empty {
-      display: none;
-    }
   }
 
   // The opened receipt: its own surface step, edge to edge inside the fold.

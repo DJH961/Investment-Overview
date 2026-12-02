@@ -142,23 +142,23 @@ function PhoneRuns({ runs }: { runs: Run[] }) {
                 <RunStatus run={run} />
                 {!run.skipped && !toConfirm(run) && <ChevronRight aria-hidden className="recurring-plan__run-chevron" />}
               </span>
+              {toConfirm(run) && (
+                <span className="recurring-plan__run-action">
+                  <LinkButton size="sm" variant="secondary" leftIcon={<Check aria-hidden />} to={runHref(run.rows.find((r) => r.is_estimate) ?? run.rows[0]!)}>
+                    Review
+                  </LinkButton>
+                </span>
+              )}
             </>
           );
           return (
             <li key={run.key} className="recurring-plan__run">
               {run.skipped || toConfirm(run) ? (
-                <div className="recurring-plan__run-btn">{body}</div>
+                <div className={toConfirm(run) ? "recurring-plan__run-btn recurring-plan__run-btn--review" : "recurring-plan__run-btn"}>{body}</div>
               ) : (
                 <button type="button" className="recurring-plan__run-btn" onClick={() => tap(run)} aria-label={`Open the run of ${formatDate(run.date)}`}>
                   {body}
                 </button>
-              )}
-              {toConfirm(run) && (
-                <div className="recurring-plan__run-action">
-                  <LinkButton size="sm" variant="secondary" leftIcon={<Check aria-hidden />} to={runHref(run.rows.find((r) => r.is_estimate) ?? run.rows[0]!)}>
-                    Review
-                  </LinkButton>
-                </div>
               )}
             </li>
           );

@@ -364,9 +364,50 @@
     gap: var(--space-2);
   }
 
-  // The Review button of a run still to review: its own line under the status, left-aligned.
+  // A run still to review (owner 2026-12-02: less vertical): two columns, date / shares / status on
+  // the left, the amount and its Review button under it on the right.
+  &__run-btn--review {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    cursor: default;
+  }
+
+  &__run-btn--review &__run-top {
+    display: contents;
+  }
+
+  &__run-btn--review &__run-date {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  &__run-btn--review &__money {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  &__run-btn--review &__run-legs-short,
+  &__run-btn--review &__run-status {
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  // Narrow phones: the price basis drops under the chip rather than squeezing it.
+  &__run-btn--review &__status {
+    flex-wrap: wrap;
+    row-gap: 2px;
+
+    .chip {
+      flex: none;
+    }
+  }
+
   &__run-action {
-    padding: 0 var(--space-4) var(--space-2);
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    align-self: end;
+    justify-self: end;
   }
 
   &__run-chevron {

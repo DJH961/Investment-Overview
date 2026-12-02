@@ -820,7 +820,6 @@ export function CurrencyConversions() {
                     <PhoneConversionList
                       rows={rows}
                       menuFor={menuFor}
-                      onSettle={(id) => est.open(id)}
                       cashOuts={cashOuts}
                       trailId={params.get("trail")}
                       openId={params.get("open")}
