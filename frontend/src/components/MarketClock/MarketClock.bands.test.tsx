@@ -52,7 +52,7 @@ describe("MarketClock bands", () => {
     expect(bands).toHaveTextContent("Pre-market");
     expect(bands.querySelector(".market-clock__band--now")).toHaveAttribute("data-phase", "overnight");
     expect(screen.getByTestId("market-clock-bands-note")).toHaveTextContent(
-      "Your ETFs trade overnight on some exchanges; values here use the 4 PM close",
+      "Values use the 4 PM close",
     );
   });
   it("draws none while open or without server phases", () => {

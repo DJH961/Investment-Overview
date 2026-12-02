@@ -68,6 +68,6 @@ export function closeHourLabel(lastCloseAt: string | null | undefined): string |
     .replace(":00", "");
 }
 
-/** The note under the bands: money stays on the official close. */
+/** The note under the bands, one short line (owner 2026-12-02): money stays on the official close. */
 export const bandsCaption = (close: string | null): string =>
-  `Your ETFs trade overnight on some exchanges; values here use the ${close ?? "official"} close`;
+  `Values use the ${close ?? "official"} close`;
