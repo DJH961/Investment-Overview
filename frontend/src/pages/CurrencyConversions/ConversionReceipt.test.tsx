@@ -57,9 +57,10 @@ describe("ConversionReceipt", () => {
     for (const label of ["Fees", "Your rate", "After fees", "Cost vs ECB", "Used for"]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
-    const compare = screen.getByRole("region", { name: "Compared with the ECB" });
-    expect(compare).toHaveTextContent("1.1651");
-    expect(compare).toHaveTextContent("-€6.50");
+    // No boxed comparison (owner 2026-12-02): the ECB rate is a plain line, set in italics.
+    expect(screen.queryByRole("region", { name: "Compared with the ECB" })).toBeNull();
+    expect(screen.getByText("1.1651").closest(".receipt__line")).toHaveClass("receipt__line--reference");
+    expect(screen.getByText(/-€6\.50/)).toBeInTheDocument();
     expect(screen.getByText("Not used yet")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Confirm" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();

@@ -537,8 +537,8 @@
       display: none;
     }
 
+    // Full row width: the receipt's groups become columns there (Receipt.scss container query).
     &__receipt {
-      max-width: 40rem;
       margin: var(--space-2) 0 calc(-1 * var(--space-3));
       border-radius: var(--radius-md);
     }

@@ -15,7 +15,6 @@ import {
   Receipt,
   ReceiptActions,
   ReceiptCaption,
-  ReceiptCompare,
   ReceiptLine,
   ReceiptLines,
   ReceiptRule,
@@ -40,7 +39,8 @@ function shortDay(iso: string): string {
 
 /**
  * The opened conversion (owner-approved receipt): what you sent and got, your rate, the ECB
- * comparison as its own inset, what it paid for, and one row of buttons.
+ * comparison as plain lines (the ECB rate in muted italics, owner 2026-12-02: no box), what it
+ * paid for, and one row of buttons.
  */
 export function ConversionReceipt({
   c,
@@ -72,26 +72,36 @@ export function ConversionReceipt({
     <Receipt>
       {caption && <ReceiptCaption>{caption}</ReceiptCaption>}
       {/* What was sent and received is the row header's two amounts: not repeated here. */}
-      {(fees > 0 || feesUsd > 0) && (
+      {(fees > 0 || feesUsd > 0 || kept > 0) && (
         <>
-          <ReceiptLines>
-            <ReceiptLine label="Fees">
-              {fees > 0 ? <Money amount={fees} currency="EUR" /> : <Money amount={feesUsd} currency="USD" />}
-            </ReceiptLine>
+          <ReceiptLines title="Amounts">
+            {(fees > 0 || feesUsd > 0) && (
+              <ReceiptLine label="Fees">
+                {fees > 0 ? <Money amount={fees} currency="EUR" /> : <Money amount={feesUsd} currency="USD" />}
+              </ReceiptLine>
+            )}
+            {kept > 0 && (
+              <ReceiptLine label="Kept in your USD account">
+                <Money amount={kept} currency="USD" />
+              </ReceiptLine>
+            )}
           </ReceiptLines>
           <ReceiptRule />
         </>
       )}
-      <ReceiptLines>
+      {/* The rates together, as in the approved mockup: the ECB rate is the last of them, set apart
+          only by muted italics (owner 2026-12-02: no box). */}
+      <ReceiptLines title="Rates">
         <ReceiptLine label="Your rate">{formatNumber(Number(c.rate), 4)}</ReceiptLine>
         {Number(c.all_in_rate) !== Number(c.rate) && (
           <ReceiptLine label="After fees">{formatNumber(Number(c.all_in_rate), 4)}</ReceiptLine>
         )}
-      </ReceiptLines>
-      <ReceiptCompare title="Compared with the ECB">
-        <ReceiptLine label={ecbDay ? `ECB rate, ${ecbDay}` : "ECB rate"} tone="muted">
+        <ReceiptLine label={ecbDay ? `ECB rate, ${ecbDay}` : "ECB rate"} tone="reference">
           {c.ecb_rate ? formatNumber(Number(c.ecb_rate), 4) : "Not published"}
         </ReceiptLine>
+      </ReceiptLines>
+      <ReceiptRule />
+      <ReceiptLines title="Cost and use">
         <ReceiptLine label="Cost vs ECB" tone={cost !== null && cost < 0 ? "neg" : undefined}>
           {cost === null ? (
             "–"
@@ -102,13 +112,6 @@ export function ConversionReceipt({
             </>
           )}
         </ReceiptLine>
-      </ReceiptCompare>
-      <ReceiptLines>
-        {kept > 0 && (
-          <ReceiptLine label="Kept in your USD account">
-            <Money amount={kept} currency="USD" />
-          </ReceiptLine>
-        )}
         <ReceiptLine label={back ? "Dollars from" : "Used for"} tone={c.used_by.length === 0 || back ? "muted" : undefined}>
           {back ? (
             "USD account"

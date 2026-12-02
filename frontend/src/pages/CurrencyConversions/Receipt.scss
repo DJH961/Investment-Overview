@@ -1,15 +1,21 @@
 @use "../../styles/mixins" as m;
 
 // The opened-row "receipt": one column, label left / value right, captions over groups.
-// Sits one surface step from the row it opens from, with a top hairline.
+// Sits one surface step from the row it opens from, with a top hairline. The panel is a size
+// container: once it is wide, its groups become columns (see the @container block at the end).
 .receipt {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  container-type: inline-size;
   min-width: 0;
   padding: var(--space-3) var(--space-4);
   border-top: var(--border-width) solid var(--color-border);
   background: var(--color-surface-2);
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
 
   &__caption {
     margin: 0;
@@ -17,6 +23,11 @@
     font-size: var(--font-size-xs);
     line-height: var(--line-height-base);
     overflow-wrap: anywhere;
+  }
+
+  // A column caption: only a wide panel shows it (the @container block at the end).
+  &__caption--wide {
+    display: none;
   }
 
   &__group {
@@ -29,13 +40,14 @@
   &__lines {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: var(--space-2);
+    min-width: 0;
     margin: 0;
   }
 
   // A hairline above a group that follows a link list.
   &__lines--ruled {
-    padding-top: var(--space-2);
+    padding-top: var(--space-3);
     border-top: var(--border-width) solid var(--color-border);
   }
 
@@ -77,22 +89,13 @@
     border-top: var(--border-width) solid var(--color-border);
   }
 
-  // The comparison: a calm inset so "ours against the ECB" reads as one thing.
-  &__compare {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-3);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-  }
+  // A benchmark line (the ECB rate): muted italics, nothing more (owner 2026-12-02: no box).
+  &__line--reference {
+    font-style: italic;
 
-  &__compare-title {
-    margin: 0;
-    color: var(--color-muted);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
+    .receipt__value {
+      color: var(--color-muted);
+    }
   }
 
   &__links {
@@ -130,7 +133,7 @@
     height: var(--icon-sm);
     margin-left: var(--space-1);
     vertical-align: middle;
-    color: var(--color-muted);
+    color: var(--color-accent);
   }
 
   // The description: one line, "Show more" at its right end; open, the text wraps and the button sits under it.
@@ -194,5 +197,60 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
+  }
+}
+
+// Wide panel (desktop rows): the groups stand side by side as columns, split by a hairline,
+// and the buttons sit at the right. Captions, the trail and anything else keep the full width.
+@container (min-width: 44rem) {
+  .receipt__body {
+    flex-flow: row wrap;
+    align-items: flex-start;
+    gap: var(--space-3) var(--space-5);
+
+    > * {
+      flex: 1 1 100%;
+    }
+
+    // Columns stay a readable width, so a value is never far from its label.
+    > .receipt__lines,
+    > .receipt__group,
+    > .receipt__desc {
+      flex: 0 1 18rem;
+      min-width: 12rem;
+    }
+
+    // Every column after the first gets a hairline on its left (~: hidden rules sit between them).
+    > :is(.receipt__lines, .receipt__group, .receipt__desc) ~ :is(.receipt__lines, .receipt__group, .receipt__desc) {
+      padding-left: var(--space-5);
+      border-left: var(--border-width) solid var(--color-border);
+    }
+
+    > .receipt__actions {
+      flex: 0 0 auto;
+      margin-left: auto;
+    }
+  }
+
+  .receipt__rule {
+    display: none;
+  }
+
+  .receipt__caption--wide {
+    display: block;
+  }
+
+  .receipt__group {
+    gap: var(--space-1);
+  }
+
+  // Link rows keep a tap height on phone only, so they line up with the plain lines beside them.
+  .receipt__line--link {
+    min-height: 0;
+  }
+
+  .receipt__lines--ruled {
+    padding-top: 0;
+    border-top: 0;
   }
 }

@@ -53,9 +53,9 @@
     color: var(--color-muted);
   }
 
-  // The opened contribution on a wide table: a readable column, not the whole table width.
+  // The opened contribution on a wide table: the whole row width, so the receipt's groups stand
+  // side by side as columns (Receipt.scss container query) instead of stacking.
   &__receipt {
-    max-width: 40rem;
     min-width: 0;
   }
 

@@ -61,6 +61,13 @@ export function toText(f: FieldDef, v: SettingJson | undefined): string {
   return String(v);
 }
 
+/** The default as the user sees it: a choice shows its label, not the raw value. */
+function defaultText(f: FieldDef): string {
+  const raw = toText(f, f.default);
+  if (f.choices.length === 0 || raw === "") return raw;
+  return f.key === "display.date_format" ? exampleDate(raw as DateFormat) : choiceLabel(raw);
+}
+
 const INT_RE = /^-?\d+$/;
 const DEC_RE = /^-?\d+(\.\d+)?$/;
 
@@ -341,7 +348,7 @@ export function SettingField({ field: f, value, draft, error, onDraft, onReset, 
         {f.help}
         {bounds && <span className="setting-field__meta"> Range {bounds}{f.unit ? ` ${f.unit}` : ""}.</span>}
         {!f.secret && source !== "default" && (
-          <span className="setting-field__meta"> Default: {toText(f, f.default) || "empty"}.</span>
+          <span className="setting-field__meta"> Default: {defaultText(f) || "empty"}.</span>
         )}
         {value?.env_value_present && source === "db" && (
           <span className="setting-field__meta"> Overrides the server env value.</span>

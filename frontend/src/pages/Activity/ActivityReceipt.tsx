@@ -80,16 +80,14 @@ export function ActivityReceipt({ r }: { r: DepositRowDto }) {
           )}
         </ReceiptLinks>
       )}
-      {(r.rate_source === "ecb" || r.rate_source === "mixed") && (
-        <ReceiptLines>
-          <ReceiptLine label={batches.length > 0 ? "The rest" : "Paid from"} tone="muted">
-            ECB rate
-          </ReceiptLine>
-        </ReceiptLines>
-      )}
-      {rate !== null && (
-        <ReceiptLines className={batches.length > 0 ? "receipt__lines--ruled" : undefined}>
-          <ReceiptLine label="Average rate">{formatNumber(rate, 4)}</ReceiptLine>
+      {(rate !== null || r.rate_source === "ecb" || r.rate_source === "mixed") && (
+        <ReceiptLines title="Rate" className={batches.length > 0 ? "receipt__lines--ruled" : undefined}>
+          {(r.rate_source === "ecb" || r.rate_source === "mixed") && (
+            <ReceiptLine label={batches.length > 0 ? "The rest" : "Paid from"} tone="muted">
+              ECB rate
+            </ReceiptLine>
+          )}
+          {rate !== null && <ReceiptLine label="Average rate">{formatNumber(rate, 4)}</ReceiptLine>}
         </ReceiptLines>
       )}
       <ReceiptActions>

@@ -199,6 +199,10 @@ for (const route of routes) {
               ".tab-bar{position:static !important}",
           });
         }
+        if (el && !fullPage) {
+          // A crop scrolled to the bottom of the screen would sit under the floating phone nav.
+          await page.addStyleTag({ content: ".tab-bar{position:static !important}" });
+        }
         await page.waitForTimeout(600);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         const name = `${route.replace(/^\//, "").replace(/[/?&=]/g, "_") || "home"}-${ccy}-${width}-${theme}.png`;

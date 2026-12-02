@@ -157,12 +157,11 @@
     padding: 0 0 var(--space-2);
   }
 
-  // The opened receipt: its own surface step, rounded, a little air under it.
+  // The opened receipt: its own surface step, edge to edge (the page gutter), so its text lines
+  // up with the row's date on the left and its amounts on the right.
   &__panel {
     min-width: 0;
-    margin-bottom: var(--space-2);
-    overflow: hidden;
-    border-radius: var(--radius-md);
+    margin: 0 calc(-1 * var(--space-4)) var(--space-2);
   }
 }
 
