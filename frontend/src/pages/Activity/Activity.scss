@@ -53,8 +53,8 @@
     color: var(--color-muted);
   }
 
-  // The opened contribution on a wide table: the whole row width, so the receipt's groups stand
-  // side by side as columns (Receipt.scss container query) instead of stacking.
+  // The opened contribution: the whole row width, its facts laid on the table's own columns
+  // (ActivityReceipt measures them).
   &__receipt {
     min-width: 0;
   }

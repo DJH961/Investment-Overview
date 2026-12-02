@@ -287,7 +287,8 @@
     align-items: flex-end;
     gap: var(--space-1);
     min-width: 0;
-    padding: var(--space-1) var(--receipt-cell-pad, 0) 0;
+    // Right-aligned: only the right side needs the cell padding (a narrow Amount column fits).
+    padding: var(--space-1) var(--receipt-cell-pad, 0) 0 0;
   }
 
   &__buttons {
