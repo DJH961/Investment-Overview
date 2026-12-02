@@ -18,7 +18,8 @@
 > **Status (2026-12-02): 7.5.0 is released (7.4.1 shipped earlier the same day).**
 > 7.4.1 was the fix round (desktop receipts and more). 7.5.0 brings the 23/5 session model, direction
 > filters, the recurring plan page with skip and buy time, and an extended-hours probe in
-> Health (plan: [`v7_235_plan.md`](v7_235_plan.md)). Tax moved to 7.6 and the finish to 7.7;
+> Health (plan: [`v7_235_plan.md`](v7_235_plan.md)), plus the Review flow with the +/- sheet, the
+> Overview review strip, conversion cost columns and dollars kept in the USD account. Tax moved to 7.6 and the finish to 7.7;
 > the overnight value layer is planned for 7.7.
 >
 > Earlier status (2026-11-26): 7.4.0 released. It brings money-maths consistency on the
