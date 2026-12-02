@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { Input } from "../../components/Input";
@@ -83,9 +83,11 @@ export interface TransactionFormProps {
   onSubmit: (body: TransactionWrite) => void;
   onCancel: () => void;
   onDelete?: () => void;
+  /** Shown at the top: an unconfirmed plan entry's banner (Confirm / Didn't happen). */
+  banner?: ReactNode;
 }
 
-export function TransactionForm({ row, accounts, busy, serverError, onSubmit, onCancel, onDelete }: TransactionFormProps) {
+export function TransactionForm({ row, accounts, busy, serverError, onSubmit, onCancel, onDelete, banner }: TransactionFormProps) {
   const [state, setState] = useState<FormState>(() => initial(row, accounts));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setState((s) => ({ ...s, [key]: value }));
@@ -165,6 +167,7 @@ export function TransactionForm({ row, accounts, busy, serverError, onSubmit, on
 
   return (
     <form className="transaction-form" onSubmit={submit} noValidate>
+      {banner}
       {err("_form") && (
         <p className="transaction-form__error" role="alert">
           {err("_form")}

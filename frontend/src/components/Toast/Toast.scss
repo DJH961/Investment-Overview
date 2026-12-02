@@ -49,6 +49,20 @@
     }
   }
 
+  &__action {
+    flex: none;
+    align-self: center;
+    min-height: var(--tap-min);
+    padding: 0 var(--space-2);
+    border: 0;
+    background: none;
+    color: var(--color-accent);
+    font: inherit;
+    font-weight: var(--font-weight-semibold);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
   // The tone icon is the non-colour cue (the left border only reinforces it).
   &__icon {
     flex-shrink: 0;

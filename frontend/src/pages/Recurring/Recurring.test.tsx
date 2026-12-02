@@ -247,6 +247,21 @@ describe("SettleSheet", () => {
     expect(body.rows[0]).toMatchObject({ row_type: "transaction", id: 9, price: "259.896036", quantity: "0.7695", total: "199.99" });
   });
 
+  it("skips the whole due date with Didn't happen and offers Undo", async () => {
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
+      new Response(JSON.stringify(init?.method === "POST" ? { removed: 1 } : {}), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const onClose = vi.fn();
+    wrap(<SettleSheet rows={[{ ...buyDraft, plan_id: 3, due_date: "2026-06-25" }]} onClose={onClose} />);
+    await userEvent.click(await screen.findByRole("button", { name: /Didn't happen/ }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
+    expect(String(post?.[0])).toContain("/api/recurring/plans/3/skip");
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({ due_date: "2026-06-25" });
+    expect(await screen.findByText("Undo")).toBeInTheDocument();
+  });
+
   it("lets a typed price override the derived one without moving total or shares", async () => {
     const fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
       new Response(JSON.stringify(init?.method === "POST" ? { settled: 1, remaining: 0 } : {}), { status: 200 }),

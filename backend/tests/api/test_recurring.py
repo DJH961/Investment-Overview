@@ -103,6 +103,76 @@ def test_estimates_and_settle(api_client: TestClient) -> None:
     assert bad.status_code == 422
 
 
+def test_plan_history_and_buy_time(api_client: TestClient) -> None:
+    with ledger_session_scope() as s:
+        acct = Account(broker="vanguard", account_label="V", native_currency="USD")
+        inst = Instrument(symbol="VOO", name="Fund", asset_class="etf", native_currency="USD")
+        s.add_all([acct, inst])
+        s.flush()
+        account_id, instrument_id = acct.id, inst.id
+    body = {
+        "kind": "buy",
+        "unit": "weeks",
+        "every": 1,
+        "anchor": 0,
+        "start_date": "2026-01-05",
+        "account_id": account_id,
+        "legs": [{"instrument_id": instrument_id, "amount": "25"}],
+        "buy_time": "10:30",
+    }
+    plan = api_client.post("/api/recurring/plans", json=body).json()
+    assert plan["buy_time"] == "10:30" and plan["buy_time_source"] == "manual"
+    assert (
+        api_client.post("/api/recurring/plans", json={**body, "buy_time": "25:00"}).status_code
+        == 422
+    )
+    assert (
+        api_client.post("/api/recurring/plans", json={**body, "buy_time": "08:00"}).status_code
+        == 422
+    )
+    with ledger_session_scope() as s:
+        s.add(
+            Transaction(
+                account_id=account_id,
+                instrument_id=instrument_id,
+                date=date(2026, 1, 5),
+                kind="buy",
+                quantity=Decimal("0.5"),
+                price_native=Decimal("50"),
+                gross_native=Decimal("25"),
+                net_native=Decimal("-25"),
+                source="manual",
+                estimate_plan_id=plan["id"],
+                estimate_due_date=date(2026, 1, 5),
+            )
+        )
+    got = api_client.get(f"/api/recurring/plans/{plan['id']}/history")
+    assert got.status_code == 200
+    h = got.json()
+    assert h["plan"]["id"] == plan["id"]
+    (row,) = h["rows"]
+    assert row["kind"] == "buy" and row["symbol"] == "VOO" and row["is_estimate"] is False
+    assert row["price_time"] is None and Decimal(row["total"]) == Decimal("25")
+    assert h["summary"]["runs"] == 1 and h["summary"]["confirmed"] == 1
+    assert h["next_run"]["buy_time"] == "10:30" and len(h["next_run"]["legs"]) == 1
+    assert api_client.get("/api/recurring/plans/999/history").status_code == 404
+
+
+def test_skip_routes(api_client: TestClient) -> None:
+    plan = api_client.post("/api/recurring/plans", json=CONVERSION).json()
+    url = f"/api/recurring/plans/{plan['id']}/skip"
+    assert api_client.post(url, json={"due_date": "2026-02-10"}).status_code == 422  # no estimate
+    assert api_client.delete(f"{url}/2026-02-10").status_code == 422  # nothing skipped
+    assert (
+        api_client.post(
+            "/api/recurring/plans/999/skip", json={"due_date": "2026-02-10"}
+        ).status_code
+        == 404
+    )
+    assert subject_for("POST", url) == "changes"
+    assert subject_for("DELETE", f"{url}/2026-02-10") == "changes"
+
+
 def test_writes_are_logged_under_changes() -> None:
     assert subject_for("POST", "/api/recurring/settle") == "changes"
     assert subject_for("PUT", "/api/recurring/plans/3") == "changes"

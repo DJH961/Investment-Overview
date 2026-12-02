@@ -37,6 +37,7 @@ import { clockOffset, installClock, marketAt, parseMoment, patchForMoment, sessi
 import { rateHistoryFixture } from "./rateHistory";
 import { journeyAnswer, journeyExtend } from "./journey";
 import { recapFixture } from "./recap";
+import { recurringMutation } from "./recurringMock";
 import { v71Answer, v71Extend } from "./v71";
 
 type Fixtures = Record<string, unknown>;
@@ -494,6 +495,14 @@ export async function installFixtures(): Promise<void> {
       return status ? json({ detail: "Fixture answer" }, status) : respond(journey);
     }
     if (method !== "GET") {
+      let sent: unknown;
+      try {
+        sent = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
+      } catch {
+        sent = undefined;
+      }
+      const mutated = recurringMutation(method, url.pathname, sent, data, (v, sign) => JSON.parse(shiftDates(JSON.stringify(v), sign * days)));
+      if (mutated !== undefined) return json(mutated);
       const body = findBody(data, method, url.pathname + url.search);
       return body === undefined ? json({}) : respond(body);
     }

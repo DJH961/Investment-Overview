@@ -37,6 +37,8 @@ import { ConversionHead, ConversionRow, directionOf } from "./ConversionRow";
 import { BackFundingRow, backStatItems } from "./BackToEuros";
 import { useJourney } from "../../lib/queries/journey";
 import { SettleSheet } from "../../components/SettleSheet";
+import { ConfirmEstimate } from "../../components/ConfirmEstimate";
+import { EstimateBanner } from "../../components/EstimateBanner";
 import { useEstimateQueue } from "../Transactions/EstChip";
 import { DepositRow } from "./DepositRow";
 import { activeCount, DIRECTION_FILTER_OPTIONS, FilterBar, NO_FILTERS, PROVIDER_FILTER_OPTIONS, ToggleChip, type ConversionFilters, type DirectionFilter } from "./Filters";
@@ -222,9 +224,11 @@ export interface ConversionDialogProps {
   editing: FxConversion | null;
   /** Starting values for a new conversion (for example the date and USD gap of a deposit). */
   prefill?: Partial<FormState>;
+  /** An estimated conversion was just saved with an edit: the page offers to confirm it. */
+  onSavedEstimate?: (id: number) => void;
 }
 
-export function ConversionDialog({ open, onOpenChange, editing, prefill }: ConversionDialogProps) {
+export function ConversionDialog({ open, onOpenChange, editing, prefill, onSavedEstimate }: ConversionDialogProps) {
   const save = useSaveConversion();
   const { toast } = useToast();
   const [form, setForm] = useState<FormState>(editing ? fromConversion(editing) : { ...EMPTY, ...prefill });
@@ -292,6 +296,7 @@ export function ConversionDialog({ open, onOpenChange, editing, prefill }: Conve
       {
         onSuccess: () => {
           toast({ title: editing ? "Conversion updated" : "Conversion added", tone: "success" });
+          if (editing?.is_estimate) onSavedEstimate?.(editing.id);
           onOpenChange(false);
         },
         onError: (err) => setError(err instanceof ApiError ? err.message : "Could not save the conversion."),
@@ -321,6 +326,9 @@ export function ConversionDialog({ open, onOpenChange, editing, prefill }: Conve
       }
     >
       <form id="conversion-form" className="conversion-form" onSubmit={submit} noValidate>
+        {editing?.is_estimate && (
+          <EstimateBanner rowType="fx_conversion" id={editing.id} planId={editing.plan_id ?? null} dueDate={editing.plan_due_date ?? null} planName={editing.plan_name} onDone={() => onOpenChange(false)} />
+        )}
         {!editing && (
           <div className="conversion-form__mode">
             <span className="conversion-form__mode-label">Direction</span>
@@ -557,6 +565,7 @@ export function CurrencyConversions() {
   const journey = useJourney("EUR");
   const cashOuts = new Map((journey.data?.cash_outs ?? []).map((o) => [o.conversion_id, o]));
   const est = useEstimateQueue("fx_conversion");
+  const [offerConfirm, setOfferConfirm] = useState<number | null>(null);
   const del = useDeleteConversion();
   const { toast } = useToast();
   const location = useLocation();
@@ -937,9 +946,11 @@ export function CurrencyConversions() {
           open
           editing={dialog.editing}
           prefill={dialog.prefill}
+          onSavedEstimate={setOfferConfirm}
           onOpenChange={(o) => !o && setDialog(null)}
         />
       )}
+      <ConfirmEstimate target={offerConfirm === null ? null : { rowType: "fx_conversion", id: offerConfirm }} onClose={() => setOfferConfirm(null)} />
       {pinning && list.data && (
         <PinDialog key={pinning.transaction_id} deposit={pinning} conversions={list.data} onClose={() => setPinning(null)} />
       )}

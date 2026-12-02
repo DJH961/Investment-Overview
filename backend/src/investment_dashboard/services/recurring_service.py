@@ -18,14 +18,15 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import UTC, date, time, timedelta
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
 from investment_dashboard.activity_log import activity
-from investment_dashboard.domain import recurrence, recurrence_suggest
+from investment_dashboard.domain import buy_time, recurrence, recurrence_suggest
 from investment_dashboard.domain.kinds import TransactionSource
 from investment_dashboard.domain.market_hours import exchange_today, latest_settled_session_date
 from investment_dashboard.domain.money_market import (
@@ -99,6 +100,8 @@ class PlanInput:
     currency: str | None = None
     provider: str | None = None
     expected_fee: Decimal | None = None
+    #: Buy plans: "HH:MM" ET the broker usually executes; ``None`` = learned, else the close.
+    buy_time: str | None = None
 
 
 @dataclass(frozen=True)
@@ -149,6 +152,15 @@ def _validate(session: Session, data: PlanInput) -> None:  # noqa: PLR0912 - one
         raise RecurringError("amount must be positive")
     if data.expected_fee is not None and data.expected_fee < 0:
         raise RecurringError("expected fee must not be negative")
+    if data.buy_time is not None:
+        if data.kind != "buy":
+            raise RecurringError("only a buy plan has a buy time")
+        try:
+            at = buy_time.parse_hhmm(data.buy_time)
+        except ValueError as exc:
+            raise RecurringError(str(exc)) from exc
+        if not buy_time.in_session(at):
+            raise RecurringError("the buy time must be inside the session (9:30 AM to 4:00 PM ET)")
     if data.kind == "buy":
         if data.account_id is None or accounts_repo.get_account(session, data.account_id) is None:
             raise RecurringError("a buy plan needs an account")
@@ -196,6 +208,7 @@ def _fields(data: PlanInput) -> dict[str, object]:
         "currency": (data.currency or "EUR") if conv else None,
         "provider": (data.provider or DEFAULT_PROVIDER) if conv else None,
         "expected_fee": data.expected_fee if conv else None,
+        "buy_time": data.buy_time if buy else None,
     }
 
 
@@ -302,8 +315,68 @@ def next_due(plan: RecurringPlan, *, today: date | None = None) -> date | None:
 # --------------------------------------------------------------------- generation
 
 
+_ET = ZoneInfo("America/New_York")
+#: 1-minute bars reach about this far back; older fills and due dates fall back to the close.
+INTRADAY_WINDOW_DAYS = 29
+#: At most this many recent fills are replayed against bars when learning a time.
+LEARN_MAX_FILLS = 12
+
+
+def effective_buy_time(plan: RecurringPlan) -> tuple[str | None, str | None]:
+    """``(HH:MM ET, "manual" | "learned")`` a buy plan is priced at, or ``(None, None)`` = close."""
+    if plan.kind != "buy":
+        return None, None
+    if plan.buy_time:
+        return plan.buy_time, "manual"
+    if plan.learned_buy_time:
+        return plan.learned_buy_time, "learned"
+    return None, None
+
+
+def minute_bars(
+    session: Session, symbol: str, day: date, *, downloader: Any = None
+) -> list[tuple[time, Decimal]]:
+    """The one-minute bars of ``symbol`` on ``day`` as ``(time ET, close)``; ``[]`` when none."""
+    from investment_dashboard.adapters import yfinance_client  # noqa: PLC0415
+
+    provider = prices_service.provider_symbols_for(session, [symbol]).get(symbol)
+    if provider is None:
+        return []
+    try:
+        fetched = yfinance_client.fetch_intraday_closes(
+            [provider], day, interval="1m", downloader=downloader
+        )
+    except yfinance_client.YFinanceError:
+        return []
+    out: list[tuple[time, Decimal]] = []
+    for at, price in fetched.get(provider, {}).items():
+        local = at.replace(tzinfo=UTC).astimezone(_ET)
+        if local.date() == day:
+            out.append((local.time().replace(second=0, microsecond=0), price))
+    return sorted(out)
+
+
+def _price_at_time(
+    session: Session, symbol: str, day: date, hhmm: str, today: date, *, downloader: Any = None
+) -> Decimal | None:
+    """The price of the first one-minute bar at or after ``hhmm`` ET, or ``None``."""
+    if (today - day).days > INTRADAY_WINDOW_DAYS:
+        return None
+    wanted = buy_time.parse_hhmm(hhmm)
+    for at, price in minute_bars(session, symbol, day, downloader=downloader):
+        if at >= wanted and price > 0:
+            return price
+    return None
+
+
 def _generate_buy_leg(
-    session: Session, plan: RecurringPlan, leg: RecurringPlanLeg, due: date, settled: date
+    session: Session,
+    plan: RecurringPlan,
+    leg: RecurringPlanLeg,
+    due: date,
+    settled: date,
+    *,
+    downloader: Any = None,
 ) -> bool | None:
     """Write the est. buy of one leg for ``due``. ``None`` = its close is not settled yet."""
     assert plan.account_id is not None
@@ -320,7 +393,15 @@ def _generate_buy_leg(
             return None
     instrument = instruments_repo.get_instrument(session, leg.instrument_id)
     assert instrument is not None
-    qty, total = recurrence.buy_figures(close=close, amount=leg.amount, shares=leg.shares)
+    price, priced_at = close, None
+    hhmm, _source = effective_buy_time(plan)
+    if hhmm is not None:
+        at_time = _price_at_time(
+            session, instrument.symbol, day, hhmm, exchange_today(), downloader=downloader
+        )
+        if at_time is not None:
+            price, priced_at = at_time, hhmm
+    qty, total = recurrence.buy_figures(close=price, amount=leg.amount, shares=leg.shares)
     result = transaction_edit_service.create(
         session,
         transaction_edit_service.TransactionInput(
@@ -329,12 +410,13 @@ def _generate_buy_leg(
             kind="buy",
             symbol=instrument.symbol,
             quantity=qty.quantize(Decimal("0.00000001")),
-            price=close,
+            price=price,
             total=total,
             fees=Decimal(0),
         ),
     )
     repo.mark_estimate(result.transaction, plan.id, due, leg.id)
+    result.transaction.estimate_price_time = priced_at
     # One core-fund draw per buy, like the Vanguard import's paired leg (P15 updates each).
     fund_leg = _write_settlement_leg(session, result.transaction)
     if fund_leg is not None:
@@ -344,7 +426,7 @@ def _generate_buy_leg(
 
 
 def _generate_buy_due(
-    session: Session, plan: RecurringPlan, due: date, settled: date
+    session: Session, plan: RecurringPlan, due: date, settled: date, *, downloader: Any = None
 ) -> tuple[int, bool]:
     """Write every missing leg of ``due``: ``(rows written, some leg still waits for its close)``.
 
@@ -356,7 +438,7 @@ def _generate_buy_due(
     for leg in repo.list_legs(session, plan.id):
         if repo.estimate_exists(session, plan.id, due, leg.id):
             continue
-        if _generate_buy_leg(session, plan, leg, due, settled) is None:
+        if _generate_buy_leg(session, plan, leg, due, settled, downloader=downloader) is None:
             pending = True
         else:
             written += 1
@@ -485,8 +567,12 @@ def _generate_conversion(
     return True
 
 
-def generate_due_estimates(
-    session: Session, *, today: date | None = None, settled: date | None = None
+def generate_due_estimates(  # noqa: PLR0912 - one narrated catch-up loop
+    session: Session,
+    *,
+    today: date | None = None,
+    settled: date | None = None,
+    downloader: Any = None,
 ) -> GenerationReport:
     """Add the est. row of every due date that has settled, catching up all missed ones.
 
@@ -511,8 +597,13 @@ def generate_due_estimates(
         handled: date | None = None
         made = 0
         for due in dues:
+            if repo.skip_exists(session, plan.id, due):
+                handled = due  # the owner said this run did not happen
+                continue
             if plan.kind == "buy":
-                wrote, waiting = _generate_buy_due(session, plan, due, settled)
+                wrote, waiting = _generate_buy_due(
+                    session, plan, due, settled, downloader=downloader
+                )
                 made += wrote
                 if waiting:
                     report.pending += 1
@@ -541,6 +632,53 @@ def generate_due_estimates(
             "recurring plans: %s estimated row(s) added at settled prices", report.created
         )
     return report
+
+
+# ------------------------------------------------------------------------ skipping
+
+
+def skip_run(session: Session, plan_id: int, due: date) -> int:
+    """Mark the run of ``due`` as not happened: delete its estimated rows and remember it.
+
+    Only estimates can be skipped (a confirmed row is real). The skip is stored, so the
+    generator treats ``due`` as handled for good, whatever ``generated_through`` says.
+    Returns how many rows were removed.
+    """
+    plan = get_plan(session, plan_id)
+    txns = [t for t in repo.list_plan_transactions(session, plan_id) if t.estimate_due_date == due]
+    convs = [c for c in repo.list_plan_conversions(session, plan_id) if c.estimate_due_date == due]
+    if any(not t.is_estimate for t in txns) or any(not c.is_estimate for c in convs):
+        raise RecurringError("this run is already confirmed, so it cannot be skipped")
+    if not txns and not convs:
+        raise RecurringError("there is no estimated run on that date")
+    for t in txns:
+        transaction_edit_service.delete(session, t.id)
+    for c in convs:
+        fx_conversion_service.delete_conversion(session, c.id)
+    repo.add_skip(session, plan_id, due)
+    repo.update_plan(session, plan, generated_through=max(plan.generated_through or date.min, due))
+    activity("changes").info(
+        "recurring run skipped: plan=%s due=%s rows=%s",
+        plan_id,
+        due.isoformat(),
+        len(txns) + len(convs),
+    )
+    return len(txns) + len(convs)
+
+
+def unskip_run(session: Session, plan_id: int, due: date) -> bool:
+    """Undo a skip: forget it and let the generator write that run again."""
+    plan = get_plan(session, plan_id)
+    if not repo.remove_skip(session, plan_id, due):
+        return False
+    repo.update_plan(
+        session,
+        plan,
+        generated_through=min(plan.generated_through or date.max, due - timedelta(days=1)),
+    )
+    activity("changes").info("recurring skip undone: plan=%s due=%s", plan_id, due.isoformat())
+    generate_due_estimates(session)
+    return True
 
 
 # ----------------------------------------------------------------------- settling

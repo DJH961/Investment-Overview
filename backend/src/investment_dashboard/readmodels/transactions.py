@@ -100,6 +100,8 @@ def _detail_dict(r: LedgerRecord) -> dict[str, Any]:
         "is_auto": r.is_auto,
         "plan_id": r.plan_id,
         "plan_name": r.plan_name,
+        "plan_due_date": r.plan_due_date,
+        "plan_run_open": r.plan_run_open,
         "eur_basis": r.eur_basis,
         "trail_kind": r.trail_kind,
     }

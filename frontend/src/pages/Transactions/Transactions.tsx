@@ -34,8 +34,12 @@ import { depositsById } from "../CurrencyConversions/matching";
 import { RateChip, RateSheet, TrailChip, TrailSheet } from "./RateChip";
 import type { TrailKind } from "../../lib/journey-types";
 import { AutoBadge, EstChip, useEstimateQueue } from "./EstChip";
+import { ToConfirmChip } from "../CurrencyConversions/AutoBadge";
 import { ReminderCard } from "../../components/ReminderCard";
 import { SettleSheet } from "../../components/SettleSheet";
+import { ConfirmEstimate } from "../../components/ConfirmEstimate";
+import { useSkipWithUndo } from "../../components/SkipRun/useSkipWithUndo";
+import { EstimateBanner } from "../../components/EstimateBanner";
 import { useShellStatus } from "../../lib/shell";
 import { useDebouncedValue } from "../../lib/useDebouncedValue";
 import { useIsPhoneList } from "../../lib/useMediaQuery";
@@ -225,6 +229,9 @@ export function Transactions() {
   const fxPool = useFxPool();
   const fxConversions = useFxConversions();
   const est = useEstimateQueue();
+  const skipper = useSkipWithUndo();
+  // Saving an edit of an estimate does not confirm it: offer that once, with the saved figures.
+  const [offerConfirm, setOfferConfirm] = useState<number | null>(null);
   const depositMap = useMemo(() => depositsById(fxPool.data?.deposits ?? []), [fxPool.data]);
   const [rateFor, setRateFor] = useState<DepositMatch | null>(null);
   // `?trail=buy-123` opens that row's trail (links from the Holding page, Data Health, the cash-out flow).
@@ -286,7 +293,17 @@ export function Transactions() {
     if (editing === "new") {
       create.mutate(body, { onSuccess: (r) => done("Saved", r.warnings) });
     } else if (editing) {
-      update.mutate({ id: editing.id, body }, { onSuccess: (r) => done("Updated", r.warnings) });
+      const wasEstimate = editing.is_estimate;
+      const editedId = editing.id;
+      update.mutate(
+        { id: editedId, body },
+        {
+          onSuccess: (r) => {
+            done("Updated", r.warnings);
+            if (wasEstimate) setOfferConfirm(editedId);
+          },
+        },
+      );
     }
   };
 
@@ -324,6 +341,7 @@ export function Transactions() {
             {!match && trailKindOf(r) && <TrailChip kind={trailKindOf(r)!} onOpen={() => setTrailFor({ kind: trailKindOf(r)!, id: r.id })} />}
             {r.is_auto && <AutoBadge planName={r.plan_name} />}
             {r.is_estimate && <EstChip onOpen={() => est.open(r.id)} />}
+            {r.plan_run_open && !r.is_estimate && <ToConfirmChip />}
           </span>
         );
       },
@@ -385,6 +403,11 @@ export function Transactions() {
       onSubmit={save}
       onCancel={closeForm}
       onDelete={editing === "new" ? undefined : () => setDeleting(editing)}
+      banner={
+        editing !== "new" && editing.plan_run_open ? (
+          <EstimateBanner rowType="transaction" id={editing.id} planId={editing.plan_id ?? null} dueDate={editing.plan_due_date ?? null} planName={editing.plan_name} onDone={closeForm} />
+        ) : undefined
+      }
     />
   );
   const formTitle = editing === "new" ? "Add transaction" : "Edit transaction";
@@ -482,6 +505,7 @@ export function Transactions() {
         onOpenRate={setRateFor}
         onOpenTrail={(kind, id) => setTrailFor({ kind, id })}
         onOpenEst={est.open}
+        onSkip={(r) => r.plan_id != null && r.plan_due_date && skipper.skipRun(r.plan_id, r.plan_due_date)}
       />
     );
   } else if (f.sort === "date") {
@@ -610,6 +634,8 @@ export function Transactions() {
             {form}
           </Dialog>
         ))}
+
+      <ConfirmEstimate target={offerConfirm === null ? null : { rowType: "transaction", id: offerConfirm }} onClose={() => setOfferConfirm(null)} />
 
       <TrailSheet target={trailFor} onClose={() => setTrailFor(null)} />
 

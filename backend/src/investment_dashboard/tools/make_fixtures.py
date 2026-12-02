@@ -712,7 +712,12 @@ def _seed_recurring(
     * A paused weekly buy plan with no rows, and an ended conversion plan.
     """
     from investment_dashboard.domain import recurrence
-    from investment_dashboard.models import FxConversion, RecurringPlan, RecurringPlanLeg
+    from investment_dashboard.models import (
+        FxConversion,
+        RecurringPlan,
+        RecurringPlanLeg,
+        RecurringSkip,
+    )
 
     today = FROZEN_NOW.date()
     buy_plan = RecurringPlan(
@@ -723,6 +728,7 @@ def _seed_recurring(
         start_date=_dt.date(2026, 4, 25),
         generated_through=_dt.date(2026, 6, 25),
         account_id=account.id,
+        buy_time="10:30",
         created_at=_dt.datetime(2026, 4, 20, 9, 0),
     )
     conv_plan = RecurringPlan(
@@ -809,6 +815,8 @@ def _seed_recurring(
                 estimate_due_date=due,
                 estimate_leg_id=leg.id,
                 is_estimate=est,
+                # May was priced at the plan's time, June fell back to the close.
+                estimate_price_time="10:30" if est and due.month == 5 else None,
                 external_id=tag,
             )
             # The core-fund draw, in the shape a broker import gives a real buy.
@@ -823,6 +831,32 @@ def _seed_recurring(
                 is_estimate=est,
                 external_id=f"{tag}:vmfxx",
             )
+    # The deposit plan's June run is an unconfirmed estimate (with its core-fund leg); May was
+    # marked "didn't happen" (7.5.0).
+    dep_day = _dt.date(2026, 6, 5)
+    dep_tag = f"manual:plan-deposit-{dep_day.isoformat()}"
+    add(
+        account,
+        dep_day,
+        "deposit",
+        "3000.00",
+        estimate_plan_id=deposit_plan.id,
+        estimate_due_date=dep_day,
+        is_estimate=True,
+        external_id=dep_tag,
+    )
+    add(
+        account,
+        dep_day,
+        "buy",
+        "-3000.00",
+        instrument_id=fund.id,
+        quantity=D("3000"),
+        price_native=D("1"),
+        is_estimate=True,
+        external_id=f"{dep_tag}:vmfxx",
+    )
+    session.add(RecurringSkip(plan_id=deposit_plan.id, due_date=_dt.date(2026, 5, 5)))
     # A recent rhythm for "Set up your routine" to suggest from: a EUR 250 Revolut conversion on
     # the 14th of each month, and weekly Monday buys of two funds (all real, settled rows).
     for month in (3, 4, 5, 6):
@@ -1563,6 +1597,10 @@ def _collect(
                 f"/api/holdings/{i}/history?range={r}" for i in ids[:2] for r in HISTORY_RANGES
             ]
             endpoints += [f"/api/transactions/{i}" for i in (1, 2)]
+            endpoints += [
+                f"/api/recurring/plans/{p['id']}/history"
+                for p in client.get("/api/recurring/plans").json()
+            ]
         for path in endpoints:
             if not _selected(path, only):
                 continue

@@ -1,4 +1,4 @@
-import { ChevronDown, Clock, Pencil, Route, Tag, Wallet } from "lucide-react";
+import { Ban, ChevronDown, Clock, Pencil, Route, Tag, Wallet } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { FOLD_KEY_PREFIX } from "../../components/Card";
@@ -9,6 +9,7 @@ import type { TransactionOut } from "../../lib/queries/ledger";
 import type { LedgerMonth } from "../../lib/queries/ledgerAll";
 import type { DepositMatch } from "../../lib/queries/manage";
 import { Chip } from "../../components/Chip";
+import { ToConfirmChip } from "../CurrencyConversions/AutoBadge";
 import { usePersistentState } from "../../lib/usePersistentState";
 import { AutoBadge, autoCaption, autoTitle } from "./EstChip";
 import { formatPrice, formatQuantity, num } from "./numbers";
@@ -36,6 +37,8 @@ export interface PhoneTransactionsProps {
   onOpenRate: (m: DepositMatch) => void;
   onOpenTrail: (kind: TrailKind, id: number) => void;
   onOpenEst: (id: number) => void;
+  /** "Didn't happen" on an unconfirmed run of a recurring plan (deposits included). */
+  onSkip?: (row: TransactionOut) => void;
 }
 
 type RowProps = Omit<PhoneTransactionsProps, "rows" | "months" | "monthLabel"> & {
@@ -68,7 +71,7 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function TxRow({ row: r, currency, depositMap, kindLabel, trailKindOf, onEdit, onOpenRate, onOpenTrail, onOpenEst, open, onToggle }: RowProps) {
+function TxRow({ row: r, currency, depositMap, kindLabel, trailKindOf, onEdit, onOpenRate, onOpenTrail, onOpenEst, onSkip, open, onToggle }: RowProps) {
   const other: Ccy = currency === "EUR" ? "USD" : "EUR";
   const main = num(currency === "EUR" ? r.cash_eur : r.cash_usd);
   const second = num(other === "EUR" ? r.cash_eur : r.cash_usd);
@@ -105,6 +108,8 @@ function TxRow({ row: r, currency, depositMap, kindLabel, trailKindOf, onEdit, o
             <Chip size="sm" tone="accent" outline icon={<Clock aria-hidden />}>
               To confirm
             </Chip>
+          ) : r.plan_run_open ? (
+            <ToConfirmChip />
           ) : r.is_auto ? (
             <AutoBadge planName={r.plan_name} />
           ) : null}
@@ -138,6 +143,11 @@ function TxRow({ row: r, currency, depositMap, kindLabel, trailKindOf, onEdit, o
             {r.is_estimate && (
               <button type="button" className="phone-tx-detail__action phone-tx-detail__action--accent" aria-label="Estimated row: settle it" onClick={() => onOpenEst(r.id)}>
                 <Clock aria-hidden /> Confirm
+              </button>
+            )}
+            {r.plan_run_open && onSkip && (
+              <button type="button" className="phone-tx-detail__action" onClick={() => onSkip(r)}>
+                <Ban aria-hidden /> Didn&apos;t happen
               </button>
             )}
             <button type="button" className="phone-tx-detail__action" aria-label={`Edit transaction ${r.id}`} onClick={() => onEdit(r)}>

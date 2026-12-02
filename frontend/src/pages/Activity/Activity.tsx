@@ -30,7 +30,7 @@ import { useShellStatus } from "../../lib/shell";
 import { usePersistentState, type Validator } from "../../lib/usePersistentState";
 import { Maybe } from "../Periods/Maybe";
 import { useIsPhoneList } from "../../lib/useMediaQuery";
-import { AutoBadge } from "../CurrencyConversions/AutoBadge";
+import { AutoBadge, ToConfirmChip } from "../CurrencyConversions/AutoBadge";
 import { Receipt, ReceiptLine, ReceiptLines } from "../CurrencyConversions/Receipt";
 import { ActivityReceipt } from "./ActivityReceipt";
 import { PhoneActivityList, type PhoneActivityItem } from "./PhoneActivity";
@@ -149,6 +149,7 @@ export function Activity() {
         <span className="activity-page__kinds">
           <KindChip kind={r.kind} />
           <AutoBadge isAuto={r.is_auto} planName={r.plan_name} />
+          {r.plan_run_open && <ToConfirmChip />}
         </span>
       ),
     },
@@ -232,6 +233,7 @@ export function Activity() {
           <>
             <KindChip kind={r.kind} />
             <AutoBadge isAuto={r.is_auto} planName={r.plan_name} />
+            {r.plan_run_open && <ToConfirmChip />}
           </>
         ),
         panel: <ActivityReceipt r={r} />,
