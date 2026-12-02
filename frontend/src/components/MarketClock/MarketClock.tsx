@@ -239,7 +239,8 @@ export function useClockModel(
   if (span && span.end - span.start <= 8 * HOUR)
     for (let t = firstFullHour(span.start, timeZone); t < span.end - 1000; t += HOUR)
       if (t > span.start + 1000) ticks.push((t - span.start) / (span.end - span.start));
-  const copy = clockLabel({ open, remaining, bellRang, phase, target: view.target, now, timeZone, extended: extendedNow(freshness.session_phases, now.getTime()) });
+  const extended = open ? null : extendedNow(freshness.session_phases, now.getTime());
+  const copy = clockLabel({ open, remaining, bellRang, phase, target: view.target, now, timeZone, extended });
   const label = copy.long;
   const soon = remaining != null && remaining <= SOON;
   const last = remaining != null && remaining <= MINUTE;
@@ -251,9 +252,16 @@ export function useClockModel(
       ? formatWeekdayTime(at, timeZone)
       : formatTime(new Date(at), timeZone);
   // From the bell until the server's next word: "Closing…" / "Opening", never a stale "Open".
-  const stateWord = phase === "closing" ? "Closing…" : phase === "opening" ? "Opening" : view.state;
+  // An extended session names itself ("After hours"), never a plain "Closed" beside its own head.
+  const stateWord = phase === "closing" ? "Closing…" : phase === "opening" ? "Opening" : (extended?.label ?? view.state);
   const sentence = [
-    phase === "closing" ? "Market closing: the closing prices are being settled." : phase === "opening" ? "Market opening." : `Market ${view.state.toLowerCase()}.`,
+    phase === "closing"
+      ? "Market closing: the closing prices are being settled."
+      : phase === "opening"
+        ? "Market opening."
+        : extended
+          ? `${extended.label} trading; the regular market is closed.`
+          : `Market ${view.state.toLowerCase()}.`,
     remaining != null && bellTime ? `${open ? "Closes" : "Opens"} at ${bellTime}, in ${spoken(remaining)}.` : view.next ? `${view.next}.` : "",
   ]
     .filter(Boolean)
@@ -264,7 +272,7 @@ export function useClockModel(
   const bandsNote = bands.length ? bandsCaption(closeHourLabel(freshness.last_close_at, timeZone)) : null;
 
   // The big number counts to the next open; in an extended phase the head names the phase, so say what the digits count.
-  const digitsNote = !open && parts && !label.startsWith("Until") && extendedNow(freshness.session_phases, now.getTime()) ? "until the market opens" : null;
+  const digitsNote = !open && parts && !label.startsWith("Until") && extended ? "until the market opens" : null;
 
   return { view, open, remaining, parts, progress, span, ticks, bands, bandsNote, digitsNote, rung, bellRang, phase, label, short: copy.short, stateWord, soon, last, bellTime, sentence, still, now, timeZone };
 }
