@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { Money } from "../../components/Money";
 import type { StatItem } from "../../components/StatStrip";
 import { formatNumber } from "../../lib/format";
-import { useFxCosts, type FxCostsDto, type FxCostSummaryDto } from "../../lib/queries/fxCosts";
+import { useFxCosts, type FxCostDirection, type FxCostsDto, type FxCostSummaryDto } from "../../lib/queries/fxCosts";
 import { toNum } from "../../lib/queries/portfolio";
 import type { FxConversion } from "../../lib/queries/manage";
 import { offPctText, providerLabel } from "./matching";
@@ -12,8 +12,8 @@ import { offPctText, providerLabel } from "./matching";
  * all-in rate on the fold headers and the cost in each row's sub line. Every figure is the
  * server's (`/api/fx-conversions/costs`); the deep dive lives on the Currency page.
  */
-export function useCostsAll(): FxCostsDto | undefined {
-  return useFxCosts("EUR", "all").data;
+export function useCostsAll(direction?: FxCostDirection): FxCostsDto | undefined {
+  return useFxCosts("EUR", "all", direction).data;
 }
 
 /** The extra stat-strip tiles: total cost and the average distance from the ECB reference. */
