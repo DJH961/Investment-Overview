@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { ChevronRight } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { Link, type To } from "react-router";
 import "./Receipt.scss";
 
@@ -21,55 +21,109 @@ export function Receipt({ children, className }: { children: ReactNode; classNam
 }
 
 /**
- * The desktop opened row, in the Holdings peek's three zones: a small picture of the figures on
- * the left, the facts as label-over-value pairs in the middle, the buttons stacked on the right.
- * `after` (the trail) opens under all three at full width.
+ * The desktop opened row (7.4.1, third round): one band across the whole row, its facts laid on
+ * the page's own columns. The caller names the grid: `columns` (a `grid-template-columns`, e.g.
+ * the table's measured widths) and `areas` (a `grid-template-areas` row that places each fact by
+ * its `area` and the buttons in "actions"); a page may instead set `--receipt-cols` and
+ * `--receipt-areas` from its stylesheet. `table` pads every cell like a table cell, so the facts
+ * line up with the column text above. `note` is a muted line under the buttons; `after` (the
+ * trail) opens under the band at full width.
  */
 export function ReceiptPanel({
-  graphic,
-  caption,
   children,
   actions,
+  note,
   after,
+  columns,
+  areas,
+  table = false,
 }: {
-  graphic?: ReactNode;
-  caption?: ReactNode;
   children: ReactNode;
   actions: ReactNode;
+  note?: ReactNode;
   after?: ReactNode;
+  columns?: string;
+  areas?: string;
+  table?: boolean;
 }) {
+  const style = {
+    ...(columns ? { "--receipt-cols": columns } : {}),
+    ...(areas ? { "--receipt-areas": areas } : {}),
+  } as CSSProperties;
   return (
-    <div className="receipt-panel">
-      <div className={clsx("receipt-panel__zones", !graphic && "receipt-panel__zones--plain")}>
-        {graphic && <div className="receipt-panel__graphic">{graphic}</div>}
-        <div className="receipt-panel__main">
-          {caption && <p className="receipt-panel__caption">{caption}</p>}
-          <dl className="receipt-panel__facts">{children}</dl>
+    <div className={clsx("receipt-panel", table && "receipt-panel--table")} style={style}>
+      <div className="receipt-panel__band">
+        {children}
+        <div className="receipt-panel__actions">
+          <div className="receipt-panel__buttons">{actions}</div>
+          {note && <p className="receipt-panel__note">{note}</p>}
         </div>
-        <div className="receipt-panel__actions">{actions}</div>
       </div>
-      {after}
+      {after && <div className="receipt-panel__after">{after}</div>}
     </div>
   );
 }
 
-/** One label-over-value fact in a `ReceiptPanel`. `wide` spans the facts grid. */
+/**
+ * One label-over-value fact in a `ReceiptPanel`, placed in the grid area `area`. `end` right-aligns
+ * it (under a column of figures); `sub` is a small muted line under the value.
+ */
 export function ReceiptFact({
   label,
   children,
   tone,
-  wide = false,
+  area,
+  end = false,
+  sub,
 }: {
   label: ReactNode;
   children: ReactNode;
   tone?: "muted" | "neg" | "reference";
-  wide?: boolean;
+  area?: string;
+  end?: boolean;
+  sub?: ReactNode;
 }) {
   return (
-    <div className={clsx("receipt-panel__fact", wide && "receipt-panel__fact--wide", tone === "reference" && "receipt-panel__fact--reference")}>
+    <dl
+      className={clsx("receipt-panel__fact", end && "receipt-panel__fact--end", tone === "reference" && "receipt-panel__fact--reference")}
+      style={area ? { gridArea: area } : undefined}
+    >
       <dt className="receipt-panel__key">{label}</dt>
       <dd className={clsx("receipt-panel__value", tone && tone !== "reference" && `receipt-panel__value--${tone}`)}>{children}</dd>
-    </div>
+      {sub && <dd className="receipt-panel__sub">{sub}</dd>}
+    </dl>
+  );
+}
+
+/**
+ * A description in a panel fact: one line, cut with an ellipsis, and "Show more" at its end only
+ * when the line really is cut; opened, the text wraps in place.
+ */
+export function ReceiptPanelText({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const [cut, setCut] = useState(false);
+  const ref = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || open) return;
+    const check = () => setCut(el.scrollWidth > el.clientWidth + 1);
+    check();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [open, text]);
+  return (
+    <span className={clsx("receipt-panel__desc", open && "receipt-panel__desc--open")}>
+      <span ref={ref} className={clsx("receipt-panel__text", !open && "receipt-panel__text--clamped")}>
+        {text}
+      </span>
+      {(cut || open) && (
+        <button type="button" className="receipt-panel__more" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          {open ? "Show less" : "Show more"}
+        </button>
+      )}
+    </span>
   );
 }
 

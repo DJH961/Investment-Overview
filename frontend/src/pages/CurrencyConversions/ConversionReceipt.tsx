@@ -11,7 +11,6 @@ import type { FxConversion } from "../../lib/queries/manage";
 import { autoCaption } from "./AutoBadge";
 import { directionOf } from "./directionOf";
 import { offPctText } from "./matching";
-import { RateStrip } from "./RateStrip";
 import {
   Receipt,
   ReceiptActions,
@@ -140,44 +139,43 @@ export function ConversionReceipt({
     ));
 
   if (layout === "panel") {
-    const ecb = c.ecb_rate ? Number(c.ecb_rate) : null;
+    // One band; the page's stylesheet (`.conv__receipt`) lays the areas on the list's columns:
+    // fees | used for | your rate | ECB rate | cost vs ECB | the buttons, under them the caption.
+    const hasFees = fees > 0 || feesUsd > 0;
+    const panelCaption = [
+      c.is_auto ? `${autoCaption(c.plan_name)}.` : null,
+      c.is_estimate ? "Estimated until you confirm." : null,
+    ].filter(Boolean);
     return (
       <ReceiptPanel
-        caption={caption || undefined}
-        graphic={
-          ecb !== null ? (
-            <RateStrip rate={rate} allIn={allIn} ecb={ecb} ecbLabel={ecbLabel} costly={cost !== null && cost < 0} />
+        actions={buttons}
+        note={
+          panelCaption.length > 0 || note ? (
+            <>
+              {panelCaption.join(" ")}
+              {/* Wide rows show the note in their header already. */}
+              {note && <span className="conv__receipt-note">{` ${note}`}</span>}
+            </>
           ) : undefined
         }
-        actions={buttons}
         after={trailNode || undefined}
       >
-        {ecb === null && (
-          <>
-            <ReceiptFact label="Your rate">{formatNumber(rate, 4)}</ReceiptFact>
-            {allIn !== null && <ReceiptFact label="After fees">{formatNumber(allIn, 4)}</ReceiptFact>}
-            <ReceiptFact label="ECB rate" tone="reference">
-              Not published
-            </ReceiptFact>
-          </>
-        )}
-        <ReceiptFact label="Cost vs ECB" tone={costTone}>
-          {costNode}
+        <ReceiptFact label="Fees" area="fees" tone={hasFees ? undefined : "muted"}>
+          {hasFees ? feesNode : "None"}
         </ReceiptFact>
-        {(fees > 0 || feesUsd > 0) && <ReceiptFact label="Fees">{feesNode}</ReceiptFact>}
-        {kept > 0 && (
-          <ReceiptFact label="Kept in your USD account">
-            <Money amount={kept} currency="USD" />
-          </ReceiptFact>
-        )}
-        <ReceiptFact label={usedLabel} tone={usedTone}>
+        {/* What it kept in the USD account is the row's own line (KeptSplit): not repeated here. */}
+        <ReceiptFact label={usedLabel} area="used" tone={usedTone}>
           {usedNode}
         </ReceiptFact>
-        {note && (
-          <ReceiptFact label="Note" wide>
-            {note}
-          </ReceiptFact>
-        )}
+        <ReceiptFact label="Your rate" area="rate" sub={allIn !== null ? `all-in ${formatNumber(allIn, 4)}` : undefined}>
+          {formatNumber(rate, 4)}
+        </ReceiptFact>
+        <ReceiptFact label="ECB rate" area="ecb" tone="reference" sub={c.ecb_rate ? ecbDay : undefined}>
+          {c.ecb_rate ? formatNumber(Number(c.ecb_rate), 4) : "Not published"}
+        </ReceiptFact>
+        <ReceiptFact label="Cost vs ECB" area="cost" tone={costTone}>
+          {costNode}
+        </ReceiptFact>
       </ReceiptPanel>
     );
   }

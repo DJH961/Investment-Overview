@@ -1,25 +1,23 @@
 @use "../../styles/mixins" as m;
 
-// Desktop receipt picture for a deposit: one bar split by the conversions that paid for it
-// (ink, a hairline gap between them), the part at the ECB rate hatched; the list under it
-// names each part. Shape (solid vs hatched) and the words carry the meaning, not color.
+// "Paid from" in the desktop opened row: a tight list of compact conversion links
+// ("Nov 3 · $1,501.63 ›") and the part at the ECB rate. With two parts or more, a thin bar
+// under them shows the split (ink for conversions, hatched for the ECB part): shape and the words
+// carry the meaning, not color.
 .paid-split {
-  display: flex;
+  // As wide as its list, so the bar spans exactly the links under it.
+  display: inline-flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-width: 0;
-
-  &__title {
-    margin: 0;
-    color: var(--color-muted);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
-  }
+  max-width: 100%;
 
   &__bar {
     display: flex;
     gap: calc(var(--border-width) * 2);
     height: var(--space-1);
+    // Under the links, so their line stays level with the other values.
+    margin: calc(var(--space-1) / 2) 0;
     overflow: hidden;
     border-radius: var(--radius-full);
     background: var(--color-surface);
@@ -43,32 +41,40 @@
   &__list {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: calc(var(--space-1) / 2);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
+  // Side by side when the band has room: one line for several conversions.
+  &--row &__list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0 var(--space-5);
+  }
+
   &__item {
     display: flex;
     align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-3);
     min-width: 0;
-    font-size: var(--font-size-sm);
+    white-space: nowrap;
 
+    // May wrap on a narrow column: only the links set the column's least width.
     &--ecb {
+      display: block;
       color: var(--color-muted);
       font-style: italic;
+      white-space: normal;
     }
   }
 
   &__link {
     display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
+    align-items: baseline;
     min-width: 0;
     color: var(--color-accent);
+    font-variant-numeric: tabular-nums;
     text-decoration: none;
 
     &:hover {
@@ -80,17 +86,17 @@
     }
   }
 
+  &__dot {
+    padding: 0 var(--space-1);
+    color: var(--color-muted);
+  }
+
   &__chevron {
+    flex: none;
+    align-self: center;
     width: var(--icon-sm);
     height: var(--icon-sm);
-  }
-
-  &__amount {
-    font-variant-numeric: tabular-nums;
-  }
-
-  &__more {
-    color: var(--color-muted);
+    margin-left: calc(var(--space-1) / 2);
   }
 
   &__show {

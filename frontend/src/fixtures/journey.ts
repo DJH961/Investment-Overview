@@ -613,6 +613,31 @@ function withCashedOut(body: unknown, data: Obj, periods: boolean): unknown {
   return { ...b, EUR: add(b.EUR, "EUR"), USD: add(b.USD, "USD") };
 }
 
+/**
+ * The stress book's May deposit as a plan-added row with a long description, so the opened row
+ * shows the "Added by" fact and a description cut with "Show more".
+ */
+function withAutoDeposit(body: unknown, data: Obj): unknown {
+  if (bookOf(data) !== "stress") return body;
+  const b = body as Record<"EUR" | "USD", Obj & { rows?: Obj[] }>;
+  if (!b?.EUR?.rows || !b.USD?.rows) return body;
+  const mark = (side: Obj & { rows?: Obj[] }) => ({
+    ...side,
+    rows: side.rows!.map((r) =>
+      r.date === "2026-05-05" && r.kind === "deposit"
+        ? {
+            ...r,
+            is_auto: true,
+            plan_name: "Deposit plan, every month",
+            description:
+              "Monthly transfer from the Revolut savings pocket to the brokerage account, booked by the broker two days after the conversion settled",
+          }
+        : r,
+    ),
+  });
+  return { ...b, EUR: mark(b.EUR), USD: mark(b.USD) };
+}
+
 function withTranches(body: unknown, data: Obj): unknown {
   const b = body as { rows?: (Obj & { cost_native: string; gain_native: string; acquired_on: string })[]; symbol?: string };
   if (!b?.rows) return body;
@@ -770,7 +795,7 @@ export function journeyExtend(path: string, body: unknown, data: Obj): unknown {
   if (path === "/api/fx-conversions") return withDirection(body, data);
   if (path === "/api/overview/both") return withLifetime(body, data);
   if (path === "/api/holdings/both") return withHoldingsRate(body, data);
-  if (path === "/api/deposits/both") return withCashedOut(body, data, false);
+  if (path === "/api/deposits/both") return withAutoDeposit(withCashedOut(body, data, false), data);
   if (path.startsWith("/api/periods/")) return withCashedOut(body, data, true);
   if (path === "/api/diagnostics") return withDiagnostics(body, data);
   if (/^\/api\/holdings\/\d+\/tranches$/.test(path)) return withTranches(body, data);
