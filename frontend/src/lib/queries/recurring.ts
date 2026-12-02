@@ -74,7 +74,7 @@ export function usePlanAction() {
   });
 }
 
-/** "Didn't happen": delete a due date's estimated rows for good, or bring them back (undo). */
+/** "Skip": delete a due date's estimated rows for good, or bring them back (undo). */
 export function useSkipRun() {
   const qc = useQueryClient();
   return useMutation({

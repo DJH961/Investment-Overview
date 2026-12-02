@@ -6,7 +6,7 @@ import { SettleSheet } from "../SettleSheet";
 import "./ReminderCard.scss";
 
 /**
- * The one entry point for estimated rows from recurring plans ("To confirm"): a line per plan
+ * The one entry point for estimated rows from recurring plans ("To review"): a line per plan
  * that says what input is needed ("Revolut conversion, 1 Dec: type what you received"), never a
  * line per row, and nothing at all for deposits. One sentence says what to do. Each line opens
  * the quick-settle sheet on that plan's drafts: you always see the numbers before they are
@@ -21,9 +21,9 @@ export function ReminderCard({ planId }: { planId?: number }) {
   const rowsOf = (id: number | null, kind: "buy" | "conversion") =>
     data.rows.filter((r) => r.plan_id === id && (kind === "buy") === (r.row_type === "transaction"));
   return (
-    <section className="reminder-card" aria-label="Estimated rows to confirm">
+    <section className="reminder-card" aria-label="Estimated rows to review">
       <h2 className="reminder-card__title">
-        <ClipboardCheck aria-hidden /> {count} to confirm
+        <ClipboardCheck aria-hidden /> {count} to review
       </h2>
       <p className="reminder-card__hint">
         Your plan added {count === 1 ? "this entry" : "these entries"} with estimated figures. Confirm each with what your broker shows, or import the broker&apos;s file.

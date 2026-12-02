@@ -12,7 +12,7 @@ export interface ConfirmEstimateTarget {
 /**
  * Saving an edit of an estimated entry does not confirm it. This follow-up asks once, right after
  * the save: "Confirm with these figures?". One tap confirms the row exactly as it was just saved;
- * "Not yet" leaves it as "To confirm".
+ * "Not yet" leaves it as "To review".
  */
 export function ConfirmEstimate({ target, onClose }: { target: ConfirmEstimateTarget | null; onClose: () => void }) {
   const settle = useSettle();
@@ -35,7 +35,7 @@ export function ConfirmEstimate({ target, onClose }: { target: ConfirmEstimateTa
       open={target !== null}
       onOpenChange={(o) => !o && onClose()}
       title="Confirm with these figures?"
-      description="You changed an estimated entry. Saving did not confirm it: it still reads To confirm. If these are the figures your broker or provider shows, confirm it now."
+      description="You changed an estimated entry. Saving did not confirm it: it still reads To review. If these are the figures your broker or provider shows, confirm it now."
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>

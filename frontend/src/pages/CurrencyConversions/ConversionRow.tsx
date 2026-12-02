@@ -208,7 +208,6 @@ export function ConversionRow({
           <ConversionReceipt
             c={c}
             layout="panel"
-            onSettle={onSettle}
             onEdit={onEdit}
             cashOut={cashOut}
             initialTrail={initialTrail}

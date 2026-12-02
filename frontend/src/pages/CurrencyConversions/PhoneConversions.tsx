@@ -107,7 +107,6 @@ function PhoneConversionRow({
         <div className="phone-conv__panel">
           <ConversionReceipt
             c={c}
-            onSettle={onSettle}
             onEdit={onEdit}
             cashOut={cashOut}
             initialTrail={initialTrail}

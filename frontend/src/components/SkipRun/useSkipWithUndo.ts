@@ -3,8 +3,8 @@ import { useSkipRun } from "../../lib/queries/recurring";
 import { useToast } from "../Toast";
 
 /**
- * "Didn't happen": one tap deletes the estimated run for good, then a short toast offers Undo.
- * The one place every "To confirm" entry point (sheet, plan page, opened entries) skips through.
+ * "Skip": one tap deletes the estimated run for good, then a short toast offers Undo.
+ * The one place every "To review" entry point (sheet, plan page, opened entries) skips through.
  */
 export function useSkipWithUndo() {
   const skip = useSkipRun();

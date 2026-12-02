@@ -2,7 +2,6 @@ import { Check, Pencil, Route } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
 import { Button } from "../../components/Button";
-import { SkipRunButton } from "../../components/SkipRun/SkipRunButton";
 import { CashOutCard } from "../../components/CashOutCard";
 import { Money } from "../../components/Money";
 import { TrailPanel } from "../../components/MoneyTrail";
@@ -56,7 +55,6 @@ function shortDay(iso: string): string {
  */
 export function ConversionReceipt({
   c,
-  onSettle,
   onEdit,
   cashOut,
   initialTrail = false,
@@ -64,7 +62,6 @@ export function ConversionReceipt({
   layout = "phone",
 }: {
   c: FxConversion;
-  onSettle?: () => void;
   onEdit?: () => void;
   cashOut?: CashOutOut | null;
   initialTrail?: boolean;
@@ -117,15 +114,10 @@ export function ConversionReceipt({
   );
   const buttons = (
     <>
-      {c.is_estimate && onSettle && (
-        <Button size="sm" variant={layout === "panel" ? "primary" : "secondary"} leftIcon={<Check aria-hidden />} onClick={onSettle}>
-          Confirm
-        </Button>
-      )}
-      {c.is_estimate && c.plan_id != null && c.plan_due_date && <SkipRunButton planId={c.plan_id} due={c.plan_due_date} />}
+      {/* One action in one spot: an estimate opens the form whose banner offers Confirm / Skip. */}
       {onEdit && (
-        <Button size="sm" variant="secondary" leftIcon={<Pencil aria-hidden />} onClick={onEdit}>
-          Edit
+        <Button size="sm" variant="secondary" leftIcon={c.is_estimate ? <Check aria-hidden /> : <Pencil aria-hidden />} onClick={onEdit}>
+          {c.is_estimate ? "Review" : "Edit"}
         </Button>
       )}
       <Button size="sm" variant="secondary" leftIcon={<Route aria-hidden />} aria-expanded={trail} onClick={() => setTrail((t) => !t)}>
@@ -150,7 +142,7 @@ export function ConversionReceipt({
     // One band; the page's stylesheet (`.conv__receipt`) lays the areas on the list's columns:
     // fees | used for | your rate | ECB rate | cost vs ECB | the buttons, under them the caption.
     // One strip, in reading order: your rate, the ECB benchmark, what the gap cost, the fees,
-    // what the dollars paid for, then who added it and the note. The "To confirm" chip in the
+    // what the dollars paid for, then who added it and the note. The "To review" chip in the
     // row header already says it is estimated.
     const hasFees = fees > 0 || feesUsd > 0;
     return (

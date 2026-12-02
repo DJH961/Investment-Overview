@@ -32,7 +32,7 @@ const STATUS = {
 export function Recurring() {
   const plans = usePlans();
   const estimates = useEstimates();
-  /** Items waiting for this plan (the same count the "To confirm" card lists). */
+  /** Items waiting for this plan (the same count the "To review" card lists). */
   const toConfirm = (planId: number) =>
     (estimates.data?.groups ?? []).filter((g) => g.plan_id === planId).reduce((n, g) => n + g.count, 0);
   const action = usePlanAction();
@@ -109,9 +109,9 @@ export function Recurring() {
                 </div>
                 <span className="recurring-page__plan-chips">
                   {toConfirm(p.id) > 0 && (
-                    <Link to={`/recurring/${p.id}`} className="recurring-page__plan-confirm" aria-label={`${toConfirm(p.id)} to confirm for this plan`}>
+                    <Link to={`/recurring/${p.id}`} className="recurring-page__plan-confirm" aria-label={`${toConfirm(p.id)} to review for this plan`}>
                       <Chip size="sm" tone="estimate" icon={<Clock aria-hidden />}>
-                        {toConfirm(p.id)} to confirm
+                        {toConfirm(p.id)} to review
                       </Chip>
                     </Link>
                   )}

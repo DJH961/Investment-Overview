@@ -171,7 +171,7 @@ function SettleSheetBody({ rows, onClose }: SettleSheetProps) {
       },
     );
 
-  // "Didn't happen" removes every row of this due date, so the next draft is the next due date.
+  // "Skip" removes every row of this due date, so the next draft is the next due date.
   const skip = () => {
     if (row.plan_id == null || !row.due_date) return;
     const nextIndex = rows.findIndex((r, i) => i > index && !(r.plan_id === row.plan_id && r.due_date === row.due_date));
@@ -289,11 +289,11 @@ function SettleSheetBody({ rows, onClose }: SettleSheetProps) {
         )}
         <div className="settle-sheet__actions">
           <Button variant="primary" size="lg" fullWidth leftIcon={<Check aria-hidden />} loading={settle.isPending} onClick={save}>
-            {last ? "Save" : `Save, next: ${titleOf(next!)}`}
+            {last ? "Confirm" : `Confirm, next: ${titleOf(next!)}`}
           </Button>
           {row.plan_id != null && row.due_date && (
             <Button variant="ghost" fullWidth leftIcon={<Ban aria-hidden />} loading={skipper.pending} onClick={skip}>
-              Didn&apos;t happen
+              Skip
             </Button>
           )}
         </div>

@@ -240,21 +240,21 @@ describe("SettleSheet", () => {
     await userEvent.click(screen.getByRole("button", { name: /Total: decrease by 0\.01/ }));
     expect(screen.getByRole("button", { name: /Shares: 0\.7695/ })).toBeInTheDocument();
     expect(screen.getByText(/259\.8960/)).toBeInTheDocument(); // 199.99 / 0.7695
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
     const body = JSON.parse(String(post?.[1]?.body));
     expect(body.rows[0]).toMatchObject({ row_type: "transaction", id: 9, price: "259.896036", quantity: "0.7695", total: "199.99" });
   });
 
-  it("skips the whole due date with Didn't happen and offers Undo", async () => {
+  it("skips the whole due date with Skip and offers Undo", async () => {
     const fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
       new Response(JSON.stringify(init?.method === "POST" ? { removed: 1 } : {}), { status: 200 }),
     );
     vi.stubGlobal("fetch", fetchMock);
     const onClose = vi.fn();
     wrap(<SettleSheet rows={[{ ...buyDraft, plan_id: 3, due_date: "2026-06-25" }]} onClose={onClose} />);
-    await userEvent.click(await screen.findByRole("button", { name: /Didn't happen/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /Skip/ }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
     expect(String(post?.[0])).toContain("/api/recurring/plans/3/skip");
@@ -270,7 +270,7 @@ describe("SettleSheet", () => {
     wrap(<SettleSheet rows={[buyDraft]} onClose={() => undefined} />);
     await userEvent.click(await screen.findByRole("button", { name: "Edit price" }));
     await userEvent.click(screen.getByRole("button", { name: /Price per share \(typed\): increase by 0\.0001/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(true));
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
     expect(JSON.parse(String(post?.[1]?.body)).rows[0]).toMatchObject({ price: "259.9035", quantity: "0.7695", total: "200.00" });

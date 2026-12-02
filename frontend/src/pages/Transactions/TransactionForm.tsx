@@ -83,7 +83,7 @@ export interface TransactionFormProps {
   onSubmit: (body: TransactionWrite) => void;
   onCancel: () => void;
   onDelete?: () => void;
-  /** Shown at the top: an unconfirmed plan entry's banner (Confirm / Didn't happen). */
+  /** Shown at the top: an unconfirmed plan entry's banner (Confirm / Skip). */
   banner?: ReactNode;
 }
 

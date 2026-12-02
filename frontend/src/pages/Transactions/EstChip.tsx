@@ -9,7 +9,7 @@ export function EstChip({ onOpen }: { onOpen: () => void }) {
   return (
     <button type="button" className="est-chip" aria-label="Estimated row: settle it" onClick={onOpen}>
       <Chip size="sm" tone="accent" outline icon={<Clock aria-hidden />}>
-        To confirm
+        To review
       </Chip>
     </button>
   );

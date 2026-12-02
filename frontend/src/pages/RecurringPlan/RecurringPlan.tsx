@@ -61,7 +61,7 @@ function SummaryCard({ data }: { data: PlanHistory }) {
               <span className="recurring-plan__money">{money(s.received_total, "USD")}</span>
             </Stat>
           )}
-          {s.skipped > 0 && <Stat label="Skipped (didn't happen)">{s.skipped}</Stat>}
+          {s.skipped > 0 && <Stat label="Skipped">{s.skipped}</Stat>}
         </dl>
       )}
     </Card>
@@ -233,7 +233,7 @@ export function RecurringPlan() {
               description={plan.next_due ? `The first run is due ${formatDate(plan.next_due)}. It appears here as an estimate once its price has settled.` : "This plan has not added anything."}
             />
           ) : (
-            <RunHistory planId={plan.id} rows={data.rows} skipped={data.skipped} />
+            <RunHistory rows={data.rows} skipped={data.skipped} />
           )}
         </Card>
         <div className="recurring-plan__side">

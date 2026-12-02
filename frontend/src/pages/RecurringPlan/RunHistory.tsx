@@ -1,10 +1,9 @@
-import { Ban, ChevronRight, CircleCheck, CircleOff, Clock, ExternalLink } from "lucide-react";
+import { Check, ChevronRight, CircleCheck, CircleOff, Clock, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { Button } from "../../components/Button";
+import { LinkButton } from "../../components/Button";
 import { Chip } from "../../components/Chip";
 import { Sheet } from "../../components/Sheet";
-import { useSkipWithUndo } from "../../components/SkipRun/useSkipWithUndo";
 import { formatDate, formatMoney, formatNumber } from "../../lib/format";
 import { useIsPhone } from "../../lib/useMediaQuery";
 import type { PlanHistoryRow } from "../../lib/queries/recurring";
@@ -65,16 +64,10 @@ function OpenLink({ row }: { row: PlanHistoryRow }) {
   );
 }
 
-interface Skipping {
-  planId: number;
-  skipRun: (planId: number, due: string, onDone?: () => void) => void;
-  pending: boolean;
-}
+/** Only an estimate that a plan wrote can be confirmed or skipped (a confirmed run is real). */
+const toConfirm = (run: Run) => run.estimate && !run.skipped && run.rows.length > 0;
 
-/** Only an estimate that a plan wrote can be skipped (a confirmed run is real). */
-const skippable = (run: Run) => run.estimate && !run.skipped && run.due !== null;
-
-function DesktopRuns({ runs, skipping }: { runs: Run[]; skipping: Skipping }) {
+function DesktopRuns({ runs }: { runs: Run[] }) {
   return (
     <table className="recurring-plan__table">
       <caption className="recurring-plan__sr">Every run of this plan, newest first</caption>
@@ -97,7 +90,7 @@ function DesktopRuns({ runs, skipping }: { runs: Run[]; skipping: Skipping }) {
             <td className="recurring-plan__date">{formatDate(run.date)}</td>
             <td>
               {run.skipped ? (
-                <span className="recurring-plan__basis">Didn&apos;t happen</span>
+                <span className="recurring-plan__basis">Nothing was added</span>
               ) : (
                 <ul className="recurring-plan__run-legs">
                   {run.rows.map((r) => (
@@ -114,10 +107,10 @@ function DesktopRuns({ runs, skipping }: { runs: Run[]; skipping: Skipping }) {
               <RunStatus run={run} />
             </td>
             <td className="recurring-plan__num">
-              {skippable(run) && (
-                <Button size="sm" variant="ghost" leftIcon={<Ban aria-hidden />} loading={skipping.pending} onClick={() => skipping.skipRun(skipping.planId, run.due!)}>
-                  Didn&apos;t happen
-                </Button>
+              {toConfirm(run) && (
+                <LinkButton size="sm" variant="secondary" leftIcon={<Check aria-hidden />} to={runHref(run.rows.find((r) => r.is_estimate) ?? run.rows[0]!)}>
+                  Review
+                </LinkButton>
               )}
             </td>
           </tr>
@@ -127,11 +120,11 @@ function DesktopRuns({ runs, skipping }: { runs: Run[]; skipping: Skipping }) {
   );
 }
 
-function PhoneRuns({ runs, skipping }: { runs: Run[]; skipping: Skipping }) {
+function PhoneRuns({ runs }: { runs: Run[] }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState<Run | null>(null);
-  // A confirmed single-leg run goes straight to its entry; an estimate opens the choices (entry, skip).
-  const tap = (run: Run) => (!run.estimate && run.rows.length === 1 ? navigate(runHref(run.rows[0]!)) : setOpen(run));
+  // A confirmed single-leg run goes straight to its entry; a run of several rows lists them.
+  const tap = (run: Run) => (run.rows.length === 1 ? navigate(runHref(run.rows[0]!)) : setOpen(run));
   return (
     <>
       <ul className="recurring-plan__runs" aria-label="Every run of this plan, newest first">
@@ -175,27 +168,14 @@ function PhoneRuns({ runs, skipping }: { runs: Run[]; skipping: Skipping }) {
             </li>
           ))}
         </ul>
-        {open && skippable(open) && (
-          <Button
-            variant="secondary"
-            fullWidth
-            leftIcon={<Ban aria-hidden />}
-            loading={skipping.pending}
-            onClick={() => skipping.skipRun(skipping.planId, open.due!, () => setOpen(null))}
-          >
-            Didn&apos;t happen
-          </Button>
-        )}
       </Sheet>
     </>
   );
 }
 
 /** The plan's runs, one row per run: a table on desktop, a compact tappable list on phones. */
-export function RunHistory({ planId, rows, skipped }: { planId: number; rows: readonly PlanHistoryRow[]; skipped: readonly string[] }) {
+export function RunHistory({ rows, skipped }: { rows: readonly PlanHistoryRow[]; skipped: readonly string[] }) {
   const phone = useIsPhone();
-  const { skipRun, pending } = useSkipWithUndo();
-  const skipping: Skipping = { planId, skipRun, pending };
   const runs = groupRuns(rows, skipped);
-  return phone ? <PhoneRuns runs={runs} skipping={skipping} /> : <DesktopRuns runs={runs} skipping={skipping} />;
+  return phone ? <PhoneRuns runs={runs} /> : <DesktopRuns runs={runs} />;
 }

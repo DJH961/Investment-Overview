@@ -16,11 +16,11 @@ export interface EstimateBannerProps {
   onDone: () => void;
 }
 
-/** "Added by your monthly buy plan" as "Estimated by your monthly buy plan". */
+/** "Your monthly buy plan" as the banner sentence. */
 export function estimatedBy(planName: string | null | undefined): string {
   const m = /^(\w+) plan, every (day|week|month)$/i.exec(planName ?? "");
-  if (m) return `Estimated by your ${{ day: "daily", week: "weekly", month: "monthly" }[m[2]!.toLowerCase() as "day" | "week" | "month"]} ${m[1]!.toLowerCase()} plan`;
-  return "Estimated by a recurring plan";
+  if (m) return `Added automatically by your ${{ day: "daily", week: "weekly", month: "monthly" }[m[2]!.toLowerCase() as "day" | "week" | "month"]} ${m[1]!.toLowerCase()} plan: check the figures`;
+  return "Added automatically by a recurring plan: check the figures";
 }
 
 /**
@@ -53,7 +53,7 @@ export function EstimateBanner({ rowType, id, planId, dueDate, planName, onDone 
         </Button>
         {planId != null && dueDate && (
           <Button size="sm" variant="secondary" leftIcon={<Ban aria-hidden />} loading={skipper.pending} onClick={() => skipper.skipRun(planId, dueDate, onDone)}>
-            Didn&apos;t happen
+            Skip
           </Button>
         )}
       </div>

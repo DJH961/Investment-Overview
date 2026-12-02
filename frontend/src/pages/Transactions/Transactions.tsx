@@ -1,4 +1,4 @@
-import { ArrowDownUp, Pencil, Plus, Search, SlidersHorizontal, Tag, Upload } from "lucide-react";
+import { ArrowDownUp, Check, Pencil, Plus, Search, SlidersHorizontal, Tag, Upload } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Button } from "../../components/Button";
@@ -38,7 +38,6 @@ import { ToConfirmChip } from "../CurrencyConversions/AutoBadge";
 import { ReminderCard } from "../../components/ReminderCard";
 import { SettleSheet } from "../../components/SettleSheet";
 import { ConfirmEstimate } from "../../components/ConfirmEstimate";
-import { useSkipWithUndo } from "../../components/SkipRun/useSkipWithUndo";
 import { EstimateBanner } from "../../components/EstimateBanner";
 import { useShellStatus } from "../../lib/shell";
 import { useDebouncedValue } from "../../lib/useDebouncedValue";
@@ -229,7 +228,6 @@ export function Transactions() {
   const fxPool = useFxPool();
   const fxConversions = useFxConversions();
   const est = useEstimateQueue();
-  const skipper = useSkipWithUndo();
   // Saving an edit of an estimate does not confirm it: offer that once, with the saved figures.
   const [offerConfirm, setOfferConfirm] = useState<number | null>(null);
   const depositMap = useMemo(() => depositsById(fxPool.data?.deposits ?? []), [fxPool.data]);
@@ -276,7 +274,7 @@ export function Transactions() {
   const editingId = editing && editing !== "new" ? editing.id : null;
   useEffect(() => {
     if (editingId === null || editSeen === null || String(editingId) !== editSeen) return;
-    document.querySelector(`[aria-label="Edit transaction ${editingId}"]`)?.scrollIntoView?.({ block: "center" });
+    document.querySelector(`[aria-label$=" transaction ${editingId}"]`)?.scrollIntoView?.({ block: "center" });
   }, [editingId, editSeen]);
 
   const closeForm = () => {
@@ -378,7 +376,12 @@ export function Transactions() {
               <Tag aria-hidden />
             </Link>
           )}
-          <IconButton label={`Edit transaction ${r.id}`} size="sm" icon={<Pencil aria-hidden />} onClick={() => setEditing(r)} />
+          <IconButton
+            label={r.plan_run_open || r.is_estimate ? `Review transaction ${r.id}` : `Edit transaction ${r.id}`}
+            size="sm"
+            icon={r.plan_run_open || r.is_estimate ? <Check aria-hidden /> : <Pencil aria-hidden />}
+            onClick={() => setEditing(r)}
+          />
         </span>
       ),
     },
@@ -404,7 +407,7 @@ export function Transactions() {
       onCancel={closeForm}
       onDelete={editing === "new" ? undefined : () => setDeleting(editing)}
       banner={
-        editing !== "new" && editing.plan_run_open ? (
+        editing !== "new" && (editing.plan_run_open || editing.is_estimate) ? (
           <EstimateBanner rowType="transaction" id={editing.id} planId={editing.plan_id ?? null} dueDate={editing.plan_due_date ?? null} planName={editing.plan_name} onDone={closeForm} />
         ) : undefined
       }
@@ -504,8 +507,6 @@ export function Transactions() {
         onEdit={setEditing}
         onOpenRate={setRateFor}
         onOpenTrail={(kind, id) => setTrailFor({ kind, id })}
-        onOpenEst={est.open}
-        onSkip={(r) => r.plan_id != null && r.plan_due_date && skipper.skipRun(r.plan_id, r.plan_due_date)}
       />
     );
   } else if (f.sort === "date") {
