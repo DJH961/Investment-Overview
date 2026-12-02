@@ -1,0 +1,51 @@
+@use "../../styles/mixins" as m;
+
+// One slim line above the Daily Brief: the "To review" chip's tint, an icon and words (never
+// colour alone), and one button. Quieter than the brief: no shadow, small type.
+.review-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-estimate-soft);
+  font-size: var(--font-size-sm);
+
+  &__icon {
+    flex: none;
+    width: var(--space-4);
+    height: var(--space-4);
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+
+  &__count {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  // Phones say "3 to review": the two buttons need the room.
+  &__long {
+    @include m.phone {
+      display: none;
+    }
+  }
+
+  &__hint {
+    color: var(--color-muted);
+
+    // Phones: the count and the button carry it.
+    @include m.phone {
+      display: none;
+    }
+  }
+
+  &__btn {
+    flex: none;
+  }
+}

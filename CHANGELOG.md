@@ -30,9 +30,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A page for each recurring plan (`/recurring/<id>`) with every run, what has happened so
   far and the next run with its estimate. Buy plans take a buy time, and an estimate banner
   shows when you edit an estimated entry.
-- "Didn't happen" for a plan run that never took place (with Undo), in the opened receipts,
-  the edit form and on the plan page; skipped runs stay visible in the plan's history.
-- "To confirm" on estimated deposits in Activity, next to the Auto badge.
+- Entries a plan added are marked "To review" and have one Review button where Edit sits. It
+  opens the form, whose footer offers Skip (the run never happened, with Undo), Cancel and
+  Confirm (saving any figures you changed). The review banner links to the import page.
+- A slim "N entries to review" line on the Overview, above the Daily Brief, with Import and
+  Review buttons.
+- Activity shows the ECB rate of the deposit's day next to its average rate, for reference.
+- Conversions show the rate before fees and the all-in rate as columns. On wide screens a row
+  never opens a details panel: fees sit under the amount, and Review or Trail sit in the row.
+- Reviewing a plan's entry defaults to auto-filling the money-market fund.
 - Health shows an Extended-hours data card: which symbols Yahoo returned pre-market, after
   hours and overnight prices for, with settings for the probe.
 - A Settings choice for when the market chip counts down.
@@ -44,6 +50,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The page title in the top bar is no longer pushed under the portfolio pill on narrow
   tablets.
 - The plan page shows no empty "So far" card before the first run.
+- Phone conversion rows keep their chips on the provider line; phone plan runs put Review
+  under the amount instead of on a line of its own.
+- The details chevron on wide conversion rows was squeezed to a sliver.
 
 ## [7.4.1] — 2026-12-02
 

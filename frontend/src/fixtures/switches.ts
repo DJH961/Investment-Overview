@@ -18,7 +18,7 @@ export const ITEM_HELP: Record<Item, string> = {
   summary: "recap / since-you-last-looked card (Overview, Periods)",
   tour: "guided onboarding tour",
   setup: "Setup guide card on the Overview",
-  reminders: "'N to review' card for estimated recurring rows",
+  reminders: "'N to review' card (Transactions) and the Overview review strip for estimated recurring rows",
   warnings: "data-quality warning banner (hide only; the fixtures record none)",
 };
 
