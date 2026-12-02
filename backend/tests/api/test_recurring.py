@@ -47,6 +47,19 @@ def test_plan_lifecycle(api_client: TestClient) -> None:
     assert api_client.delete(f"/api/recurring/plans/{pid}").status_code == 404
 
 
+def test_conversion_plan_round_trips_expected_kept_usd(api_client: TestClient) -> None:
+    body = {**CONVERSION, "expected_kept_usd": "200"}
+    plan = api_client.post("/api/recurring/plans", json=body).json()
+    assert plan["expected_kept_usd"] == "200.000000"
+    pid = plan["id"]
+    got = [p for p in api_client.get("/api/recurring/plans").json() if p["id"] == pid]
+    assert got[0]["expected_kept_usd"] == "200.000000"
+    put = api_client.put(f"/api/recurring/plans/{pid}", json={**body, "expected_kept_usd": "50"})
+    assert put.json()["expected_kept_usd"] == "50.000000"
+    bad = api_client.post("/api/recurring/plans", json={**CONVERSION, "expected_kept_usd": "-1"})
+    assert bad.status_code == 422
+
+
 def test_validation(api_client: TestClient) -> None:
     assert (
         api_client.post("/api/recurring/plans", json={**CONVERSION, "provider": "nope"}).status_code

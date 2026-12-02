@@ -7719,6 +7719,19 @@
             "title": "Id",
             "type": "integer"
           },
+          "kept": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Conversions: USD kept in the USD account.",
+            "title": "Kept"
+          },
           "label": {
             "description": "Account for a buy, provider for a conversion.",
             "title": "Label",
@@ -16856,6 +16869,23 @@
             "description": "Conversion plans: EUR fee per run. Defaults to the last real conversion's fee with that provider.",
             "title": "Expected Fee"
           },
+          "expected_kept_usd": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Conversion plans: USD per run kept in the USD account instead of sent to the broker.",
+            "title": "Expected Kept Usd"
+          },
           "kind": {
             "enum": [
               "buy",
@@ -17031,6 +17061,19 @@
               }
             ],
             "title": "Expected Fee"
+          },
+          "expected_kept_usd": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Conversion plans: USD kept per run.",
+            "title": "Expected Kept Usd"
           },
           "id": {
             "title": "Id",
@@ -21998,6 +22041,22 @@
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "kept": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kept"
           },
           "price": {
             "anyOf": [

@@ -81,6 +81,7 @@ def _plan_out(session: SessionDep, plan_id: int) -> PlanOut:
         ),
         provider=cast("Provider | None", p.provider),
         expected_fee=_s(p.expected_fee),
+        expected_kept_usd=_s(p.expected_kept_usd),
         next_due=view.next_due.isoformat() if view.next_due else None,
         note=view.note,
         buy_time=p.buy_time,
@@ -105,6 +106,7 @@ def _input(body: PlanIn) -> service.PlanInput:
         currency=body.currency,
         provider=body.provider,
         expected_fee=body.expected_fee,
+        expected_kept_usd=body.expected_kept_usd,
         buy_time=body.buy_time,
     )
 
@@ -371,6 +373,7 @@ def estimates(session: SessionDep) -> EstimatesOut:
                 fees=_s(v.fees),
                 sent=_s(v.sent),
                 received=_s(v.received),
+                kept=_s(v.kept),
                 price_dp=v.price_dp,
                 quantity_dp=v.quantity_dp,
                 eur_rate=_s(v.eur_rate),
@@ -394,6 +397,7 @@ def settle(body: SettleIn, session: SessionDep) -> SettleOut:
             fees=r.fees,
             sent=r.sent,
             received=r.received,
+            kept=r.kept,
         )
         for r in body.rows
     ]

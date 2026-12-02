@@ -65,6 +65,11 @@ class PlanIn(ApiModel):
             "with that provider."
         ),
     )
+    expected_kept_usd: Decimal | None = Field(
+        default=None,
+        ge=0,
+        description="Conversion plans: USD per run kept in the USD account instead of sent to the broker.",
+    )
     buy_time: str | None = Field(
         default=None,
         pattern=r"^([01]\d|2[0-3]):[0-5]\d$",
@@ -95,6 +100,9 @@ class PlanOut(ApiModel):
     )
     provider: Provider | None
     expected_fee: DecStr | None
+    expected_kept_usd: DecStr | None = Field(
+        default=None, description="Conversion plans: USD kept per run."
+    )
     next_due: str | None = Field(description="Next due date still to be handled; null if none.")
     note: str | None = Field(
         default=None,
@@ -191,6 +199,9 @@ class EstimateOut(ApiModel):
     fees: DecStr | None
     sent: DecStr | None
     received: DecStr | None
+    kept: DecStr | None = Field(
+        default=None, description="Conversions: USD kept in the USD account."
+    )
     price_dp: int = Field(
         default=4, description="Decimals the ledger holds for this price (what a stepper moves)."
     )
@@ -265,6 +276,7 @@ class SettleRowIn(ApiModel):
     fees: Decimal | None = Field(default=None, ge=0)
     sent: Decimal | None = Field(default=None, gt=0)
     received: Decimal | None = Field(default=None, gt=0)
+    kept: Decimal | None = Field(default=None, ge=0)
 
 
 class SettleIn(ApiModel):

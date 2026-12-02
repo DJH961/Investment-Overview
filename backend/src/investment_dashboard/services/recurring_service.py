@@ -100,6 +100,8 @@ class PlanInput:
     currency: str | None = None
     provider: str | None = None
     expected_fee: Decimal | None = None
+    #: Conversion plans: USD of each run's dollars kept in the USD account (not sent on).
+    expected_kept_usd: Decimal | None = None
     #: Buy plans: "HH:MM" ET the broker usually executes; ``None`` = learned, else the close.
     buy_time: str | None = None
 
@@ -116,6 +118,7 @@ class SettleItem:
     fees: Decimal | None = None
     sent: Decimal | None = None
     received: Decimal | None = None
+    kept: Decimal | None = None
 
 
 @dataclass
@@ -152,6 +155,8 @@ def _validate(session: Session, data: PlanInput) -> None:  # noqa: PLR0912 - one
         raise RecurringError("amount must be positive")
     if data.expected_fee is not None and data.expected_fee < 0:
         raise RecurringError("expected fee must not be negative")
+    if data.expected_kept_usd is not None and data.expected_kept_usd < 0:
+        raise RecurringError("the dollars kept must not be negative")
     if data.buy_time is not None:
         if data.kind != "buy":
             raise RecurringError("only a buy plan has a buy time")
@@ -208,6 +213,7 @@ def _fields(data: PlanInput) -> dict[str, object]:
         "currency": (data.currency or "EUR") if conv else None,
         "provider": (data.provider or DEFAULT_PROVIDER) if conv else None,
         "expected_fee": data.expected_fee if conv else None,
+        "expected_kept_usd": data.expected_kept_usd if conv else None,
         "buy_time": data.buy_time if buy else None,
     }
 
@@ -561,6 +567,7 @@ def _generate_conversion(
         usd_received=usd_received,
         fees_eur=fee,
         provider=plan.provider,
+        kept_usd=min(plan.expected_kept_usd or Decimal(0), usd_received),
     )
     repo.mark_estimate(row, plan.id, due)
     session.flush()
@@ -760,7 +767,7 @@ def _settle_conversion(session: Session, item: SettleItem) -> None:
     row = repo.get_conversion(session, item.id)
     if row is None or not row.is_estimate:
         raise RecurringError(f"Conversion {item.id} is not an estimated row")
-    if any(v is not None for v in (item.sent, item.received, item.fees)):
+    if any(v is not None for v in (item.sent, item.received, item.fees, item.kept)):
         try:
             fx_conversion_service.update_conversion(
                 session,
@@ -769,8 +776,12 @@ def _settle_conversion(session: Session, item: SettleItem) -> None:
                 eur_sent=item.sent if item.sent is not None else row.eur_sent,
                 usd_received=item.received if item.received is not None else row.usd_received,
                 fees_eur=item.fees if item.fees is not None else row.fees_eur,
+                fees_usd=row.fees_usd,
                 note=row.note,
                 provider=row.provider,
+                from_ccy=row.from_ccy,
+                to_ccy=row.to_ccy,
+                kept_usd=item.kept if item.kept is not None else row.kept_usd,
             )
         except ValueError as exc:
             raise RecurringError(str(exc)) from exc
@@ -849,6 +860,8 @@ class EstimateView:
     fees: Decimal | None
     sent: Decimal | None
     received: Decimal | None
+    #: Conversions: the USD kept in the USD account (prefills the confirm sheet).
+    kept: Decimal | None = None
     #: Decimals the ledger really holds for this account + instrument (what a stepper moves).
     price_dp: int = 4
     quantity_dp: int = 4
@@ -1165,6 +1178,7 @@ def estimate_views(session: Session) -> list[EstimateView]:
             fees=c.fees_eur,
             sent=c.eur_sent,
             received=c.usd_received,
+            kept=c.kept_usd,
         )
         for c in convs
     )
