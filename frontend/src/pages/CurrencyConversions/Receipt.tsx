@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { ChevronRight } from "lucide-react";
-import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { Link, type To } from "react-router";
 import "./Receipt.scss";
 
@@ -21,43 +21,17 @@ export function Receipt({ children, className }: { children: ReactNode; classNam
 }
 
 /**
- * The desktop opened row (7.4.1, third round): one band across the whole row, its facts laid on
- * the page's own columns. The caller names the grid: `columns` (a `grid-template-columns`, e.g.
- * the table's measured widths) and `areas` (a `grid-template-areas` row that places each fact by
- * its `area` and the buttons in "actions"); a page may instead set `--receipt-cols` and
- * `--receipt-areas` from its stylesheet. `table` pads every cell like a table cell, so the facts
- * line up with the column text above. `note` is a muted line under the buttons; `after` (the
- * trail) opens under the band at full width.
+ * The desktop opened row (7.4.1, fourth round): one strip of label-over-value cells across the
+ * whole row, hairlines between them, the buttons as the last cell. The cells share the width by
+ * weight (`ReceiptFact wide` counts double), so the strip is always full with an even rhythm.
+ * `after` (the trail) opens under the strip at full width.
  */
-export function ReceiptPanel({
-  children,
-  actions,
-  note,
-  after,
-  columns,
-  areas,
-  table = false,
-}: {
-  children: ReactNode;
-  actions: ReactNode;
-  note?: ReactNode;
-  after?: ReactNode;
-  columns?: string;
-  areas?: string;
-  table?: boolean;
-}) {
-  const style = {
-    ...(columns ? { "--receipt-cols": columns } : {}),
-    ...(areas ? { "--receipt-areas": areas } : {}),
-  } as CSSProperties;
+export function ReceiptPanel({ children, actions, after }: { children: ReactNode; actions: ReactNode; after?: ReactNode }) {
   return (
-    <div className={clsx("receipt-panel", table && "receipt-panel--table")} style={style}>
+    <div className="receipt-panel">
       <div className="receipt-panel__band">
         {children}
-        <div className="receipt-panel__actions">
-          <div className="receipt-panel__buttons">{actions}</div>
-          {note && <p className="receipt-panel__note">{note}</p>}
-        </div>
+        <div className="receipt-panel__actions">{actions}</div>
       </div>
       {after && <div className="receipt-panel__after">{after}</div>}
     </div>
@@ -65,28 +39,32 @@ export function ReceiptPanel({
 }
 
 /**
- * One label-over-value fact in a `ReceiptPanel`, placed in the grid area `area`. `end` right-aligns
- * it (under a column of figures); `sub` is a small muted line under the value.
+ * One label-over-value cell in a `ReceiptPanel`. `wide` gives it twice the share of the width (a
+ * list of links, a description); `sub` is a small muted line under the value.
  */
 export function ReceiptFact({
   label,
   children,
   tone,
-  area,
-  end = false,
+  wide = false,
   sub,
+  className,
 }: {
   label: ReactNode;
   children: ReactNode;
   tone?: "muted" | "neg" | "reference";
-  area?: string;
-  end?: boolean;
+  wide?: boolean;
   sub?: ReactNode;
+  className?: string;
 }) {
   return (
     <dl
-      className={clsx("receipt-panel__fact", end && "receipt-panel__fact--end", tone === "reference" && "receipt-panel__fact--reference")}
-      style={area ? { gridArea: area } : undefined}
+      className={clsx(
+        "receipt-panel__fact",
+        wide && "receipt-panel__fact--wide",
+        tone === "reference" && "receipt-panel__fact--reference",
+        className,
+      )}
     >
       <dt className="receipt-panel__key">{label}</dt>
       <dd className={clsx("receipt-panel__value", tone && tone !== "reference" && `receipt-panel__value--${tone}`)}>{children}</dd>

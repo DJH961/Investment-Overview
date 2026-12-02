@@ -1,58 +1,15 @@
 @use "../../styles/mixins" as m;
 
-// "Paid from" in the desktop opened row: a tight list of compact conversion links
-// ("Nov 3 · $1,501.63 ›") and the part at the ECB rate. With two parts or more, a thin bar
-// under them shows the split (ink for conversions, hatched for the ECB part): shape and the words
-// carry the meaning, not color.
+// "Paid from" in the desktop opened row: compact conversion links ("Nov 3 · $1,501.63 ›") on one
+// line that wraps, then the part at the ECB rate in muted italics (a benchmark, not a link).
 .paid-split {
-  // As wide as its list, so the bar spans exactly the links under it.
-  display: inline-flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
   min-width: 0;
-  max-width: 100%;
-
-  &__bar {
-    display: flex;
-    gap: calc(var(--border-width) * 2);
-    height: var(--space-1);
-    // Under the links, so their line stays level with the other values.
-    margin: calc(var(--space-1) / 2) 0;
-    overflow: hidden;
-    border-radius: var(--radius-full);
-    background: var(--color-surface);
-  }
-
-  &__part {
-    display: block;
-    flex: none;
-    height: 100%;
-    background: var(--color-ink);
-
-    &--ecb {
-      background: repeating-linear-gradient(
-        135deg,
-        var(--color-muted) 0 var(--space-1),
-        transparent var(--space-1) var(--space-2)
-      );
-    }
-  }
-
-  &__list {
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--space-1) / 2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  // Side by side when the band has room: one line for several conversions.
-  &--row &__list {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 0 var(--space-5);
-  }
+  margin: 0;
+  padding: 0;
+  list-style: none;
 
   &__item {
     display: flex;
@@ -60,12 +17,9 @@
     min-width: 0;
     white-space: nowrap;
 
-    // May wrap on a narrow column: only the links set the column's least width.
     &--ecb {
-      display: block;
       color: var(--color-muted);
       font-style: italic;
-      white-space: normal;
     }
   }
 
@@ -79,6 +33,7 @@
 
     &:hover {
       text-decoration: underline;
+      text-underline-offset: 0.2em;
     }
 
     &:focus-visible {

@@ -314,31 +314,15 @@
     justify-content: center;
   }
 
-  // The opened receipt, under the whole row on its own surface step: one band of facts, laid
-  // out here (Receipt.scss reads the grid from these properties). Narrow: the facts in five
-  // even columns, the buttons on a row of their own; from desktop width one row, buttons last.
+  // The opened receipt, under the whole row on its own surface step (Receipt.scss draws the strip).
   &__receipt {
     --receipt-pad-x: var(--card-pad-x);
-    --receipt-gap: var(--space-4);
-    --receipt-cols: repeat(5, minmax(0, 1fr));
-    --receipt-areas: "fees used rate ecb cost" "actions actions actions actions actions";
 
     grid-area: detail;
     min-width: 0;
     margin: var(--space-1) calc(-1 * var(--card-pad-x)) calc(-1 * var(--space-3));
     border-top: var(--border-width) solid var(--color-border);
     background: var(--color-surface-2);
-
-    // Desktop below wide: the facts packed at their own width, the buttons take the rest.
-    @include m.desktop {
-      --receipt-cols: repeat(5, minmax(0, max-content)) minmax(max-content, 1fr);
-      --receipt-gap: var(--space-6);
-      --receipt-areas: "fees used rate ecb cost actions";
-    }
-  }
-
-  &__receipt-note {
-    display: inline;
   }
 
   // Only wide rows list what a conversion paid for in a column; narrower ones read it in the receipt.
@@ -567,18 +551,12 @@
       display: none;
     }
 
-    // Full row width, its facts on the list's own columns: fees under Date, used for under
-    // Received, then Rate, ECB that day and Off ECB under theirs, the buttons under Paid.
     &__receipt {
-      --receipt-cols: var(--conv-cols);
-      --receipt-gap: var(--space-3);
-      --receipt-areas: "fees used rate ecb cost actions actions";
-
       margin-top: var(--space-2);
     }
 
     // The note is in the row header on wide rows.
-    &__receipt-note {
+    &__receipt-note.receipt-panel__fact {
       display: none;
     }
 

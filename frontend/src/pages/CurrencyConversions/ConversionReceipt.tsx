@@ -33,6 +33,12 @@ function weekdayDay(iso: string): string {
   }).format(new Date(`${iso}T00:00:00Z`));
 }
 
+/** "Your monthly conversion plan": who added an auto row, as a fact's value. */
+function addedBy(planName: string | null | undefined): string {
+  const words = autoCaption(planName).replace(/^Added by /, "");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /** "20 Oct": a deposit's short day. */
 function shortDay(iso: string): string {
   return new Intl.DateTimeFormat(getFormatPrefs().locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(
@@ -141,41 +147,35 @@ export function ConversionReceipt({
   if (layout === "panel") {
     // One band; the page's stylesheet (`.conv__receipt`) lays the areas on the list's columns:
     // fees | used for | your rate | ECB rate | cost vs ECB | the buttons, under them the caption.
+    // One strip, in reading order: your rate, the ECB benchmark, what the gap cost, the fees,
+    // what the dollars paid for, then who added it and the note. The "To confirm" chip in the
+    // row header already says it is estimated.
     const hasFees = fees > 0 || feesUsd > 0;
-    const panelCaption = [
-      c.is_auto ? `${autoCaption(c.plan_name)}.` : null,
-      c.is_estimate ? "Estimated until you confirm." : null,
-    ].filter(Boolean);
     return (
-      <ReceiptPanel
-        actions={buttons}
-        note={
-          panelCaption.length > 0 || note ? (
-            <>
-              {panelCaption.join(" ")}
-              {/* Wide rows show the note in their header already. */}
-              {note && <span className="conv__receipt-note">{` ${note}`}</span>}
-            </>
-          ) : undefined
-        }
-        after={trailNode || undefined}
-      >
-        <ReceiptFact label="Fees" area="fees" tone={hasFees ? undefined : "muted"}>
+      <ReceiptPanel actions={buttons} after={trailNode || undefined}>
+        <ReceiptFact label="Your rate" sub={allIn !== null ? `After fees ${formatNumber(allIn, 4)}` : undefined}>
+          {formatNumber(rate, 4)}
+        </ReceiptFact>
+        <ReceiptFact label="ECB rate" tone="reference" sub={c.ecb_rate ? ecbDay : undefined}>
+          {c.ecb_rate ? formatNumber(Number(c.ecb_rate), 4) : "Not published"}
+        </ReceiptFact>
+        <ReceiptFact label="Cost vs ECB" tone={costTone}>
+          {costNode}
+        </ReceiptFact>
+        <ReceiptFact label="Fees" tone={hasFees ? undefined : "muted"}>
           {hasFees ? feesNode : "None"}
         </ReceiptFact>
         {/* What it kept in the USD account is the row's own line (KeptSplit): not repeated here. */}
-        <ReceiptFact label={usedLabel} area="used" tone={usedTone}>
+        <ReceiptFact label={usedLabel} tone={usedTone}>
           {usedNode}
         </ReceiptFact>
-        <ReceiptFact label="Your rate" area="rate" sub={allIn !== null ? `all-in ${formatNumber(allIn, 4)}` : undefined}>
-          {formatNumber(rate, 4)}
-        </ReceiptFact>
-        <ReceiptFact label="ECB rate" area="ecb" tone="reference" sub={c.ecb_rate ? ecbDay : undefined}>
-          {c.ecb_rate ? formatNumber(Number(c.ecb_rate), 4) : "Not published"}
-        </ReceiptFact>
-        <ReceiptFact label="Cost vs ECB" area="cost" tone={costTone}>
-          {costNode}
-        </ReceiptFact>
+        {c.is_auto && <ReceiptFact label="Added by">{addedBy(c.plan_name)}</ReceiptFact>}
+        {/* Wide rows show the note in their header already. */}
+        {note && (
+          <ReceiptFact label="Note" className="conv__receipt-note">
+            {note}
+          </ReceiptFact>
+        )}
       </ReceiptPanel>
     );
   }
