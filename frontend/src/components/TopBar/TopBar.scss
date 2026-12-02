@@ -20,6 +20,18 @@
   @include m.tablet-only {
     gap: var(--space-3);
     padding-inline: var(--space-4);
+
+    // The page title is never squeezed under the summary pill (it would be clipped).
+    .top-bar__title-block {
+      min-width: min-content;
+    }
+
+    // Narrow tablet: the day percentage gives way, the figure stays.
+    @media (max-width: 719px) {
+      .top-bar__summary-pct {
+        display: none;
+      }
+    }
   }
 
   &__title-block {

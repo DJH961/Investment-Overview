@@ -231,7 +231,7 @@ export function TopBar({
                 <Money amount={summary.value} currency={summary.currency} className="top-bar__summary-full" />
                 <Money amount={summary.value} currency={summary.currency} compact className="top-bar__summary-short" />
               </span>
-              <DeltaBadge value={summary.pct} />
+              <DeltaBadge value={summary.pct} className="top-bar__summary-pct" />
               <span className="top-bar__summary-move">
                 <Money amount={summary.move} currency={summary.currency} signed colored />
               </span>

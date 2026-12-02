@@ -17,6 +17,31 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [7.5.0] — 2026-12-03
+
+### Added
+- The market clock knows the 23/5 session: pre-market, regular hours, after hours, the
+  short break, overnight and the weekend each get a band, and the chip and countdown say
+  which one is running.
+- Conversions and the Currency cost section filter by direction: To USD or To EUR.
+- A page for each recurring plan (`/recurring/<id>`) with every run, what has happened so
+  far and the next run with its estimate. Buy plans take a buy time, and an estimate banner
+  shows when you edit an estimated entry.
+- "Didn't happen" for a plan run that never took place (with Undo), in the opened receipts,
+  the edit form and on the plan page; skipped runs stay visible in the plan's history.
+- "To confirm" on estimated deposits in Activity, next to the Auto badge.
+- Health shows an Extended-hours data card: which symbols Yahoo returned pre-market, after
+  hours and overnight prices for, with settings for the probe.
+- A Settings choice for when the market chip counts down.
+
+### Fixed
+- Phone lists on Activity, Conversions and Transactions now run up to 767 px wide.
+- The account field in the Edit transaction dialog no longer spills over the labels when an
+  account name is long.
+- The page title in the top bar is no longer pushed under the portfolio pill on narrow
+  tablets.
+- The plan page shows no empty "So far" card before the first run.
+
 ## [7.4.1] — 2026-12-02
 
 ### Added

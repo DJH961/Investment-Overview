@@ -244,7 +244,7 @@ export function RecurringPlan() {
               <p className="recurring-plan__muted">{plan.status === "paused" ? "Paused: nothing is scheduled." : "Nothing more is scheduled."}</p>
             </Card>
           )}
-          <SummaryCard data={data} />
+          {(data.summary.runs > 0 || data.summary.skipped > 0) && <SummaryCard data={data} />}
         </div>
       </div>
       <PlanEditSheet plan={editing ? plan : null} onClose={() => setEditing(false)} />

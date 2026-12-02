@@ -41,8 +41,16 @@
     }
   }
 
+  &__trigger > :first-child:not(.select__chevron) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   &__chevron {
     display: grid;
+    flex-shrink: 0;
     color: var(--color-muted);
 
     svg {
