@@ -188,6 +188,12 @@ def _freeze_clock() -> Callable[[], None]:
         def today(cls) -> _dt.date:  # type: ignore[override]
             return FROZEN_NOW.date()
 
+        # FastAPI >= 0.16x builds response models lazily, after the clock is frozen, so a
+        # schema module's ``date`` annotation resolves to this class: validate it as a date.
+        @classmethod
+        def __get_pydantic_core_schema__(cls, _source: Any, handler: Any) -> Any:
+            return handler.generate_schema(_REAL_DATE)
+
     class FrozenDatetime(_REAL_DATETIME, metaclass=_DatetimeMeta):
         @classmethod
         def now(cls, tz: _dt.tzinfo | None = None) -> _dt.datetime:  # type: ignore[override]
@@ -202,6 +208,10 @@ def _freeze_clock() -> Callable[[], None]:
         @classmethod
         def today(cls) -> _dt.datetime:  # type: ignore[override]
             return FROZEN_NOW.replace(tzinfo=None)
+
+        @classmethod
+        def __get_pydantic_core_schema__(cls, _source: Any, handler: Any) -> Any:
+            return handler.generate_schema(_REAL_DATETIME)
 
     patched: list[tuple[Any, str, Any]] = []
     for name, module in list(sys.modules.items()):
