@@ -1,4 +1,4 @@
-import { parseInstant } from "../../lib/format";
+import { formatTime, parseInstant } from "../../lib/format";
 
 /** One thin labeled stretch under the clock's track: a session phase between the last close and the next open. */
 export interface SessionBand {
@@ -77,14 +77,12 @@ export function extendedNow(spans: readonly Span[] | null | undefined, nowMs: nu
   return null;
 }
 
-/** "4 PM" / "1 PM": the hour the official close struck, in exchange time (the caption names it, never assumes it). */
-export function closeHourLabel(lastCloseAt: string | null | undefined): string | null {
+/** "10:00 PM": when the official close struck, in the same zone as every other time on screen. */
+export function closeHourLabel(lastCloseAt: string | null | undefined, timeZone?: string): string | null {
   if (!lastCloseAt) return null;
   const at = parseInstant(lastCloseAt).getTime();
   if (Number.isNaN(at)) return null;
-  return new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })
-    .format(at)
-    .replace(":00", "");
+  return formatTime(new Date(at), timeZone);
 }
 
 /** The note under the bands, one short line (owner 2026-12-02): money stays on the official close. */

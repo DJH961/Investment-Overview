@@ -48,7 +48,7 @@
     }
   }
 
-  // Wide screens have the room: one line, "Closed · Prices 22:00 (close)".
+  // Wide screens have the room: one line, "Closed — Prices 22:00 (close)".
   @include m.wide {
     &--stacked {
       align-items: center;
@@ -64,7 +64,7 @@
     }
 
     &__detail::before {
-      content: " · ";
+      content: " — ";
     }
   }
 

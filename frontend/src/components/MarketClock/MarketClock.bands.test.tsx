@@ -1,7 +1,10 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MarketClock, type ClockFreshness } from "./MarketClock";
 import { closeHourLabel, sessionBands } from "./sessionBands";
+import { setFormatPrefs } from "../../lib/format";
+
+beforeEach(() => setFormatPrefs({ hour12: true }));
 
 vi.mock("../../lib/timezone", () => ({ useTimeZone: () => "UTC" }));
 
@@ -37,14 +40,14 @@ describe("sessionBands", () => {
     expect(sessionBands(null, 0)).toEqual([]);
   });
   it("names the close hour from the server's last close, half days included", () => {
-    expect(closeHourLabel("2026-12-07T21:00:00Z")).toBe("4 PM");
-    expect(closeHourLabel("2026-12-24T18:00:00Z")).toBe("1 PM");
+    expect(closeHourLabel("2026-12-07T21:00:00Z", "America/New_York")).toBe("4:00 PM");
+    expect(closeHourLabel("2026-12-24T18:00:00Z", "America/New_York")).toBe("1:00 PM");
     expect(closeHourLabel(null)).toBeNull();
   });
 });
 
 describe("MarketClock bands", () => {
-  it("draws labeled bands and the 4 PM caption while the session is shut", () => {
+  it("draws labeled bands and the close caption in the user zone while the session is shut", () => {
     render(<MarketClock freshness={night} now={new Date("2026-12-08T04:00:00Z")} />);
     const bands = screen.getByTestId("market-clock-bands");
     expect(bands).toHaveTextContent("After hours");
@@ -52,8 +55,12 @@ describe("MarketClock bands", () => {
     expect(bands).toHaveTextContent("Pre-market");
     expect(bands.querySelector(".market-clock__band--now")).toHaveAttribute("data-phase", "overnight");
     expect(screen.getByTestId("market-clock-bands-note")).toHaveTextContent(
-      "Values use the 4 PM close",
+      "Values use the 9:00 PM close",
     );
+  });
+  it("says what the big number counts to", () => {
+    render(<MarketClock freshness={night} now={new Date("2026-12-08T04:00:00Z")} />);
+    expect(screen.getByTestId("market-clock-digits-note")).toHaveTextContent("until the market opens");
   });
   it("draws none while open or without server phases", () => {
     render(<MarketClock freshness={{ ...night, session_phases: null }} now={new Date("2026-12-08T04:00:00Z")} />);

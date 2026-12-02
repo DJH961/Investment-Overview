@@ -1,5 +1,5 @@
 import { formatTime, parseInstant } from "../../lib/format";
-import { stateWording } from "../MarketClock/chipWording";
+import { anchorTime, stateWording } from "../MarketClock/chipWording";
 import { extendedNow } from "../MarketClock/sessionBands";
 import type { LiveStatus } from "../../lib/live";
 import type { RefreshState } from "../../lib/refresh";
@@ -148,7 +148,7 @@ export function describeFreshness(
   const holiday = freshness.market_state === "holiday" || opts.phase === "holiday";
   // An extended session running now ("After hours") is named instead of plain "Closed".
   const ext = holiday ? null : extendedNow(freshness.session_phases, (opts.now ?? new Date()).getTime());
-  const word = holiday ? "Holiday" : (ext?.label ?? "Closed");
+  const word = holiday ? "Holiday" : (ext ? `${ext.label} until ${anchorTime(parseInstant(ext.endsAt).getTime(), opts.timeZone)}` : "Closed");
   const price: PriceTime = {
     instant: freshness.price_market_at ?? freshness.price_observed_at,
     date: opts.sessionDate,

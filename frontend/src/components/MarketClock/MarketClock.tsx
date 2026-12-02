@@ -261,9 +261,12 @@ export function useClockModel(
 
   // The extended phases (pre, after hours, overnight) as thin labeled bands under the track.
   const bands = open || variant === "near" ? [] : sessionBands(freshness.session_phases, now.getTime());
-  const bandsNote = bands.length ? bandsCaption(closeHourLabel(freshness.last_close_at)) : null;
+  const bandsNote = bands.length ? bandsCaption(closeHourLabel(freshness.last_close_at, timeZone)) : null;
 
-  return { view, open, remaining, parts, progress, span, ticks, bands, bandsNote, rung, bellRang, phase, label, short: copy.short, stateWord, soon, last, bellTime, sentence, still, now, timeZone };
+  // The big number counts to the next open; in an extended phase the head names the phase, so say what the digits count.
+  const digitsNote = !open && parts && !label.startsWith("Until") && extendedNow(freshness.session_phases, now.getTime()) ? "until the market opens" : null;
+
+  return { view, open, remaining, parts, progress, span, ticks, bands, bandsNote, digitsNote, rung, bellRang, phase, label, short: copy.short, stateWord, soon, last, bellTime, sentence, still, now, timeZone };
 }
 
 /**
@@ -347,7 +350,7 @@ export function MarketClock({ freshness, onBoundary, now: fixed, variant = "full
   const prevPhase = usePrevious(modelPhase);
   const sweeping = useBlip(modelPhase === "closing" && prevPhase !== "closing", 1800) && !model?.still;
   if (!model) return null;
-  const { open, remaining, parts, progress, span, ticks, bands, bandsNote, rung, bellRang, phase, label, short, stateWord, soon, last, bellTime, sentence, still, timeZone } =
+  const { open, remaining, parts, progress, span, ticks, bands, bandsNote, digitsNote, rung, bellRang, phase, label, short, stateWord, soon, last, bellTime, sentence, still, timeZone } =
     model;
   // Settling the close / waiting for the first tick: the head says so even without digits.
   const pending = phase === "closing" || phase === "opening";
@@ -406,6 +409,7 @@ export function MarketClock({ freshness, onBoundary, now: fixed, variant = "full
             <span className="market-clock__time">{parts.clock}</span>
           </div>
         )}
+        {digitsNote && <p className="market-clock__digits-note" data-testid="market-clock-digits-note">{digitsNote}</p>}
         {bellWord && (
           <div className="market-clock__digits market-clock__digits--word" data-testid="market-clock-word">
             <span className="market-clock__time">{bellWord}</span>

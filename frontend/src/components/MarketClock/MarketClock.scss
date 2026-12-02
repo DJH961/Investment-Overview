@@ -276,6 +276,14 @@
     padding-inline: var(--space-1);
   }
 
+  // What the big number counts to, when the head names a session instead.
+  &__digits-note {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: var(--font-size-xs);
+    line-height: 1.35;
+  }
+
   &__bands-note {
     margin: 0;
     color: var(--color-muted);
