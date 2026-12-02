@@ -9368,6 +9368,245 @@
         "title": "HistoryPoint",
         "type": "object"
       },
+      "HistoryRowOut": {
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "fees": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fees"
+          },
+          "id": {
+            "description": "The transaction id (link: /transactions?edit=<id>) or conversion id.",
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_estimate": {
+            "title": "Is Estimate",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "buy",
+              "deposit",
+              "conversion"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "description": "Account for a buy or deposit, provider for a conversion.",
+            "title": "Label",
+            "type": "string"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "price_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An estimate's price basis: HH:MM (New York) it was priced at; null = the close.",
+            "title": "Price Time"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "received": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received"
+          },
+          "row_type": {
+            "enum": [
+              "transaction",
+              "fx_conversion"
+            ],
+            "title": "Row Type",
+            "type": "string"
+          },
+          "sent": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          }
+        },
+        "required": [
+          "row_type",
+          "id",
+          "due_date",
+          "date",
+          "kind",
+          "is_estimate",
+          "label",
+          "symbol",
+          "currency",
+          "quantity",
+          "price",
+          "total",
+          "fees",
+          "sent",
+          "received",
+          "price_time"
+        ],
+        "title": "HistoryRowOut",
+        "type": "object"
+      },
+      "HistorySummaryOut": {
+        "properties": {
+          "confirmed": {
+            "title": "Confirmed",
+            "type": "integer"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "estimates": {
+            "title": "Estimates",
+            "type": "integer"
+          },
+          "received_total": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Conversions: USD received in all.",
+            "title": "Received Total"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bought / deposited, or EUR sent for a conversion.",
+            "title": "Total"
+          }
+        },
+        "required": [
+          "runs",
+          "confirmed",
+          "estimates",
+          "currency",
+          "total",
+          "received_total"
+        ],
+        "title": "HistorySummaryOut",
+        "type": "object"
+      },
       "HistoryTrade": {
         "properties": {
           "kind": {
@@ -14619,6 +14858,201 @@
         "title": "NextEuroPoint",
         "type": "object"
       },
+      "NextLegOut": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "est_cost": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Est Cost"
+          },
+          "est_shares": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Est Shares"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "integer"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest stored price (native); the client may use a live one.",
+            "title": "Price"
+          },
+          "shares": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shares"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "instrument_id",
+          "symbol",
+          "amount",
+          "shares",
+          "price",
+          "est_shares",
+          "est_cost"
+        ],
+        "title": "NextLegOut",
+        "type": "object"
+      },
+      "NextRunOut": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "buy_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy Time"
+          },
+          "buy_time_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "manual",
+                  "learned"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy Time Source"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "due_date": {
+            "title": "Due Date",
+            "type": "string"
+          },
+          "est_rate": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Est Rate"
+          },
+          "est_received": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Conversions: the dollars expected.",
+            "title": "Est Received"
+          },
+          "kind": {
+            "enum": [
+              "buy",
+              "deposit",
+              "conversion"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "legs": {
+            "items": {
+              "$ref": "#/components/schemas/NextLegOut"
+            },
+            "title": "Legs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "due_date",
+          "kind",
+          "currency",
+          "buy_time",
+          "buy_time_source",
+          "legs",
+          "amount",
+          "est_received",
+          "est_rate"
+        ],
+        "title": "NextRunOut",
+        "type": "object"
+      },
       "NormalRange": {
         "description": "How today's trailing move compares with every move of the same length.",
         "properties": {
@@ -15832,6 +16266,43 @@
         "title": "PlanCategoryOut",
         "type": "object"
       },
+      "PlanHistoryOut": {
+        "properties": {
+          "next_run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NextRunOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The next scheduled run; null when none."
+          },
+          "plan": {
+            "$ref": "#/components/schemas/PlanOut"
+          },
+          "rows": {
+            "description": "Every row the plan wrote, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/HistoryRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/HistorySummaryOut"
+          }
+        },
+        "required": [
+          "plan",
+          "rows",
+          "summary",
+          "next_run"
+        ],
+        "title": "PlanHistoryOut",
+        "type": "object"
+      },
       "PlanIn": {
         "properties": {
           "account_id": {
@@ -15874,6 +16345,19 @@
             ],
             "description": "Weekday 0-6 (Monday = 0) for weeks, day of month 1-31 for months.",
             "title": "Anchor"
+          },
+          "buy_time": {
+            "anyOf": [
+              {
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Buy plans: the time of day (HH:MM, New York) the broker usually executes. Estimates use the price then; empty = the learned time, else the close.",
+            "title": "Buy Time"
           },
           "currency": {
             "anyOf": [
@@ -16031,6 +16515,34 @@
             ],
             "title": "Anchor"
           },
+          "buy_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Buy plans: the typed usual execution time (HH:MM, New York).",
+            "title": "Buy Time"
+          },
+          "buy_time_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "manual",
+                  "learned"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Which of the two estimates are priced at; null = the close.",
+            "title": "Buy Time Source"
+          },
           "currency": {
             "anyOf": [
               {
@@ -16086,6 +16598,18 @@
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "learned_buy_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Buy plans: the time learned from confirmed fills (>= 3).",
+            "title": "Learned Buy Time"
           },
           "legs": {
             "items": {
@@ -30044,6 +30568,49 @@
           }
         },
         "summary": "End Plan",
+        "tags": [
+          "recurring"
+        ]
+      }
+    },
+    "/api/recurring/plans/{plan_id}/history": {
+      "get": {
+        "description": "Every run a plan made (estimated and settled), the next run and its estimate.\n\nThe next run's shares and cost come from the latest stored price; the client only\nswaps in a live price it already holds (shares x price).",
+        "operationId": "plan_history_api_recurring_plans__plan_id__history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanHistoryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Plan History",
         "tags": [
           "recurring"
         ]

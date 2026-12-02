@@ -149,6 +149,10 @@ _LABELS: dict[tuple[str, str], tuple[str, str]] = {
         "recurring plan deleted (its rows stay)",
         "recurring plan delete failed",
     ),
+    ("GET", "/api/recurring/plans/{plan_id}/history"): (
+        "recurring plan history read",
+        "recurring plan history failed",
+    ),
     ("POST", "/api/recurring/settle"): ("estimated rows settled", "estimate settle rejected"),
     ("GET", "/api/recurring/estimates"): ("estimated rows read", "estimated rows failed"),
     ("GET", "/api/recurring/setup-plan"): ("setup defaults read", "setup defaults failed"),

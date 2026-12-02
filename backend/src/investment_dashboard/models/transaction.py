@@ -113,6 +113,8 @@ class Transaction(Base):
     is_estimate: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("0"), default=False
     )
+    #: 7.5.0: the time of day (ET, ``HH:MM``) an est. buy was priced at; ``NULL`` = the close.
+    estimate_price_time: Mapped[str | None] = mapped_column(String(5))
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=False),

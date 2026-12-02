@@ -14,7 +14,12 @@ from investment_dashboard.api.schemas.recurring import (
     ConversionEstimateOut,
     EstimateOut,
     EstimatesOut,
+    HistoryRowOut,
+    HistorySummaryOut,
     LegOut,
+    NextLegOut,
+    NextRunOut,
+    PlanHistoryOut,
     PlanIn,
     PlanKind,
     PlanOut,
@@ -31,6 +36,7 @@ from investment_dashboard.api.schemas.recurring import (
     Unit,
 )
 from investment_dashboard.readmodels import recurring_setup
+from investment_dashboard.services import recurring_history_service as history_service
 from investment_dashboard.services import recurring_service as service
 
 router = APIRouter(tags=["recurring"])
@@ -43,6 +49,7 @@ def _s(value: Decimal | None) -> str | None:
 def _plan_out(session: SessionDep, plan_id: int) -> PlanOut:
     view = service.plan_view(session, service.get_plan(session, plan_id))
     p = view.plan
+    source = service.effective_buy_time(p)[1]
     return PlanOut(
         id=p.id,
         kind=cast("PlanKind", p.kind),
@@ -73,6 +80,9 @@ def _plan_out(session: SessionDep, plan_id: int) -> PlanOut:
         expected_fee=_s(p.expected_fee),
         next_due=view.next_due.isoformat() if view.next_due else None,
         note=view.note,
+        buy_time=p.buy_time,
+        learned_buy_time=p.learned_buy_time,
+        buy_time_source=cast("Literal['manual', 'learned'] | None", source),
     )
 
 
@@ -92,12 +102,81 @@ def _input(body: PlanIn) -> service.PlanInput:
         currency=body.currency,
         provider=body.provider,
         expected_fee=body.expected_fee,
+        buy_time=body.buy_time,
     )
 
 
 @router.get("/recurring/plans", response_model=list[PlanOut])
 def list_plans(session: SessionDep) -> list[PlanOut]:
     return [_plan_out(session, p.id) for p in service.list_plans(session)]
+
+
+@router.get("/recurring/plans/{plan_id}/history", response_model=PlanHistoryOut)
+def plan_history(plan_id: int, session: SessionDep) -> PlanHistoryOut:
+    """Every run a plan made (estimated and settled), the next run and its estimate.
+
+    The next run's shares and cost come from the latest stored price; the client only
+    swaps in a live price it already holds (shares x price).
+    """
+    h = history_service.plan_history(session, plan_id)
+    nxt = history_service.next_run(session, plan_id)
+    s = h.summary
+    return PlanHistoryOut(
+        plan=_plan_out(session, plan_id),
+        rows=[
+            HistoryRowOut(
+                row_type=cast("RowType", r.row_type),
+                id=r.id,
+                due_date=r.due_date.isoformat() if r.due_date else None,
+                date=r.date.isoformat(),
+                kind=cast("PlanKind", r.kind),
+                is_estimate=r.is_estimate,
+                label=r.label,
+                symbol=r.symbol,
+                currency=r.currency,
+                quantity=_s(r.quantity),
+                price=_s(r.price),
+                total=_s(r.total),
+                fees=_s(r.fees),
+                sent=_s(r.sent),
+                received=_s(r.received),
+                price_time=r.price_time,
+            )
+            for r in h.rows
+        ],
+        summary=HistorySummaryOut(
+            runs=s.runs,
+            confirmed=s.confirmed,
+            estimates=s.estimates,
+            currency=s.currency,
+            total=_s(s.total),
+            received_total=_s(s.received_total),
+        ),
+        next_run=None
+        if nxt is None
+        else NextRunOut(
+            due_date=nxt.due_date.isoformat(),
+            kind=cast("PlanKind", nxt.kind),
+            currency=nxt.currency,
+            buy_time=nxt.buy_time,
+            buy_time_source=cast("Literal['manual', 'learned'] | None", nxt.buy_time_source),
+            legs=[
+                NextLegOut(
+                    instrument_id=g.instrument_id,
+                    symbol=g.symbol,
+                    amount=_s(g.amount),
+                    shares=_s(g.shares),
+                    price=_s(g.price),
+                    est_shares=_s(g.est_shares),
+                    est_cost=_s(g.est_cost),
+                )
+                for g in nxt.legs
+            ],
+            amount=_s(nxt.amount),
+            est_received=_s(nxt.est_received),
+            est_rate=_s(nxt.est_rate),
+        ),
+    )
 
 
 @router.post("/recurring/plans", response_model=PlanOut, status_code=201)

@@ -162,6 +162,31 @@ def count_estimates(session: Session) -> int:
     )
 
 
+def list_plan_transactions(session: Session, plan_id: int) -> Sequence[Transaction]:
+    """Every row the plan wrote (estimated or settled), newest first; core-fund legs left out."""
+    stmt = (
+        select(Transaction)
+        .where(
+            Transaction.estimate_plan_id == plan_id,
+            or_(
+                Transaction.external_id.is_(None),
+                ~Transaction.external_id.like(f"%{SETTLEMENT_EXTERNAL_ID_SUFFIX}"),
+            ),
+        )
+        .order_by(Transaction.date.desc(), Transaction.id.desc())
+    )
+    return session.scalars(stmt).all()
+
+
+def list_plan_conversions(session: Session, plan_id: int) -> Sequence[FxConversion]:
+    stmt = (
+        select(FxConversion)
+        .where(FxConversion.estimate_plan_id == plan_id)
+        .order_by(FxConversion.date.desc(), FxConversion.id.desc())
+    )
+    return session.scalars(stmt).all()
+
+
 def list_real_conversions(session: Session, provider: str) -> Sequence[FxConversion]:
     """Past non-estimated conversions with ``provider``, oldest first."""
     stmt = (
