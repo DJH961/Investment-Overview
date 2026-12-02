@@ -28,6 +28,7 @@ function shortDay(iso: string): string {
 export function PaidChips({ c }: { c: FxConversion }) {
   const n = c.used_by.length;
   const left = Number(c.remaining_usd);
+  const kept = Number(c.kept_usd);
   return (
     <span className="conv__chips">
       {n === 0 ? (
@@ -52,6 +53,14 @@ export function PaidChips({ c }: { c: FxConversion }) {
       {n > 0 && left > 0.005 && (
         <span className="conv__sub">
           · <Money amount={left} currency="USD" /> left
+        </span>
+      )}
+      {/* Owner 2026-12-02: nearly every conversion keeps some dollars: a compact chip where the
+          dollars went, never a line of its own. */}
+      {kept > 0.005 && (
+        <span className="conv__paid-date conv__paid-date--kept" title="Kept in your USD account">
+          <Wallet aria-hidden className="conv__kept-icon" />
+          <Money amount={kept} currency="USD" /> kept
         </span>
       )}
     </span>
@@ -142,8 +151,8 @@ export function ConversionRow({
             </>
           )}
         </span>
-        {/* Owner 2026-12-02: the dollars kept in the USD account, one quiet line (no bar). */}
-        {kept > 0 && (
+        {/* Narrower rows: the dollars kept in the USD account, one quiet line. Wide rows show it as a chip under "Used for". */}
+        {kept > 0 && !wide && (
           <span className="conv__kept">
             <Wallet aria-hidden className="conv__kept-icon" />
             <Money amount={kept} currency="USD" /> kept in USD
@@ -244,7 +253,7 @@ export function ConversionHead() {
       <span>ECB that day</span>
       <span>vs ECB</span>
       <span>Cost</span>
-      <span>Paid for deposits</span>
+      <span>Used for</span>
       <span />
     </div>
   );

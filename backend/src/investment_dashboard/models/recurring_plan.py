@@ -67,6 +67,8 @@ class RecurringPlan(Base):
     currency: Mapped[str | None] = mapped_column(String(3))
     provider: Mapped[str | None] = mapped_column(String(16))
     expected_fee: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    #: 7.5.0 conversion plans: USD each run keeps in the USD account (``NULL`` = none).
+    expected_kept_usd: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
     #: 7.5.0 buy plans: the time of day (ET, ``HH:MM``) the broker usually executes, typed by
     #: the owner; wins over ``learned_buy_time``. ``NULL`` = price at the close.
     buy_time: Mapped[str | None] = mapped_column(String(5))

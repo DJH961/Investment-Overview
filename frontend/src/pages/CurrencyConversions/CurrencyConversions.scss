@@ -343,6 +343,15 @@
       color: var(--color-muted);
       text-transform: lowercase;
     }
+
+    // Dollars kept in the USD account: icon + amount, muted like the pool (not a deposit link).
+    &--kept {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      color: var(--color-muted);
+      white-space: nowrap;
+    }
   }
 
   &__chip-link {
