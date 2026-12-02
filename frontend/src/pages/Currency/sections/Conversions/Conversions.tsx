@@ -1,11 +1,12 @@
 import { ArrowDown, ArrowRight, ArrowUp, Check, Coins, Minus } from "lucide-react";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Card } from "../../../../components/Card";
 import { Chart, type ChartSeries } from "../../../../components/Chart";
 import { CurrencySection } from "../../../../components/CurrencySection";
 import { DataTable, type Column } from "../../../../components/DataTable";
 import { InfoTip } from "../../../../components/InfoTip";
+import { SegmentedControl } from "../../../../components/SegmentedControl";
 import { Money } from "../../../../components/Money";
 import type { StatItem } from "../../../../components/StatStrip";
 import { chartMoneyFormat, formatAxisDate, formatDate, formatNumber, formatPercent } from "../../../../lib/format";
@@ -322,7 +323,11 @@ function ProvidersCard({ d }: { d: FxCostsDto }) {
 /** What converting costs you: fees and spread against the ECB daily reference (7.3). */
 export function Conversions({ id, label, currency, range }: CurrencySectionComponentProps) {
   const q = useFxCosts(currency, range);
-  const d = q.data;
+  // 7.5: one direction at a time. The server already sends the conversions back as their own
+  // payload (`back_to_eur`), so the switch reads it and the client computes nothing.
+  const [direction, setDirection] = useState<"to_usd" | "to_eur">("to_usd");
+  const back = q.data?.back_to_eur ?? null;
+  const d = direction === "to_eur" && back ? { ...back, window: q.data?.window ?? back.window } : q.data;
   const state = q.isError && !d ? "error" : !d ? "loading" : d.rows.length === 0 ? "empty" : "ready";
   return (
     <CurrencySection
@@ -346,6 +351,19 @@ export function Conversions({ id, label, currency, range }: CurrencySectionCompo
     >
       {d ? (
         <>
+          {back ? (
+            <SegmentedControl
+              className="conv-section__direction"
+              ariaLabel="Conversion direction"
+              size="sm"
+              value={direction}
+              onChange={setDirection}
+              options={[
+                { value: "to_usd", label: "To USD" },
+                { value: "to_eur", label: "To EUR" },
+              ]}
+            />
+          ) : null}
           <TimingCard d={d} />
           <CumulativeCard d={d} />
           <div className="conv-section__pair">

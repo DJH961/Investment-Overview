@@ -553,7 +553,6 @@ const sumOf = (rows: readonly FxConversion[], pick: (c: FxConversion) => string)
 export function CurrencyConversions() {
   const list = useFxConversions();
   const pool = useFxPool();
-  const costs = useCostsAll();
   // 7.4: cash-outs (conversions back to euros) and their results, from the journey (euro view).
   const journey = useJourney("EUR");
   const cashOuts = new Map((journey.data?.cash_outs ?? []).map((o) => [o.conversion_id, o]));
@@ -586,6 +585,8 @@ export function CurrencyConversions() {
     direction: DIRECTION_FILTER_OPTIONS.some((o) => o.value === params.get("direction")) ? (params.get("direction") as DirectionFilter) : "all",
   };
   const needs = params.get("needs") === "1";
+  // The strip's cost tiles follow the direction filter: the server computes them per direction.
+  const costs = useCostsAll(filters.direction === "all" ? undefined : filters.direction);
   const writeParams = (next: ConversionFilters, nextNeeds: boolean) => {
     const out = new URLSearchParams();
     if (next.period !== PERIOD_ALL) out.set("period", next.period);
@@ -770,7 +771,7 @@ export function CurrencyConversions() {
                 value={filters}
                 onChange={(next) => writeParams(next, needs)}
                 periods={periods}
-                directions={backs.length > 0}
+                directions={backs.length > 0 || filters.direction !== "all"}
                 shown={shownConversions.length}
                 total={conversions.length}
               />

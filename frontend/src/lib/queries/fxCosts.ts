@@ -20,16 +20,20 @@ export type FxCostProviderDto = S["CostProviderOut"];
 
 type Both<T> = { EUR: T; USD: T };
 
-export const fxCostsQuery = (ccy: ReportingCurrency, range: RateRange) =>
+/** 7.5: one way only (the server computes every figure for it); omitted = both, as before. */
+export type FxCostDirection = "to_usd" | "to_eur";
+
+export const fxCostsQuery = (ccy: ReportingCurrency, range: RateRange, direction?: FxCostDirection) =>
   queryOptions({
     // under "fx-conversions" so a conversion write refreshes it (see invalidation.ts)
-    queryKey: ["fx-conversions", "costs", range],
-    queryFn: ({ signal }) => api<Both<FxCostsDto>>(`/api/fx-conversions/costs?range=${range}`, { signal }),
+    queryKey: direction ? ["fx-conversions", "costs", range, direction] : ["fx-conversions", "costs", range],
+    queryFn: ({ signal }) =>
+      api<Both<FxCostsDto>>(`/api/fx-conversions/costs?range=${range}${direction ? `&direction=${direction}` : ""}`, { signal }),
     select: (d: Both<FxCostsDto>) => d[ccy],
     placeholderData: keepPreviousData,
     staleTime: 5 * 60_000,
   });
 
-export function useFxCosts(ccy: ReportingCurrency, range: RateRange) {
-  return useQuery(fxCostsQuery(ccy, range));
+export function useFxCosts(ccy: ReportingCurrency, range: RateRange, direction?: FxCostDirection) {
+  return useQuery(fxCostsQuery(ccy, range, direction));
 }

@@ -20,8 +20,8 @@ export type DirectionFilter = "all" | "to_usd" | "to_eur";
 
 export const DIRECTION_FILTER_OPTIONS: { value: DirectionFilter; label: string }[] = [
   { value: "all", label: "Both directions" },
-  { value: "to_usd", label: "To dollars" },
-  { value: "to_eur", label: "Back to euros" },
+  { value: "to_usd", label: "To USD" },
+  { value: "to_eur", label: "To EUR" },
 ];
 
 export const NO_FILTERS: ConversionFilters = { period: PERIOD_ALL, provider: "all", pool: false, direction: "all" };

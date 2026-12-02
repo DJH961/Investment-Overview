@@ -110,15 +110,29 @@ def _side(
     }
 
 
-def build_costs_both(session: Session, range_key: str, today: date) -> dict[str, dict[str, Any]]:
+def build_costs_both(
+    session: Session,
+    range_key: str,
+    today: date,
+    direction: fx_spread.Direction | None = None,
+) -> dict[str, dict[str, Any]]:
     """``{"EUR": ..., "USD": ...}`` for conversions dated in the range.
 
     The top level is EUR -> USD (the 7.3 figures). ``back_to_eur`` is the same payload
     for the conversions back (7.4: cost, timing and providers in that direction, each
     row with ``direction``), or ``None`` when there has been none.
+
+    ``direction`` (7.5) keeps one way only, computed here, never by the client:
+    ``"to_usd"`` is the top level alone (``back_to_eur`` is ``None``); ``"to_eur"`` puts
+    the conversions back at the top level (every figure, row and provider in that
+    direction) and ``back_to_eur`` is ``None``. ``None`` (default) is both, as in 7.4.
     """
     convs = fx_cost_service.conversions_with_fixings(session)
     backs = fx_cost_service.conversions_with_fixings(session, direction="to_eur")
+    if direction == "to_usd":
+        backs = []
+    elif direction == "to_eur":
+        convs, backs = backs, []
     first = transactions_repo.earliest_transaction_date(session) or min(
         (c.date for c in (*convs, *backs)), default=None
     )
