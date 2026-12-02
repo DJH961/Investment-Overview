@@ -38,6 +38,7 @@ import { BackFundingRow, backStatItems } from "./BackToEuros";
 import { useJourney } from "../../lib/queries/journey";
 import { SettleSheet } from "../../components/SettleSheet";
 import { ConfirmEstimate } from "../../components/ConfirmEstimate";
+import { useSkipWithUndo } from "../../components/SkipRun/useSkipWithUndo";
 import { useEstimateQueue } from "../Transactions/EstChip";
 import { DepositRow } from "./DepositRow";
 import { activeCount, DIRECTION_FILTER_OPTIONS, FilterBar, NO_FILTERS, PROVIDER_FILTER_OPTIONS, ToggleChip, type ConversionFilters, type DirectionFilter } from "./Filters";
@@ -229,6 +230,7 @@ export interface ConversionDialogProps {
 
 export function ConversionDialog({ open, onOpenChange, editing, prefill, onSavedEstimate }: ConversionDialogProps) {
   const save = useSaveConversion();
+  const skipper = useSkipWithUndo();
   const { toast } = useToast();
   const [form, setForm] = useState<FormState>(editing ? fromConversion(editing) : { ...EMPTY, ...prefill });
   const [feeMode, setFeeMode] = useState<EurFeeMode>("excluding");
@@ -315,6 +317,15 @@ export function ConversionDialog({ open, onOpenChange, editing, prefill, onSaved
       }
       footer={
         <>
+          {editing?.is_estimate && editing.plan_id != null && editing.plan_due_date && (
+            <Button
+              variant="secondary"
+              loading={skipper.pending}
+              onClick={() => skipper.skipRun(editing.plan_id!, editing.plan_due_date!, () => onOpenChange(false))}
+            >
+              Didn&apos;t happen
+            </Button>
+          )}
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>

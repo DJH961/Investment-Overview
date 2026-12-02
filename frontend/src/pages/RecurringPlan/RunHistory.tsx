@@ -1,8 +1,10 @@
-import { ChevronRight, CircleCheck, Clock, ExternalLink } from "lucide-react";
+import { Ban, ChevronRight, CircleCheck, CircleOff, Clock, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { Button } from "../../components/Button";
 import { Chip } from "../../components/Chip";
 import { Sheet } from "../../components/Sheet";
+import { useSkipWithUndo } from "../../components/SkipRun/useSkipWithUndo";
 import { formatDate, formatMoney, formatNumber } from "../../lib/format";
 import { useIsPhone } from "../../lib/useMediaQuery";
 import type { PlanHistoryRow } from "../../lib/queries/recurring";
@@ -22,10 +24,18 @@ function legText(r: PlanHistoryRow, short: boolean): string {
 }
 
 function runAmount(run: Run): string {
+  if (run.skipped) return "–";
   return run.kind === "conversion" ? `${money(run.sent, "EUR")} to ${money(run.received, "USD")}` : money(run.total, run.currency);
 }
 
 function RunStatus({ run }: { run: Run }) {
+  if (run.skipped) {
+    return (
+      <Chip size="sm" outline icon={<CircleOff aria-hidden />}>
+        Skipped
+      </Chip>
+    );
+  }
   if (!run.estimate) {
     return (
       <Chip size="sm" tone="pos" icon={<CircleCheck aria-hidden />}>
@@ -55,7 +65,16 @@ function OpenLink({ row }: { row: PlanHistoryRow }) {
   );
 }
 
-function DesktopRuns({ runs }: { runs: Run[] }) {
+interface Skipping {
+  planId: number;
+  skipRun: (planId: number, due: string, onDone?: () => void) => void;
+  pending: boolean;
+}
+
+/** Only an estimate that a plan wrote can be skipped (a confirmed run is real). */
+const skippable = (run: Run) => run.estimate && !run.skipped && run.due !== null;
+
+function DesktopRuns({ runs, skipping }: { runs: Run[]; skipping: Skipping }) {
   return (
     <table className="recurring-plan__table">
       <caption className="recurring-plan__sr">Every run of this plan, newest first</caption>
@@ -67,6 +86,9 @@ function DesktopRuns({ runs }: { runs: Run[] }) {
             Amount
           </th>
           <th scope="col">Status</th>
+          <th scope="col">
+            <span className="recurring-plan__sr">Actions</span>
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -74,18 +96,29 @@ function DesktopRuns({ runs }: { runs: Run[] }) {
           <tr key={run.key}>
             <td className="recurring-plan__date">{formatDate(run.date)}</td>
             <td>
-              <ul className="recurring-plan__run-legs">
-                {run.rows.map((r) => (
-                  <li key={`${r.row_type}-${r.id}`} className="recurring-plan__run-leg">
-                    <span>{legText(r, false)}</span>
-                    <OpenLink row={r} />
-                  </li>
-                ))}
-              </ul>
+              {run.skipped ? (
+                <span className="recurring-plan__basis">Didn&apos;t happen</span>
+              ) : (
+                <ul className="recurring-plan__run-legs">
+                  {run.rows.map((r) => (
+                    <li key={`${r.row_type}-${r.id}`} className="recurring-plan__run-leg">
+                      <span>{legText(r, false)}</span>
+                      <OpenLink row={r} />
+                    </li>
+                  ))}
+                </ul>
+              )}
             </td>
             <td className="recurring-plan__num recurring-plan__money">{runAmount(run)}</td>
             <td>
               <RunStatus run={run} />
+            </td>
+            <td className="recurring-plan__num">
+              {skippable(run) && (
+                <Button size="sm" variant="ghost" leftIcon={<Ban aria-hidden />} loading={skipping.pending} onClick={() => skipping.skipRun(skipping.planId, run.due!)}>
+                  Didn&apos;t happen
+                </Button>
+              )}
             </td>
           </tr>
         ))}
@@ -94,30 +127,42 @@ function DesktopRuns({ runs }: { runs: Run[] }) {
   );
 }
 
-function PhoneRuns({ runs }: { runs: Run[] }) {
+function PhoneRuns({ runs, skipping }: { runs: Run[]; skipping: Skipping }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState<Run | null>(null);
-  const tap = (run: Run) => (run.rows.length === 1 ? navigate(runHref(run.rows[0]!)) : setOpen(run));
+  // A confirmed single-leg run goes straight to its entry; an estimate opens the choices (entry, skip).
+  const tap = (run: Run) => (!run.estimate && run.rows.length === 1 ? navigate(runHref(run.rows[0]!)) : setOpen(run));
   return (
     <>
       <ul className="recurring-plan__runs" aria-label="Every run of this plan, newest first">
-        {runs.map((run) => (
-          <li key={run.key} className="recurring-plan__run">
-            <button type="button" className="recurring-plan__run-btn" onClick={() => tap(run)} aria-label={`Open the run of ${formatDate(run.date)}`}>
+        {runs.map((run) => {
+          const body = (
+            <>
               <span className="recurring-plan__run-top">
                 <span className="recurring-plan__run-date">{formatDate(run.date)}</span>
                 <span className="recurring-plan__money">{runAmount(run)}</span>
               </span>
-              {run.kind === "buy" && (
+              {run.kind === "buy" && !run.skipped && (
                 <span className="recurring-plan__run-legs-short">{run.rows.map((r) => legText(r, true)).join(" · ")}</span>
               )}
               <span className="recurring-plan__run-status">
                 <RunStatus run={run} />
-                <ChevronRight aria-hidden className="recurring-plan__run-chevron" />
+                {!run.skipped && <ChevronRight aria-hidden className="recurring-plan__run-chevron" />}
               </span>
-            </button>
-          </li>
-        ))}
+            </>
+          );
+          return (
+            <li key={run.key} className="recurring-plan__run">
+              {run.skipped ? (
+                <div className="recurring-plan__run-btn">{body}</div>
+              ) : (
+                <button type="button" className="recurring-plan__run-btn" onClick={() => tap(run)} aria-label={`Open the run of ${formatDate(run.date)}`}>
+                  {body}
+                </button>
+              )}
+            </li>
+          );
+        })}
       </ul>
       <Sheet open={open !== null} onOpenChange={(o) => !o && setOpen(null)} title={open ? `Run of ${formatDate(open.date)}` : "Run"}>
         <ul className="recurring-plan__pick">
@@ -130,14 +175,27 @@ function PhoneRuns({ runs }: { runs: Run[] }) {
             </li>
           ))}
         </ul>
+        {open && skippable(open) && (
+          <Button
+            variant="secondary"
+            fullWidth
+            leftIcon={<Ban aria-hidden />}
+            loading={skipping.pending}
+            onClick={() => skipping.skipRun(skipping.planId, open.due!, () => setOpen(null))}
+          >
+            Didn&apos;t happen
+          </Button>
+        )}
       </Sheet>
     </>
   );
 }
 
 /** The plan's runs, one row per run: a table on desktop, a compact tappable list on phones. */
-export function RunHistory({ rows }: { rows: readonly PlanHistoryRow[] }) {
+export function RunHistory({ planId, rows, skipped }: { planId: number; rows: readonly PlanHistoryRow[]; skipped: readonly string[] }) {
   const phone = useIsPhone();
-  const runs = groupRuns(rows);
-  return phone ? <PhoneRuns runs={runs} /> : <DesktopRuns runs={runs} />;
+  const { skipRun, pending } = useSkipWithUndo();
+  const skipping: Skipping = { planId, skipRun, pending };
+  const runs = groupRuns(rows, skipped);
+  return phone ? <PhoneRuns runs={runs} skipping={skipping} /> : <DesktopRuns runs={runs} skipping={skipping} />;
 }

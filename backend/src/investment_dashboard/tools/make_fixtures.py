@@ -712,7 +712,12 @@ def _seed_recurring(
     * A paused weekly buy plan with no rows, and an ended conversion plan.
     """
     from investment_dashboard.domain import recurrence
-    from investment_dashboard.models import FxConversion, RecurringPlan, RecurringPlanLeg
+    from investment_dashboard.models import (
+        FxConversion,
+        RecurringPlan,
+        RecurringPlanLeg,
+        RecurringSkip,
+    )
 
     today = FROZEN_NOW.date()
     buy_plan = RecurringPlan(
@@ -826,6 +831,32 @@ def _seed_recurring(
                 is_estimate=est,
                 external_id=f"{tag}:vmfxx",
             )
+    # The deposit plan's June run is an unconfirmed estimate (with its core-fund leg); May was
+    # marked "didn't happen" (7.5.0).
+    dep_day = _dt.date(2026, 6, 5)
+    dep_tag = f"manual:plan-deposit-{dep_day.isoformat()}"
+    add(
+        account,
+        dep_day,
+        "deposit",
+        "3000.00",
+        estimate_plan_id=deposit_plan.id,
+        estimate_due_date=dep_day,
+        is_estimate=True,
+        external_id=dep_tag,
+    )
+    add(
+        account,
+        dep_day,
+        "buy",
+        "-3000.00",
+        instrument_id=fund.id,
+        quantity=D("3000"),
+        price_native=D("1"),
+        is_estimate=True,
+        external_id=f"{dep_tag}:vmfxx",
+    )
+    session.add(RecurringSkip(plan_id=deposit_plan.id, due_date=_dt.date(2026, 5, 5)))
     # A recent rhythm for "Set up your routine" to suggest from: a EUR 250 Revolut conversion on
     # the 14th of each month, and weekly Monday buys of two funds (all real, settled rows).
     for month in (3, 4, 5, 6):

@@ -4,6 +4,10 @@ import type { PlanHistoryRow } from "../../lib/queries/recurring";
 export interface Run {
   key: string;
   date: string;
+  /** The plan's due date (what a skip names); null for none. */
+  due: string | null;
+  /** The owner marked this run as not happened: no rows, only the record. */
+  skipped: boolean;
   kind: PlanHistoryRow["kind"];
   rows: PlanHistoryRow[];
   /** Any row still an estimate: the run shows its least settled state. */
@@ -22,14 +26,14 @@ export function runHref(r: Pick<PlanHistoryRow, "row_type" | "id">): string {
   return r.row_type === "transaction" ? `/transactions?edit=${r.id}` : `/conversions?open=${r.id}#conversion-${r.id}`;
 }
 
-/** Group history rows (newest first) by due date, keeping their order. */
-export function groupRuns(rows: readonly PlanHistoryRow[]): Run[] {
+/** Group history rows (newest first) by due date, with the skipped due dates among them. */
+export function groupRuns(rows: readonly PlanHistoryRow[], skipped: readonly string[] = []): Run[] {
   const runs = new Map<string, Run>();
   for (const r of rows) {
     const key = `${r.kind}-${r.due_date ?? r.date}`;
     let run = runs.get(key);
     if (!run) {
-      run = { key, date: r.date, kind: r.kind, rows: [], estimate: false, currency: r.currency, total: null, sent: null, received: null, priceTime: null };
+      run = { key, date: r.date, due: r.due_date, skipped: false, kind: r.kind, rows: [], estimate: false, currency: r.currency, total: null, sent: null, received: null, priceTime: null };
       runs.set(key, run);
     }
     run.rows.push(r);
@@ -41,5 +45,9 @@ export function groupRuns(rows: readonly PlanHistoryRow[]): Run[] {
     if (r.sent != null) run.sent = (run.sent ?? 0) + Number(r.sent);
     if (r.received != null) run.received = (run.received ?? 0) + Number(r.received);
   }
-  return [...runs.values()];
+  const out = [...runs.values()];
+  for (const due of skipped) {
+    out.push({ key: `skip-${due}`, date: due, due, skipped: true, kind: "buy", rows: [], estimate: false, currency: null, total: null, sent: null, received: null, priceTime: null });
+  }
+  return out.sort((a, b) => b.date.localeCompare(a.date));
 }

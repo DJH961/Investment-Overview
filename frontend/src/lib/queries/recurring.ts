@@ -74,6 +74,18 @@ export function usePlanAction() {
   });
 }
 
+/** "Didn't happen": delete a due date's estimated rows for good, or bring them back (undo). */
+export function useSkipRun() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ planId, due, undo }: { planId: number; due: string; undo?: boolean }) =>
+      undo
+        ? api<S["SkipOut"]>(`/api/recurring/plans/${planId}/skip/${due}`, { method: "DELETE" })
+        : api<S["SkipOut"]>(`/api/recurring/plans/${planId}/skip`, { method: "POST", body: { due_date: due } }),
+    onSuccess: () => invalidateFor(qc, "recurringSettle"),
+  });
+}
+
 /** Settle estimated rows: typed figures per row, or every row of a due date as estimated. */
 export function useSettle() {
   const qc = useQueryClient();

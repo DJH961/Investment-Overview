@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Ban, Check } from "lucide-react";
 import { useMemo, useState } from "react";
 import { formatDate, formatMoney, formatNumber } from "../../lib/format";
 import { usePrefs } from "../../lib/prefs";
@@ -14,6 +14,7 @@ import {
 } from "../../lib/settleMath";
 import { Button } from "../Button";
 import { Sheet } from "../Sheet";
+import { useSkipWithUndo } from "../SkipRun/useSkipWithUndo";
 import { Stepper } from "../Stepper";
 import { useToast } from "../Toast";
 import "./SettleSheet.scss";
@@ -87,6 +88,7 @@ function SettleSheetBody({ rows, onClose }: SettleSheetProps) {
   const [mult, setMult] = useState<1 | 10>(1);
   const [editingPrice, setEditingPrice] = useState(false);
   const settle = useSettle();
+  const skipper = useSkipWithUndo();
   const { toast } = useToast();
   // EUR display mode only: a muted "about" line under the total, at the rate the server
   // sends with the row (the dollars' own conversion, else the ECB rate).
@@ -160,6 +162,17 @@ function SettleSheetBody({ rows, onClose }: SettleSheetProps) {
         onError: (e) => toast({ title: "Could not settle", description: e.message, tone: "error" }),
       },
     );
+
+  // "Didn't happen" removes every row of this due date, so the next draft is the next due date.
+  const skip = () => {
+    if (row.plan_id == null || !row.due_date) return;
+    const nextIndex = rows.findIndex((r, i) => i > index && !(r.plan_id === row.plan_id && r.due_date === row.due_date));
+    skipper.skipRun(row.plan_id, row.due_date, () => {
+      setEditingPrice(false);
+      if (nextIndex < 0) onClose();
+      else setIndex(nextIndex);
+    });
+  };
 
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()} title={isBuy ? "Settle this buy" : "Settle this conversion"}>
@@ -261,6 +274,11 @@ function SettleSheetBody({ rows, onClose }: SettleSheetProps) {
           <Button variant="primary" size="lg" fullWidth leftIcon={<Check aria-hidden />} loading={settle.isPending} onClick={save}>
             {last ? "Save" : `Save, next: ${titleOf(next!)}`}
           </Button>
+          {row.plan_id != null && row.due_date && (
+            <Button variant="ghost" fullWidth leftIcon={<Ban aria-hidden />} loading={skipper.pending} onClick={skip}>
+              Didn&apos;t happen
+            </Button>
+          )}
         </div>
       </div>
     </Sheet>

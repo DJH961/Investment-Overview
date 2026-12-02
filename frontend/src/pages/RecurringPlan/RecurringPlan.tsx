@@ -46,7 +46,7 @@ function SummaryCard({ data }: { data: PlanHistory }) {
   const totalLabel = kind === "buy" ? "Bought so far" : kind === "deposit" ? "Deposited so far" : "Converted so far";
   return (
     <Card title="So far" className="recurring-plan__summary">
-      {s.runs === 0 ? (
+      {s.runs === 0 && s.skipped === 0 ? (
         <p className="recurring-plan__muted">Nothing has run yet. The first run adds an estimated entry here.</p>
       ) : (
         <dl className="recurring-plan__stats">
@@ -61,6 +61,7 @@ function SummaryCard({ data }: { data: PlanHistory }) {
               <span className="recurring-plan__money">{money(s.received_total, "USD")}</span>
             </Stat>
           )}
+          {s.skipped > 0 && <Stat label="Skipped (didn't happen)">{s.skipped}</Stat>}
         </dl>
       )}
     </Card>
@@ -226,13 +227,13 @@ export function RecurringPlan() {
           flush
           className="recurring-plan__history"
         >
-          {data.rows.length === 0 ? (
+          {data.rows.length === 0 && data.skipped.length === 0 ? (
             <EmptyState
               title="No runs yet"
               description={plan.next_due ? `The first run is due ${formatDate(plan.next_due)}. It appears here as an estimate once its price has settled.` : "This plan has not added anything."}
             />
           ) : (
-            <RunHistory rows={data.rows} />
+            <RunHistory planId={plan.id} rows={data.rows} skipped={data.skipped} />
           )}
         </Card>
         <div className="recurring-plan__side">

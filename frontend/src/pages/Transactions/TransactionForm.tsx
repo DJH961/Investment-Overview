@@ -83,9 +83,11 @@ export interface TransactionFormProps {
   onSubmit: (body: TransactionWrite) => void;
   onCancel: () => void;
   onDelete?: () => void;
+  /** An unconfirmed run of a recurring plan: "Didn't happen" removes it for good (with undo). */
+  onSkip?: () => void;
 }
 
-export function TransactionForm({ row, accounts, busy, serverError, onSubmit, onCancel, onDelete }: TransactionFormProps) {
+export function TransactionForm({ row, accounts, busy, serverError, onSubmit, onCancel, onDelete, onSkip }: TransactionFormProps) {
   const [state, setState] = useState<FormState>(() => initial(row, accounts));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setState((s) => ({ ...s, [key]: value }));
@@ -251,6 +253,11 @@ export function TransactionForm({ row, accounts, busy, serverError, onSubmit, on
         {onDelete && (
           <Button type="button" variant="danger" onClick={onDelete}>
             Delete
+          </Button>
+        )}
+        {onSkip && (
+          <Button type="button" variant="secondary" onClick={onSkip}>
+            Didn&apos;t happen
           </Button>
         )}
         <span className="transaction-form__spacer" />

@@ -1,4 +1,4 @@
-import { ArrowDownUp, Pencil, Plus, Search, SlidersHorizontal, Tag, Upload } from "lucide-react";
+import { ArrowDownUp, Clock, Pencil, Plus, Search, SlidersHorizontal, Tag, Upload } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Button } from "../../components/Button";
@@ -33,10 +33,12 @@ import { useFxConversions, useFxPool, type DepositMatch } from "../../lib/querie
 import { depositsById } from "../CurrencyConversions/matching";
 import { RateChip, RateSheet, TrailChip, TrailSheet } from "./RateChip";
 import type { TrailKind } from "../../lib/journey-types";
+import { Chip } from "../../components/Chip";
 import { AutoBadge, EstChip, useEstimateQueue } from "./EstChip";
 import { ReminderCard } from "../../components/ReminderCard";
 import { SettleSheet } from "../../components/SettleSheet";
 import { ConfirmEstimate } from "../../components/ConfirmEstimate";
+import { useSkipWithUndo } from "../../components/SkipRun/useSkipWithUndo";
 import { useShellStatus } from "../../lib/shell";
 import { useDebouncedValue } from "../../lib/useDebouncedValue";
 import { useIsPhone } from "../../lib/useMediaQuery";
@@ -226,6 +228,7 @@ export function Transactions() {
   const fxPool = useFxPool();
   const fxConversions = useFxConversions();
   const est = useEstimateQueue();
+  const skipper = useSkipWithUndo();
   // Saving an edit of an estimate does not confirm it: offer that once, with the saved figures.
   const [offerConfirm, setOfferConfirm] = useState<number | null>(null);
   const depositMap = useMemo(() => depositsById(fxPool.data?.deposits ?? []), [fxPool.data]);
@@ -337,6 +340,11 @@ export function Transactions() {
             {!match && trailKindOf(r) && <TrailChip kind={trailKindOf(r)!} onOpen={() => setTrailFor({ kind: trailKindOf(r)!, id: r.id })} />}
             {r.is_auto && <AutoBadge planName={r.plan_name} />}
             {r.is_estimate && <EstChip onOpen={() => est.open(r.id)} />}
+            {r.plan_run_open && !r.is_estimate && (
+              <Chip size="sm" tone="accent" outline icon={<Clock aria-hidden />} title="Added by a plan from estimated figures; an import confirms it">
+                Estimate
+              </Chip>
+            )}
           </span>
         );
       },
@@ -398,6 +406,11 @@ export function Transactions() {
       onSubmit={save}
       onCancel={closeForm}
       onDelete={editing === "new" ? undefined : () => setDeleting(editing)}
+      onSkip={
+        editing !== "new" && editing.plan_run_open && editing.plan_id != null && editing.plan_due_date
+          ? () => skipper.skipRun(editing.plan_id!, editing.plan_due_date!, closeForm)
+          : undefined
+      }
     />
   );
   const formTitle = editing === "new" ? "Add transaction" : "Edit transaction";
@@ -495,6 +508,7 @@ export function Transactions() {
         onOpenRate={setRateFor}
         onOpenTrail={(kind, id) => setTrailFor({ kind, id })}
         onOpenEst={est.open}
+        onSkip={(r) => r.plan_id != null && r.plan_due_date && skipper.skipRun(r.plan_id, r.plan_due_date)}
       />
     );
   } else if (f.sort === "date") {

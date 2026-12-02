@@ -52,6 +52,13 @@
     }
   }
 
+  // Nothing to confirm: no empty first row (and its gap) above the history.
+  @include m.desktop {
+    &__grid:has(.recurring-plan__confirm:empty) {
+      grid-template-areas: "history side";
+    }
+  }
+
   &__confirm {
     min-width: 0;
 

@@ -61,6 +61,10 @@ class TransactionOut(ApiModel):
     plan_due_date: str | None = Field(
         default=None, description="7.5.0: the plan's due date this row was written for."
     )
+    plan_run_open: bool = Field(
+        default=False,
+        description="7.5.0: a plan's run that is still an estimate (also a deposit): it can be skipped.",
+    )
     eur_basis: Literal["your_rate", "pool", "ecb", "native"] | None = Field(
         default=None,
         description="7.4: where the EUR figure comes from (null before the cash pool).",

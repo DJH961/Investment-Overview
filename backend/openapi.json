@@ -24063,6 +24063,12 @@
             "description": "7.4.1: that plan's name (null when the plan was deleted).",
             "title": "Plan Name"
           },
+          "plan_run_open": {
+            "default": false,
+            "description": "7.5.0: a plan's run that is still an estimate (also a deposit): it can be skipped.",
+            "title": "Plan Run Open",
+            "type": "boolean"
+          },
           "price_native": {
             "anyOf": [
               {

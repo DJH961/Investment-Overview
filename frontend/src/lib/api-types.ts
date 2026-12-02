@@ -10383,6 +10383,12 @@ export interface components {
              * @description 7.4.1: that plan's name (null when the plan was deleted).
              */
             plan_name?: string | null;
+            /**
+             * Plan Run Open
+             * @description 7.5.0: a plan's run that is still an estimate (also a deposit): it can be skipped.
+             * @default false
+             */
+            plan_run_open: boolean;
             /** Price Native */
             price_native?: string | null;
             /** Quantity */
