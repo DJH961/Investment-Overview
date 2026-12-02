@@ -30,14 +30,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A page for each recurring plan (`/recurring/<id>`) with every run, what has happened so
   far and the next run with its estimate. Buy plans take a buy time, and an estimate banner
   shows when you edit an estimated entry.
-- Entries a plan added are marked "To review" and have one Review button where Edit sits. It
-  opens the form, whose footer offers Skip (the run never happened, with Undo), Cancel and
-  Confirm (saving any figures you changed). The review banner links to the import page.
+- Entries a plan added are marked "To review" and have one Review button where Edit sits.
+  For buys and conversions it opens the +/- sheet, with a link to the import page; for a
+  deposit, the form, whose footer offers Skip (the run never happened, with Undo), Cancel
+  and Confirm. The review banner on the form links to the import page too.
 - A slim "N entries to review" line on the Overview, above the Daily Brief, with Import and
   Review buttons.
 - Activity shows the ECB rate of the deposit's day next to its average rate, for reference.
-- Conversions show the fees, the rate before fees and the all-in rate as columns. On wide screens a row
-  never opens a details panel: Review or Trail sit in the row.
+- Conversions show the fees, the rate before fees, the all-in rate, the gap to the ECB rate
+  in % and what it cost in euros as columns. On wide screens a row never opens a details
+  panel: Review or Trail sit in the row.
 - Reviewing a plan's entry defaults to auto-filling the money-market fund.
 - Health shows an Extended-hours data card: which symbols Yahoo returned pre-market, after
   hours and overnight prices for, with settings for the probe.

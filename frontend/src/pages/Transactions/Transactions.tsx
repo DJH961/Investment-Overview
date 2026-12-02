@@ -230,6 +230,10 @@ export function Transactions() {
   const est = useEstimateQueue();
   const reviewer = useConfirmReviewed();
   const reviewing = (r: TransactionOut) => r.plan_run_open || r.is_estimate;
+  // Owner 2026-12-02: Review opens the +/- sheet; a row the sheet does not take (a deposit) opens the form.
+  const review = (r: TransactionOut) => {
+    if (!(reviewing(r) && est.open(r.id))) setEditing(r);
+  };
   // Saving an edit of an estimate does not confirm it: offer that once, with the saved figures.
   const [offerConfirm, setOfferConfirm] = useState<number | null>(null);
   const depositMap = useMemo(() => depositsById(fxPool.data?.deposits ?? []), [fxPool.data]);
@@ -382,7 +386,7 @@ export function Transactions() {
             data-row-action={r.id}
             size="sm"
             icon={r.plan_run_open || r.is_estimate ? <Check aria-hidden /> : <Pencil aria-hidden />}
-            onClick={() => setEditing(r)}
+            onClick={() => review(r)}
           />
         </span>
       ),
@@ -508,7 +512,7 @@ export function Transactions() {
         kindLabel={(k) => KIND_LABEL[k] ?? k}
         monthLabel={monthLabel}
         trailKindOf={trailKindOf}
-        onEdit={setEditing}
+        onEdit={review}
         onOpenRate={setRateFor}
         onOpenTrail={(kind, id) => setTrailFor({ kind, id })}
       />

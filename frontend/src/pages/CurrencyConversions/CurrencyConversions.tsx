@@ -571,6 +571,10 @@ export function CurrencyConversions() {
   const journey = useJourney("EUR");
   const cashOuts = new Map((journey.data?.cash_outs ?? []).map((o) => [o.conversion_id, o]));
   const est = useEstimateQueue("fx_conversion");
+  // Owner 2026-12-02: Review opens the +/- sheet; anything else (or a row it does not hold) the form.
+  const reviewOrEdit = (c: FxConversion) => {
+    if (!(c.is_estimate && est.open(c.id))) setDialog({ editing: c });
+  };
   const [offerConfirm, setOfferConfirm] = useState<number | null>(null);
   const del = useDeleteConversion();
   const { toast } = useToast();
@@ -825,7 +829,7 @@ export function CurrencyConversions() {
                       cashOuts={cashOuts}
                       trailId={params.get("trail")}
                       openId={params.get("open")}
-                      onEdit={(r) => setDialog({ editing: r })}
+                      onEdit={reviewOrEdit}
                     />
                   ) : (
                     <>
@@ -837,7 +841,7 @@ export function CurrencyConversions() {
                             c={c}
                             menu={menuFor(c)}
                             onSettle={() => est.open(c.id)}
-                            onEdit={() => setDialog({ editing: c })}
+                            onEdit={() => reviewOrEdit(c)}
                             cashOut={cashOuts.get(c.id) ?? null}
                             initialTrail={params.get("trail") === String(c.id)}
                             initialOpen={params.get("open") === String(c.id)}

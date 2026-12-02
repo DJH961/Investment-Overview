@@ -1337,6 +1337,10 @@ that push. The P numbers are labels other notes refer to.
   fees" choice for the sent total that 7.4 added for EUR → USD. Importers and all cost,
   rate and cash-pool read models follow the fee's own currency, converted at that
   conversion's own rate when reported in the other currency.
+- **Sort by any column, desktop and phone** (owner, 2026-12-02). Every list and table (Holdings, Transactions, Activity, Conversions, deposits, plan runs) can be sorted by any of its columns or categories, not just by date.
+  - **Desktop:** click a column header to sort by it, and click again to reverse the order. An arrow marks the active column. Every page uses the same table header.
+  - **Phone:** there is no header row, so this needs its own design. Starting idea: a "Sort" chip next to Filters opens a sheet listing the same fields the desktop columns have, each with ascending and descending. The chip shows the active sort ("Sort: Cost ↓"). When the sort is not by date, the list stops grouping by month and year. Mock this and get the owner's OK before building.
+  - Each list remembers its sort, and the server does the sorting wherever a list is paged.
 
 **Already shipped:** ledger completeness checks (P7, 6.15.0 and 7.0), the market
 clock (P13, 7.0), the USD-view currency figure (P12, 7.0) and the day rule (D1,

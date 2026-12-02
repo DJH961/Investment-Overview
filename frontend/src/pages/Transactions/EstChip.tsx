@@ -49,15 +49,17 @@ export function useEstimateQueue(rowType: EstimateRow["row_type"] = "transaction
   const [queue, setQueue] = useState<readonly EstimateRow[]>([]);
   return {
     queue,
-    open: (id: number) => {
+    /** Opens the sheet on that row; false when it is not in the queue (then use the form). */
+    open: (id: number): boolean => {
       const rows = (data?.rows ?? []).filter((r) => r.row_type === rowType);
       const tapped = rows.find((r) => r.id === id);
-      if (!tapped) return;
+      if (!tapped) return false;
       // The tapped row, then the rest of its due date (a plan's other holdings), then its other dates.
       const rest = rows
         .filter((r) => r.id !== id && r.plan_id === tapped.plan_id)
         .sort((a, b) => Number(b.due_date === tapped.due_date) - Number(a.due_date === tapped.due_date));
       setQueue([tapped, ...rest]);
+      return true;
     },
     close: () => setQueue([]),
   };

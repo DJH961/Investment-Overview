@@ -21,6 +21,14 @@
     font-size: var(--font-size-sm);
   }
 
+  // Step ×10 on the left, the import link on the right.
+  &__tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
   &__mult {
     justify-self: start;
     min-height: var(--tap-min);

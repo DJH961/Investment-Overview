@@ -1,13 +1,15 @@
 import { Check, ChevronRight, CircleCheck, CircleOff, Clock, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { LinkButton } from "../../components/Button";
+import { Button } from "../../components/Button";
+import { SettleSheet } from "../../components/SettleSheet";
 import { Chip } from "../../components/Chip";
 import { Sheet } from "../../components/Sheet";
 import { formatDate, formatMoney, formatNumber } from "../../lib/format";
 import { useIsPhone } from "../../lib/useMediaQuery";
 import type { PlanHistoryRow } from "../../lib/queries/recurring";
 import { ToConfirmChip } from "../CurrencyConversions/AutoBadge";
+import { useEstimateQueue } from "../Transactions/EstChip";
 import { priceBasisText } from "../Recurring/planFormat";
 import { groupRuns, runHref, type Run } from "./runs";
 
@@ -64,6 +66,33 @@ function OpenLink({ row }: { row: PlanHistoryRow }) {
   );
 }
 
+/**
+ * Review a run (owner 2026-12-02): the +/- sheet on its estimate, then the plan's other entries.
+ * A run the sheet does not take (a deposit) opens its entry's form instead.
+ */
+function ReviewRunButton({ run }: { run: Run }) {
+  const navigate = useNavigate();
+  const row = run.rows.find((r) => r.is_estimate) ?? run.rows[0]!;
+  const tx = useEstimateQueue("transaction");
+  const fx = useEstimateQueue("fx_conversion");
+  const q = row.row_type === "fx_conversion" ? fx : tx;
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="secondary"
+        leftIcon={<Check aria-hidden />}
+        onClick={() => {
+          if (!q.open(row.id)) navigate(runHref(row));
+        }}
+      >
+        Review
+      </Button>
+      <SettleSheet rows={q.queue} onClose={q.close} />
+    </>
+  );
+}
+
 /** Only an estimate that a plan wrote can be confirmed or skipped (a confirmed run is real). */
 const toConfirm = (run: Run) => run.estimate && !run.skipped && run.rows.length > 0;
 
@@ -108,9 +137,7 @@ function DesktopRuns({ runs }: { runs: Run[] }) {
             </td>
             <td className="recurring-plan__num">
               {toConfirm(run) && (
-                <LinkButton size="sm" variant="secondary" leftIcon={<Check aria-hidden />} to={runHref(run.rows.find((r) => r.is_estimate) ?? run.rows[0]!)}>
-                  Review
-                </LinkButton>
+                <ReviewRunButton run={run} />
               )}
             </td>
           </tr>
@@ -144,9 +171,7 @@ function PhoneRuns({ runs }: { runs: Run[] }) {
               </span>
               {toConfirm(run) && (
                 <span className="recurring-plan__run-action">
-                  <LinkButton size="sm" variant="secondary" leftIcon={<Check aria-hidden />} to={runHref(run.rows.find((r) => r.is_estimate) ?? run.rows[0]!)}>
-                    Review
-                  </LinkButton>
+                  <ReviewRunButton run={run} />
                 </span>
               )}
             </>

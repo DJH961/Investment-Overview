@@ -1,4 +1,4 @@
-import { Ban, Check } from "lucide-react";
+import { Ban, Check, Upload } from "lucide-react";
 import { useMemo, useState } from "react";
 import { formatDate, formatMoney, formatNumber } from "../../lib/format";
 import { usePrefs } from "../../lib/prefs";
@@ -12,7 +12,7 @@ import {
   relinkConversion,
   toDp,
 } from "../../lib/settleMath";
-import { Button } from "../Button";
+import { Button, LinkButton } from "../Button";
 import { Sheet } from "../Sheet";
 import { useSkipWithUndo } from "../SkipRun/useSkipWithUndo";
 import { Stepper } from "../Stepper";
@@ -205,14 +205,26 @@ function SettleSheetBody({ rows, onClose }: SettleSheetProps) {
             ? "Estimated at that day's close. Set the total and the shares to what your broker shows."
             : `${formatMoney(Number(row.sent ?? 0), "EUR")} sent, from your plan. Type what you received.`}
         </p>
-        <button
-          type="button"
-          className="settle-sheet__mult"
-          aria-pressed={mult === 10}
-          onClick={() => setMult(mult === 1 ? 10 : 1)}
-        >
-          Step ×10
-        </button>
+        <div className="settle-sheet__tools">
+          <button
+            type="button"
+            className="settle-sheet__mult"
+            aria-pressed={mult === 10}
+            onClick={() => setMult(mult === 1 ? 10 : 1)}
+          >
+            Step ×10
+          </button>
+          {/* Owner 2026-12-02: the broker's file (or the Wise statement) is one tap from the review. */}
+          <LinkButton
+            size="sm"
+            variant="ghost"
+            leftIcon={<Upload aria-hidden />}
+            to={isBuy ? "/import" : { pathname: "/import", hash: "#wise-statement" }}
+            onClick={onClose}
+          >
+            {isBuy ? "Import file" : "Import statement"}
+          </LinkButton>
+        </div>
         {isBuy ? (
           <div className="settle-sheet__fields">
             <Stepper
