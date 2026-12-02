@@ -26768,7 +26768,7 @@
     },
     "/api/fx-conversions/costs": {
       "get": {
-        "description": "What converting costs you, per reporting currency (a plain read, not logged).",
+        "description": "What converting costs you, per reporting currency (a plain read, not logged).\n\n``direction`` keeps one way only (default both); the server computes every figure\nfor that way (``to_eur`` puts the conversions back at the top level).",
         "operationId": "costs_api_fx_conversions_costs_get",
         "parameters": [
           {
@@ -26791,6 +26791,26 @@
               ],
               "title": "Range",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "to_usd",
+                    "to_eur"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Direction"
             }
           }
         ],

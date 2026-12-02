@@ -244,9 +244,14 @@ def pool(session: SessionDep) -> PoolOut:
 def costs(
     session: SessionDep,
     range_key: Annotated[RateRange, Query(alias="range")] = "all",
+    direction: Annotated[Literal["to_usd", "to_eur"] | None, Query()] = None,
 ) -> ByCurrency[CostsOut]:
-    """What converting costs you, per reporting currency (a plain read, not logged)."""
-    sides = fx_costs.build_costs_both(session, range_key, exchange_today())
+    """What converting costs you, per reporting currency (a plain read, not logged).
+
+    ``direction`` keeps one way only (default both); the server computes every figure
+    for that way (``to_eur`` puts the conversions back at the top level).
+    """
+    sides = fx_costs.build_costs_both(session, range_key, exchange_today(), direction)
     return ByCurrency[CostsOut].model_validate(
         {c: CostsOut.model_validate(p) for c, p in sides.items()}
     )

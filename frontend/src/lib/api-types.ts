@@ -694,6 +694,9 @@ export interface paths {
         /**
          * Costs
          * @description What converting costs you, per reporting currency (a plain read, not logged).
+         *
+         *     ``direction`` keeps one way only (default both); the server computes every figure
+         *     for that way (``to_eur`` puts the conversions back at the top level).
          */
         get: operations["costs_api_fx_conversions_costs_get"];
         put?: never;
@@ -12024,6 +12027,7 @@ export interface operations {
         parameters: {
             query?: {
                 range?: "1d" | "1w" | "1m" | "3m" | "ytd" | "1y" | "all" | "5y" | "10y" | "max";
+                direction?: ("to_usd" | "to_eur") | null;
             };
             header?: never;
             path?: never;

@@ -109,3 +109,61 @@ def test_weekend_conversion_uses_the_last_fixing_before_it(api_client: TestClien
     row = api_client.get("/api/fx-conversions/costs?range=all").json()["EUR"]["rows"][0]
     assert row["ecb_rate_date"] == "2026-03-06"
     assert Decimal(row["cost"]) == 0
+
+
+def _seed_with_back(client: TestClient) -> None:
+    _seed(client)
+    with ledger_session_scope() as s:
+        s.add(FxHistory(date=date(2026, 3, 20), base="EUR", quote="USD", rate=Decimal("1.10")))
+    # 1,100 USD sent, 1,000 EUR received (a conversion back, EUR amount in eur_sent).
+    back = {
+        "date": "2026-03-20",
+        "from_ccy": "USD",
+        "to_ccy": "EUR",
+        "eur_sent": "1000",
+        "usd_received": "1100",
+        "provider": "wise",
+    }
+    assert client.post("/api/fx-conversions", json=back).status_code == 201
+
+
+def test_direction_filter_is_computed_per_direction(api_client: TestClient) -> None:
+    _seed_with_back(api_client)
+    both = api_client.get("/api/fx-conversions/costs?range=all").json()["EUR"]
+    assert both["summary"]["count"] == 3 and both["back_to_eur"]["summary"]["count"] == 1
+    to_usd = api_client.get("/api/fx-conversions/costs?range=all&direction=to_usd").json()["EUR"]
+    assert to_usd["summary"] == both["summary"] and to_usd["back_to_eur"] is None
+    to_eur = api_client.get("/api/fx-conversions/costs?range=all&direction=to_eur").json()["EUR"]
+    assert to_eur["back_to_eur"] is None
+    assert to_eur["summary"] == both["back_to_eur"]["summary"]
+    assert [r["direction"] for r in to_eur["rows"]] == ["to_eur"]
+    assert to_eur["rows"] == both["back_to_eur"]["rows"]
+    bad = api_client.get("/api/fx-conversions/costs?direction=sideways")
+    assert bad.status_code == 422
+
+
+def test_direction_filter_without_a_conversion_back(api_client: TestClient) -> None:
+    _seed(api_client)
+    to_eur = api_client.get("/api/fx-conversions/costs?range=all&direction=to_eur").json()["EUR"]
+    assert to_eur["summary"]["count"] == 0 and to_eur["rows"] == []
+
+
+def test_conversions_list_filters_by_direction(api_client: TestClient) -> None:
+    _seed_with_back(api_client)
+    listed = {
+        d: api_client.get("/api/fx-conversions", params={"direction": d} if d else None).json()
+        for d in (None, "to_usd", "to_eur")
+    }
+    assert [len(listed[d]) for d in (None, "to_usd", "to_eur")] == [4, 3, 1]
+    assert {r["direction"] for r in listed["to_eur"]} == {"to_eur"}
+    assert {r["direction"] for r in listed["to_usd"]} == {"to_usd"}
+
+
+def test_investing_view_has_nothing_in_the_to_eur_direction(api_client: TestClient) -> None:
+    from investment_dashboard.readmodels import currency_deposits
+
+    with ledger_session_scope() as s:
+        got = currency_deposits.build_investing(
+            s, date(2026, 1, 1), date(2026, 3, 31), first=date(2026, 1, 1), direction="to_eur"
+        )
+    assert got is None

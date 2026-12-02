@@ -25,6 +25,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from investment_dashboard.domain import deposit_effect as de
+from investment_dashboard.domain.fx_spread import Direction
 from investment_dashboard.domain.kinds import DEPOSIT
 from investment_dashboard.readmodels import fx_attribution_rows as rows_rm
 from investment_dashboard.readmodels._serialize import dec, kind_at_display
@@ -171,10 +172,21 @@ def _week_ends(lo: date, hi: date) -> list[date]:
 
 
 def build_investing(
-    session: Session, after: date, through: date, *, first: date | None
+    session: Session,
+    after: date,
+    through: date,
+    *,
+    first: date | None,
+    direction: Direction | None = None,
 ) -> dict[str, Any] | None:
     """The USD view's investing block for ``(after, through]``; ``None`` without any
-    USD deposit or rate (the side then keeps its book view)."""
+    USD deposit or rate (the side then keeps its book view).
+
+    ``direction`` (7.5) keeps one way: deposits only ever bring euros into dollars, so
+    ``"to_eur"`` has nothing to show (``None``); ``"to_usd"`` and the default are the view.
+    """
+    if direction == "to_eur":
+        return None
     deposits = usd_deposits(session=session)
     start_on = start_of(after, first)
     if not deposits or start_on is None:
