@@ -98,4 +98,24 @@ describe("TransactionForm", () => {
     expect(screen.getByLabelText("Price")).toHaveValue("100.00");
     expect(screen.getByLabelText("Total (native)")).toHaveValue("250.00");
   });
+
+  it("under review shows one decision: Skip, Cancel and Confirm, with no Save and no Delete", () => {
+    render(
+      <TransactionForm
+        row={null}
+        accounts={ACCOUNTS}
+        busy={false}
+        serverError={null}
+        reviewing
+        skip={<button type="button">Skip</button>}
+        onDelete={() => undefined}
+        onSubmit={() => undefined}
+        onCancel={() => undefined}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Skip" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+  });
 });

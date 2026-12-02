@@ -141,6 +141,12 @@
     gap: var(--space-1);
   }
 
+  // An unreviewed estimate keeps its kind and "To review" chip on one line; the column grows to fit.
+  &__kind-cell--review {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+
   // Tap target around the rate chip; keeps a comfortable hit area without a button look.
   &__rate-chip {
     padding: 0;

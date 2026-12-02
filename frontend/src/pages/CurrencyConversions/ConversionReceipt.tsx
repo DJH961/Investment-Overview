@@ -79,7 +79,7 @@ export function ConversionReceipt({
   const allIn = Number(c.all_in_rate) !== rate ? Number(c.all_in_rate) : null;
   const ecbDay = c.ecb_rate ? weekdayDay(c.ecb_rate_date ?? c.date) : null;
   const ecbLabel = ecbDay ? `ECB rate, ${ecbDay}` : "ECB rate";
-  const caption = [c.is_auto ? `${autoCaption(c.plan_name)}.` : null, c.is_estimate ? "Figures are estimated until you confirm." : null]
+  const caption = [c.is_auto ? `${autoCaption(c.plan_name)}.` : null, c.is_estimate ? "Check the figures." : null]
     .filter(Boolean)
     .join(" ");
   const note = c.note && !(c.is_estimate && c.note.startsWith("est.")) ? c.note : null;

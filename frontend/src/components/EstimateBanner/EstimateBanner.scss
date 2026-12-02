@@ -1,35 +1,24 @@
-// The strip at the top of an opened estimate: who estimated it, then Confirm / Skip.
+// The strip at the top of an entry opened for review: who added it, check the figures.
 .estimate-banner {
-  display: grid;
+  display: flex;
+  align-items: center;
   gap: var(--space-2);
+  margin: 0;
   padding: var(--space-3);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-estimate-soft);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
 
-  &__text {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin: 0;
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
-
-    svg {
-      flex: none;
-      width: var(--space-4);
-      height: var(--space-4);
-    }
+  svg {
+    flex: none;
+    width: var(--space-4);
+    height: var(--space-4);
   }
 
-  &__actions {
-    display: flex;
-    gap: var(--space-2);
-
-    > * {
-      flex: 1 1 0;
-      justify-content: center;
-      min-height: var(--tap-min);
-    }
+  // The footer's Skip sits on the left, away from Cancel / Confirm.
+  &__skip {
+    margin-right: auto;
   }
 }

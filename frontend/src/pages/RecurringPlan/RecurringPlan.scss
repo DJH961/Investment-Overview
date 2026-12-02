@@ -364,6 +364,11 @@
     gap: var(--space-2);
   }
 
+  // The Review button of a run still to review: its own line under the status, left-aligned.
+  &__run-action {
+    padding: 0 var(--space-4) var(--space-2);
+  }
+
   &__run-chevron {
     flex: none;
     width: var(--space-4);

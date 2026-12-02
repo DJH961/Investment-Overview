@@ -38,7 +38,7 @@ import { ToConfirmChip } from "../CurrencyConversions/AutoBadge";
 import { ReminderCard } from "../../components/ReminderCard";
 import { SettleSheet } from "../../components/SettleSheet";
 import { ConfirmEstimate } from "../../components/ConfirmEstimate";
-import { EstimateBanner } from "../../components/EstimateBanner";
+import { EstimateBanner, ReviewSkipButton, useConfirmReviewed } from "../../components/EstimateBanner";
 import { useShellStatus } from "../../lib/shell";
 import { useDebouncedValue } from "../../lib/useDebouncedValue";
 import { useIsPhoneList } from "../../lib/useMediaQuery";
@@ -228,6 +228,8 @@ export function Transactions() {
   const fxPool = useFxPool();
   const fxConversions = useFxConversions();
   const est = useEstimateQueue();
+  const reviewer = useConfirmReviewed();
+  const reviewing = (r: TransactionOut) => r.plan_run_open || r.is_estimate;
   // Saving an edit of an estimate does not confirm it: offer that once, with the saved figures.
   const [offerConfirm, setOfferConfirm] = useState<number | null>(null);
   const depositMap = useMemo(() => depositsById(fxPool.data?.deposits ?? []), [fxPool.data]);
@@ -274,7 +276,7 @@ export function Transactions() {
   const editingId = editing && editing !== "new" ? editing.id : null;
   useEffect(() => {
     if (editingId === null || editSeen === null || String(editingId) !== editSeen) return;
-    document.querySelector(`[aria-label$=" transaction ${editingId}"]`)?.scrollIntoView?.({ block: "center" });
+    document.querySelector(`[data-row-action="${editingId}"]`)?.scrollIntoView?.({ block: "center" });
   }, [editingId, editSeen]);
 
   const closeForm = () => {
@@ -291,15 +293,13 @@ export function Transactions() {
     if (editing === "new") {
       create.mutate(body, { onSuccess: (r) => done("Saved", r.warnings) });
     } else if (editing) {
-      const wasEstimate = editing.is_estimate;
+      const reviewing = editing.plan_run_open || editing.is_estimate;
       const editedId = editing.id;
       update.mutate(
         { id: editedId, body },
         {
-          onSuccess: (r) => {
-            done("Updated", r.warnings);
-            if (wasEstimate) setOfferConfirm(editedId);
-          },
+          // Under review, Confirm saves the edited figures and then confirms them: one decision.
+          onSuccess: (r) => (reviewing ? reviewer.confirm("transaction", editedId, closeForm) : done("Updated", r.warnings)),
         },
       );
     }
@@ -333,13 +333,14 @@ export function Transactions() {
       cell: (r) => {
         const match = depositMap.get(r.id);
         return (
-          <span className="transactions-page__kind-cell">
+          <span className={reviewing(r) ? "transactions-page__kind-cell transactions-page__kind-cell--review" : "transactions-page__kind-cell"}>
             <span className={`transactions-page__kind transactions-page__kind--${r.kind}`}>{KIND_LABEL[r.kind] ?? r.kind}</span>
-            {match && <RateChip match={match} onOpen={setRateFor} />}
-            {!match && trailKindOf(r) && <TrailChip kind={trailKindOf(r)!} onOpen={() => setTrailFor({ kind: trailKindOf(r)!, id: r.id })} />}
-            {r.is_auto && <AutoBadge planName={r.plan_name} />}
+            {/* An unreviewed estimate leads with its chip and leaves the rate, trail and Auto chips out: one line. */}
             {r.is_estimate && <EstChip onOpen={() => est.open(r.id)} />}
             {r.plan_run_open && !r.is_estimate && <ToConfirmChip />}
+            {!reviewing(r) && match && <RateChip match={match} onOpen={setRateFor} />}
+            {!reviewing(r) && !match && trailKindOf(r) && <TrailChip kind={trailKindOf(r)!} onOpen={() => setTrailFor({ kind: trailKindOf(r)!, id: r.id })} />}
+            {r.is_auto && !reviewing(r) && <AutoBadge planName={r.plan_name} />}
           </span>
         );
       },
@@ -377,7 +378,8 @@ export function Transactions() {
             </Link>
           )}
           <IconButton
-            label={r.plan_run_open || r.is_estimate ? `Review transaction ${r.id}` : `Edit transaction ${r.id}`}
+            label={reviewing(r) ? "Review" : `Edit transaction ${r.id}`}
+            data-row-action={r.id}
             size="sm"
             icon={r.plan_run_open || r.is_estimate ? <Check aria-hidden /> : <Pencil aria-hidden />}
             onClick={() => setEditing(r)}
@@ -401,14 +403,16 @@ export function Transactions() {
       key={editing === "new" ? "new" : editing.id}
       row={editing === "new" ? null : editing}
       accounts={accounts}
-      busy={create.isPending || update.isPending}
+      busy={create.isPending || update.isPending || reviewer.pending}
       serverError={editing === "new" ? create.error : update.error}
       onSubmit={save}
       onCancel={closeForm}
       onDelete={editing === "new" ? undefined : () => setDeleting(editing)}
-      banner={
+      reviewing={editing !== "new" && (editing.plan_run_open || editing.is_estimate)}
+      banner={editing !== "new" && (editing.plan_run_open || editing.is_estimate) ? <EstimateBanner planName={editing.plan_name} /> : undefined}
+      skip={
         editing !== "new" && (editing.plan_run_open || editing.is_estimate) ? (
-          <EstimateBanner rowType="transaction" id={editing.id} planId={editing.plan_id ?? null} dueDate={editing.plan_due_date ?? null} planName={editing.plan_name} onDone={closeForm} />
+          <ReviewSkipButton planId={editing.plan_id ?? null} dueDate={editing.plan_due_date ?? null} onDone={closeForm} />
         ) : undefined
       }
     />

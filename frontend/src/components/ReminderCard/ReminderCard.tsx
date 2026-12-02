@@ -26,7 +26,7 @@ export function ReminderCard({ planId }: { planId?: number }) {
         <ClipboardCheck aria-hidden /> {count} to review
       </h2>
       <p className="reminder-card__hint">
-        Your plan added {count === 1 ? "this entry" : "these entries"} with estimated figures. Confirm each with what your broker shows, or import the broker&apos;s file.
+        Your plan added {count === 1 ? "this" : "these"} with estimated figures. Check {count === 1 ? "it" : "each"} against your broker, or import the broker&apos;s file.
       </p>
       <ul className="reminder-card__list">
         {groups.map((g) => {
@@ -47,7 +47,7 @@ export function ReminderCard({ planId }: { planId?: number }) {
                   </LinkButton>
                 )}
                 <Button className="reminder-card__btn" size="sm" variant="primary" onClick={() => setQueue(rows)}>
-                  Confirm
+                  Review
                 </Button>
               </span>
             </li>

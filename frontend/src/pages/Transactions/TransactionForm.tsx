@@ -85,9 +85,12 @@ export interface TransactionFormProps {
   onDelete?: () => void;
   /** Shown at the top: an unconfirmed plan entry's banner (Confirm / Skip). */
   banner?: ReactNode;
+  /** Under review (an unconfirmed estimate): Save reads Confirm, Delete is hidden, and `skip` leads the footer. */
+  reviewing?: boolean;
+  skip?: ReactNode;
 }
 
-export function TransactionForm({ row, accounts, busy, serverError, onSubmit, onCancel, onDelete, banner }: TransactionFormProps) {
+export function TransactionForm({ row, accounts, busy, serverError, onSubmit, onCancel, onDelete, banner, reviewing, skip }: TransactionFormProps) {
   const [state, setState] = useState<FormState>(() => initial(row, accounts));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setState((s) => ({ ...s, [key]: value }));
@@ -251,7 +254,8 @@ export function TransactionForm({ row, accounts, busy, serverError, onSubmit, on
       )}
       {canRoute && <p className="transaction-form__hint">{MONEY_MARKET_HINT}</p>}
       <div className="transaction-form__actions">
-        {onDelete && (
+        {skip}
+        {onDelete && !reviewing && (
           <Button type="button" variant="danger" onClick={onDelete}>
             Delete
           </Button>
@@ -261,7 +265,7 @@ export function TransactionForm({ row, accounts, busy, serverError, onSubmit, on
           Cancel
         </Button>
         <Button type="submit" variant="primary" loading={busy}>
-          Save
+          {reviewing ? "Confirm" : "Save"}
         </Button>
       </div>
     </form>

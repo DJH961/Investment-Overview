@@ -38,7 +38,7 @@ import { BackFundingRow, backStatItems } from "./BackToEuros";
 import { useJourney } from "../../lib/queries/journey";
 import { SettleSheet } from "../../components/SettleSheet";
 import { ConfirmEstimate } from "../../components/ConfirmEstimate";
-import { EstimateBanner } from "../../components/EstimateBanner";
+import { EstimateBanner, ReviewSkipButton, useConfirmReviewed } from "../../components/EstimateBanner";
 import { useEstimateQueue } from "../Transactions/EstChip";
 import { DepositRow } from "./DepositRow";
 import { activeCount, DIRECTION_FILTER_OPTIONS, FilterBar, NO_FILTERS, PROVIDER_FILTER_OPTIONS, ToggleChip, type ConversionFilters, type DirectionFilter } from "./Filters";
@@ -224,12 +224,13 @@ export interface ConversionDialogProps {
   editing: FxConversion | null;
   /** Starting values for a new conversion (for example the date and USD gap of a deposit). */
   prefill?: Partial<FormState>;
-  /** An estimated conversion was just saved with an edit: the page offers to confirm it. */
+  /** Unused since review mode saves and confirms in one step; kept so callers need no change. */
   onSavedEstimate?: (id: number) => void;
 }
 
-export function ConversionDialog({ open, onOpenChange, editing, prefill, onSavedEstimate }: ConversionDialogProps) {
+export function ConversionDialog({ open, onOpenChange, editing, prefill }: ConversionDialogProps) {
   const save = useSaveConversion();
+  const reviewer = useConfirmReviewed();
   const { toast } = useToast();
   const [form, setForm] = useState<FormState>(editing ? fromConversion(editing) : { ...EMPTY, ...prefill });
   const [feeMode, setFeeMode] = useState<EurFeeMode>("excluding");
@@ -295,8 +296,12 @@ export function ConversionDialog({ open, onOpenChange, editing, prefill, onSaved
       },
       {
         onSuccess: () => {
+          // Under review, Confirm saves the edited figures and then confirms them: one decision.
+          if (editing?.is_estimate) {
+            reviewer.confirm("fx_conversion", editing.id, () => onOpenChange(false));
+            return;
+          }
           toast({ title: editing ? "Conversion updated" : "Conversion added", tone: "success" });
-          if (editing?.is_estimate) onSavedEstimate?.(editing.id);
           onOpenChange(false);
         },
         onError: (err) => setError(err instanceof ApiError ? err.message : "Could not save the conversion."),
@@ -316,19 +321,18 @@ export function ConversionDialog({ open, onOpenChange, editing, prefill, onSaved
       }
       footer={
         <>
+          {editing?.is_estimate && <ReviewSkipButton planId={editing.plan_id ?? null} dueDate={editing.plan_due_date ?? null} onDone={() => onOpenChange(false)} />}
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button type="submit" variant="primary" form="conversion-form" loading={save.isPending}>
-            Save
+          <Button type="submit" variant="primary" form="conversion-form" loading={save.isPending || reviewer.pending}>
+            {editing?.is_estimate ? "Confirm" : "Save"}
           </Button>
         </>
       }
     >
       <form id="conversion-form" className="conversion-form" onSubmit={submit} noValidate>
-        {editing?.is_estimate && (
-          <EstimateBanner rowType="fx_conversion" id={editing.id} planId={editing.plan_id ?? null} dueDate={editing.plan_due_date ?? null} planName={editing.plan_name} onDone={() => onOpenChange(false)} />
-        )}
+        {editing?.is_estimate && <EstimateBanner planName={editing.plan_name} />}
         {!editing && (
           <div className="conversion-form__mode">
             <span className="conversion-form__mode-label">Direction</span>

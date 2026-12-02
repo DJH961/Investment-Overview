@@ -52,7 +52,7 @@ describe("autoCaption", () => {
 describe("ConversionReceipt", () => {
   it("reads as a receipt with the ECB comparison set apart, and one Review action for an estimate", () => {
     view(conv());
-    expect(screen.getByText(/Added by your monthly conversion plan\. Figures are estimated until you confirm\./)).toBeInTheDocument();
+    expect(screen.getByText(/Added by your monthly conversion plan\. Check the figures./)).toBeInTheDocument();
     for (const label of ["Fees", "Your rate", "After fees", "Cost vs ECB", "Used for"]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
