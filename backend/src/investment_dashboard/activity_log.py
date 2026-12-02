@@ -67,6 +67,8 @@ SUBJECTS: dict[str, tuple[str, ...]] = {
         # Session open/close EUR/USD kept from the samples (7.2): boot + capture.
         f"{_PKG}.services.fx_session_rates_service",
         f"{_PKG}.services.price_probe_service",
+        # 7.5 extended-hours data probe: scheduled and manual runs, one line each.
+        f"{_PKG}.services.extended_hours_probe_service",
         # Symbol lookup (7.1, P20): on-demand provider calls for instruments you
         # do not hold; logs the action, symbol and range only, never the query.
         f"{_PKG}.services.lookup_service",

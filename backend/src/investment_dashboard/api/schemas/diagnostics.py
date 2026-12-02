@@ -107,3 +107,54 @@ class ShareCountsIn(ApiModel):
 
 class ShareCountsOut(ApiModel):
     counts: list[ShareCountEntry]
+
+
+class ExtendedNewestBar(ApiModel):
+    time: str
+    phase: str
+    close: DecStr
+
+
+class ExtendedCell(ApiModel):
+    """What Yahoo gave for one symbol in one session phase (last 8 days)."""
+
+    seen: bool
+    last_time: str | None
+    price: DecStr | None
+    source: str | None = Field(description="bar (a 5-minute bar) or quote (an info field).")
+    bars_latest: int = Field(description="Bars of this phase in the latest run's 2-day window.")
+
+
+class ExtendedSymbolRow(ApiModel):
+    symbol: str
+    source: Literal["held", "extra", "reference"]
+    skipped: str | None = Field(description='"skipped: ..." when Yahoo has no extended hours.')
+    error: str | None
+    newest_bar: ExtendedNewestBar | None
+    fast_price: DecStr | None
+    info: dict[str, str]
+    newest_daily: str | None
+    daily_after_today: bool | None
+    cells: dict[str, ExtendedCell]
+
+
+class ExtendedPhaseTally(ApiModel):
+    seen: int
+    probed: int
+
+
+class ExtendedHoursProbeOut(ApiModel):
+    """Latest probe run plus the per-symbol x per-phase matrix."""
+
+    enabled: bool
+    interval_minutes: int
+    running: bool
+    current_phase: str
+    phases: list[str]
+    last_run_at: str | None
+    last_run_phase: str | None
+    last_run_trigger: str | None
+    last_run_ms: int | None
+    keep_days: int
+    summary: dict[str, ExtendedPhaseTally]
+    rows: list[ExtendedSymbolRow]

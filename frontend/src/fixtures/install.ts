@@ -36,6 +36,7 @@ import { currencyEffectFixture, effectScale } from "./currencyEffect";
 import { clockOffset, installClock, marketAt, parseMoment, patchForMoment, sessionEvents, nyDay, type Moment } from "./moment";
 import { rateHistoryFixture } from "./rateHistory";
 import { journeyAnswer, journeyExtend } from "./journey";
+import { extendedHoursFixture } from "./extendedHours";
 import { recapFixture } from "./recap";
 import { recurringMutation } from "./recurringMock";
 import { v71Answer, v71Extend } from "./v71";
@@ -524,6 +525,10 @@ export async function installFixtures(): Promise<void> {
     if (url.pathname === "/api/currency/scenarios/both" && !recordedPath(url.pathname) && dataset !== "empty") {
       const fx = fixtureBook(data);
       return json(currencyScenariosFixture(fx.now));
+    }
+    // 7.5 extended-hours probe: synthesised (./extendedHours); Run now answers the same data.
+    if (url.pathname.startsWith("/api/diagnostics/extended-hours")) {
+      return respond(extendedHoursFixture(dataset));
     }
     // 7.1 endpoints are synthesised until the recorder writes them (see ./v71).
     const made = v71Answer(url, data);

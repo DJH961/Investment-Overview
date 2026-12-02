@@ -32,6 +32,7 @@ _WRITE_PREFIXES: tuple[tuple[str, str], ...] = (
     ("/api/maintenance/fx/", "market_data"),
     ("/api/maintenance/splits/", "market_data"),
     ("/api/maintenance/scheduler/", "market_data"),
+    ("/api/diagnostics/extended-hours/", "market_data"),
     ("/api/maintenance/jobs/backup.", "backups"),
     ("/api/maintenance/jobs/", "system"),
 )
@@ -209,6 +210,11 @@ _LABELS: dict[tuple[str, str], tuple[str, str]] = {
     ("GET", "/api/trail/{kind}/{item_id}"): ("money trail read", "money trail failed"),
     ("GET", "/api/recap"): ("period recap read", "period recap failed"),
     ("POST", "/api/recap/ack"): ("recap acknowledged", "recap ack failed"),
+    # 7.5 extended-hours data probe (Health tab).
+    ("POST", "/api/diagnostics/extended-hours/run"): (
+        "extended-hours probe run requested",
+        "extended-hours probe run refused",
+    ),
 }
 
 

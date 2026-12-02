@@ -7852,6 +7852,324 @@
         "title": "EstimatesOut",
         "type": "object"
       },
+      "ExtendedCell": {
+        "description": "What Yahoo gave for one symbol in one session phase (last 8 days).",
+        "properties": {
+          "bars_latest": {
+            "description": "Bars of this phase in the latest run's 2-day window.",
+            "title": "Bars Latest",
+            "type": "integer"
+          },
+          "last_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Time"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "seen": {
+            "title": "Seen",
+            "type": "boolean"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "bar (a 5-minute bar) or quote (an info field).",
+            "title": "Source"
+          }
+        },
+        "required": [
+          "seen",
+          "last_time",
+          "price",
+          "source",
+          "bars_latest"
+        ],
+        "title": "ExtendedCell",
+        "type": "object"
+      },
+      "ExtendedHoursProbeOut": {
+        "description": "Latest probe run plus the per-symbol x per-phase matrix.",
+        "properties": {
+          "current_phase": {
+            "title": "Current Phase",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "interval_minutes": {
+            "title": "Interval Minutes",
+            "type": "integer"
+          },
+          "keep_days": {
+            "title": "Keep Days",
+            "type": "integer"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "last_run_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run Ms"
+          },
+          "last_run_phase": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run Phase"
+          },
+          "last_run_trigger": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run Trigger"
+          },
+          "phases": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Phases",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ExtendedSymbolRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "running": {
+            "title": "Running",
+            "type": "boolean"
+          },
+          "summary": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ExtendedPhaseTally"
+            },
+            "title": "Summary",
+            "type": "object"
+          }
+        },
+        "required": [
+          "enabled",
+          "interval_minutes",
+          "running",
+          "current_phase",
+          "phases",
+          "last_run_at",
+          "last_run_phase",
+          "last_run_trigger",
+          "last_run_ms",
+          "keep_days",
+          "summary",
+          "rows"
+        ],
+        "title": "ExtendedHoursProbeOut",
+        "type": "object"
+      },
+      "ExtendedNewestBar": {
+        "properties": {
+          "close": {
+            "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+            "title": "Close",
+            "type": "string"
+          },
+          "phase": {
+            "title": "Phase",
+            "type": "string"
+          },
+          "time": {
+            "title": "Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "time",
+          "phase",
+          "close"
+        ],
+        "title": "ExtendedNewestBar",
+        "type": "object"
+      },
+      "ExtendedPhaseTally": {
+        "properties": {
+          "probed": {
+            "title": "Probed",
+            "type": "integer"
+          },
+          "seen": {
+            "title": "Seen",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seen",
+          "probed"
+        ],
+        "title": "ExtendedPhaseTally",
+        "type": "object"
+      },
+      "ExtendedSymbolRow": {
+        "properties": {
+          "cells": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ExtendedCell"
+            },
+            "title": "Cells",
+            "type": "object"
+          },
+          "daily_after_today": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily After Today"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "fast_price": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fast Price"
+          },
+          "info": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Info",
+            "type": "object"
+          },
+          "newest_bar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExtendedNewestBar"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "newest_daily": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newest Daily"
+          },
+          "skipped": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "\"skipped: ...\" when Yahoo has no extended hours.",
+            "title": "Skipped"
+          },
+          "source": {
+            "enum": [
+              "held",
+              "extra",
+              "reference"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "source",
+          "skipped",
+          "error",
+          "newest_bar",
+          "fast_price",
+          "info",
+          "newest_daily",
+          "daily_after_today",
+          "cells"
+        ],
+        "title": "ExtendedSymbolRow",
+        "type": "object"
+      },
       "Freshness": {
         "description": "How fresh the figures are (drives the Live / Updated / Updating... chip).",
         "properties": {
@@ -27191,6 +27509,50 @@
           }
         },
         "summary": "Get Diagnostics",
+        "tags": [
+          "diagnostics"
+        ]
+      }
+    },
+    "/api/diagnostics/extended-hours": {
+      "get": {
+        "description": "What Yahoo serves outside the regular session: latest run + per-phase matrix.",
+        "operationId": "get_extended_hours_api_diagnostics_extended_hours_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtendedHoursProbeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Extended Hours",
+        "tags": [
+          "diagnostics"
+        ]
+      }
+    },
+    "/api/diagnostics/extended-hours/run": {
+      "post": {
+        "description": "Start a probe run now (background; at most once a minute); poll the GET.",
+        "operationId": "run_extended_hours_api_diagnostics_extended_hours_run_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtendedHoursProbeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Run Extended Hours",
         "tags": [
           "diagnostics"
         ]
