@@ -1,3 +1,4 @@
+import { extendedHoursFixture } from "../../fixtures/extendedHours";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
@@ -119,6 +120,7 @@ beforeEach(() => {
       if (url.includes("/api/maintenance/jobs")) return json(CATALOGUE);
       if (url.includes("/api/maintenance/tiingo")) return json(TIINGO);
       if (url.includes("/api/maintenance/twins")) return json(TWINS);
+      if (url.includes("/api/diagnostics/extended-hours")) return json(extendedHoursFixture("nice"));
       if (url.includes("/problems/")) return json({ dismissed: 1 });
       if (url.includes("/api/diagnostics")) return json(DIAG);
       if (url.includes("/refresh")) return json({ running: false });

@@ -14,6 +14,7 @@ import { useDiagnostics, useRefreshStatus, useStartRefresh, type DiagnosticsData
 import { errorMessage } from "../../lib/queries/settings";
 import { RunJob } from "./RunJob";
 import { BriefVisitCard } from "./BriefVisitCard";
+import { ExtendedHoursCard } from "./ExtendedHoursCard";
 import { ShareCountsCard } from "./ShareCountsCard";
 
 type Check = DiagnosticsData["checks"][number];
@@ -214,6 +215,7 @@ export function HealthTab() {
 
       <RefreshCard />
       <BriefVisitCard />
+      <ExtendedHoursCard />
 
       <Card title="All checks" flush collapsibleId="diagnostics.checks">
         <DataTable caption="Health checks" columns={checkColumns} rows={[...d.checks].sort(bySeverity)} rowKey={(c) => c.id} rowClassName={() => "diagnostics__check-row"} />

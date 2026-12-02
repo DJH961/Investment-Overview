@@ -354,6 +354,7 @@ def start_manual_run(
         daemon=True,
     )
     _state["last_started"] = at
+    _state["running"] = True
     thread.start()
     return thread
 
