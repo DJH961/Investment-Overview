@@ -1,109 +1,69 @@
-# 7.4.1 / 7.5.0 handover (2026-12-01, end of session)
+# 7.4.1 / 7.5.0 handover (2026-12-02, end of session 2)
 
-**Approved plan:** `C:\Users\danie\.claude\plans\big-changes-you-can-cozy-parrot-of-5ac7a28f-b9d8-4d10-9f9f-18c6e39854f3.md`.
-Read it first. It holds the scope, the owner decisions and the extended-hours spec,
-including the OPEN day-switch question.
+**Plan:** `C:\Users\danie\.claude\plans\big-changes-you-can-cozy-parrot-of-5ac7a28f-b9d8-4d10-9f9f-18c6e39854f3.md`
+**Scratchpad of this session (shots, briefs):** `C:\Users\danie\AppData\Local\Temp\claude\7df278a711484b40\e56e04bf-e158-4409-92a8-7775976c6763\scratchpad\`
+(`brief-75-common.md` = the rules block for 7.5 lanes; `mock1.html` = the owner-approved phone mockup).
 
-**Opus 23/5 research:**
-- `C:\Users\danie\AppData\Local\Temp\claude\c89a9f0e6b1d7dea\5ac7a28f-b9d8-4d10-9f9f-18c6e39854f3\scratchpad\planner-235\plan_23x5.md`
-- Vanguard follow-up: `C:\Users\danie\.claude\plans\big-changes-you-can-cozy-parrot-of-5ac7a28f-b9d8-4d10-9f9f-18c6e39854f3-agent-ac7b6f690d6f13571.md`
-- Copy both into `docs/v7_235_plan.md` during 7.5.
+## Owner rules learned this session (also in memory)
+- **Desktop opened-row details = ONE horizontal band across the full row width.** Never content in
+  the left third with buttons stranded far right, never stacked buttons, never "label ...... value"
+  over 500 px, no bar for a single part. Two rounds were rejected ("GIGANTIC gap"). Judge every
+  desktop shot at 1440 AND 1920 for dead space before showing; never call UI "done/good".
+- The ECB rate in a receipt is only lightly distinct (muted italics), never a box.
+- Phone receipts are APPROVED (first-draft mockup look); they must not change.
+- Market band caption is one short line ("Values use the 4 PM close").
 
-## Where things are
-- **Integration branch `fix/v7.4.1`:** worktree `.claude/worktrees/v7-4-1`, based on
-  origin/main 7.4.0. Not pushed, no PR yet.
-- **Merged into it** (all lanes are worktrees under `.claude/worktrees/741-*`):
-  - **Contract** `c15cb1b7`: `TransactionOut.is_auto/plan_id/plan_name`.
-  - **Date-test fix** (`fix/date-dependent-tests`): a real bug.
-    `records.lifetime_effect` lacked today's live move while the market was open
-    (`readmodels/currency_effect.py`).
-  - **lane/741-recurring:**
-    - Plans keep their holdings; leg ids are stable across edits (`replace_legs`
-      matches by instrument).
-    - SetupFlow no longer wipes picked holdings.
-    - Zero-holding buy plans are refused.
-    - The plan card lists its holdings.
-  - **lane/741-txn** (2 rounds):
-    - Deposit edit fixed (net_native preload).
-    - Settlement legs follow edits (create, delete, move, relink).
-    - Decimals trimmed.
-    - "Auto" badge.
-    - Receipt-style phone detail.
-  - My fix `25bb9b1c`: values wrap, source in words, no Source line on Auto rows.
-  - **lane/741-market** (4 rounds):
-    - Chip wording "Open until 4 PM" / "Closed until Mon"; the dot only below 320 px.
-    - Countdown starts 1 h before a bell and ends on the server's settled event.
-    - Holidays as a long overnight ("Holiday until Fri", hero "Holiday FX").
-    - MMF never sent to yfinance; NAV "not out yet" message.
-    - `guard_daily_closes` on refresh, Tiingo and intraday.
-    - Header status line uses the chip words.
-    - One-button "≈ est." chip.
-    - New setting `display.market_chip_countdown` (hour / quarter / countdown / times).
-  - **lane/741-ui** (2 rounds):
-    - Conversions/Activity phone overflow fixed.
-    - Activity description.
-    - Auto badges, incl. the `/api/deposits` and conversions schema.
-    - Month-in-review folded at the bottom of Periods, with prefetch and a server cache.
-    - Approved receipt-style details with Paid-from links
-      (`/conversions?open=ID#conversion-ID`).
-  - **Owner correction:** the no-dot rule is ONLY for the open/closed chip (and the
-    header status line). "Last session · Wed" etc. stay. My sweep was reverted
-    (`4cdc4049`).
+## 7.4.1 — branch `fix/v7.4.1`, worktree `.claude/worktrees/v7-4-1` (not pushed, no PR)
+Done and committed (tests/typecheck/lint/ruff/mypy/lint-imports green locally):
+- Everything from session 1 (contract, date fix, recurring bug, txn, market chip/countdown/holiday/MMF, UI).
+- `a0a247a6`: receipts as in the approved mockup (no ECB box; phone look), Settings shows a choice's
+  label as default, shots pin the tab bar for `--el` crops, p19 guard knows `is_auto`, 2 lint fixes
+  (ReceiptText role, Transactions `?edit=` effect → state set during render).
+- `5ee48cce`: desktop receipts "three zones" (`layout="panel"`: `ReceiptPanel`, `ReceiptFact`,
+  `RateStrip`, `PaidSplit`). **REJECTED by the owner** — being replaced by round 3.
+**Blocker:** desktop receipts round 3 (Opus subagent) on branch `lane/741-desk`, worktree
+`.claude/worktrees/741-desk`. Check its commits/shots (scratch `lane-desk/`), judge at 1024/1440/1920
+light+dark, verify 390 phone unchanged, then merge into `fix/v7.4.1`. Show the owner; only after his OK:
+1. CHANGELOG `## [7.4.1] — <date>` (Fixed/Added), bump `backend/pyproject.toml`, `web/package.json`,
+   `frontend/package.json`, `uv lock`, `npm install` in web/ + frontend/, regenerate `openapi.json`
+   + `api-types.ts`.
+2. Push, open PR, merge on green. Then dependabot: rebase+merge #437 #438 #439 #442 #443; #441 ruff
+   fixes; close #436 and #440 with `@dependabot ignore this major version`.
 
-## Still running / open at handover
-1. **lane/741-ui round 3: DONE and merged** (24c8c5a8, 571a20a7). An opened deposit at 390 is about 395 px (was 610). Left over: the 390 conversion button row wraps the "…" menu onto its own line; `--el` crops are clipped by the tab bar (shoot.mjs needs the pin); not shot: the opened deposit at 1440. Final shots: scratchpad/lane-ui/r5. The items below are done:
-   - Pending items:
-     - (a) `?edit=<id>` handler on Transactions.
-     - (b) wide Conversions opened row uses the receipt header.
-     - (c) ECB inset pair in `tokens.cvd.test.ts`.
-     - (d) OWNER: Activity "too vertical": "Show more" to the right on the description
-       line, tighter Paid-from rows, smaller gaps; one transaction takes less space.
-       Report before/after px at 390.
-     - (e) `--el` crop shots of the opened conversion.
-   - Check its branch `lane/741-ui` for commits after `210769e1`, merge it, finish any
-     part that's missing.
-2. **Tiny fix not done:** Settings shows "Default: hour." because
-   `frontend/src/pages/Settings/SettingField.tsx:344` prints the raw value. Print the
-   choice label ("Last hour before a bell").
-3. **Not yet shown to the owner:** the opened conversion (no usable crop yet), the
-   est chip and countdown setting shots (`scratchpad/lane-market/shots/r5`, `r6`; they
-   look fine), and the Transactions detail.
+## 7.5.0 — three lanes, all branched from `fix/v7.4.1`, not pushed
+- **`lane/75-session`** (`.claude/worktrees/75-session`): DONE. `session_at` / phases (pre, regular,
+  post, break, overnight, weekend, holiday, plus `closed` for pre-launch nights) in
+  `domain/market_hours.py`, property tests; payload gains phase/phase_ends_at/next_open/next_close/
+  session_phases; hard-coded hours removed; clock bands + one-line caption (`ec91b603`); `?at=` moments
+  post/break/overnight/weekend; `scripts/probe_overnight.py`. Unconfirmed assumptions: holiday-evening
+  overnight flag, no late session on half days. Day split unchanged (9:30, option A).
+  **TODO:** run the probe on the night of Dec 7-8 (public SPY/QQQ only); 360 shots, break moment.
+- **`lane/75-filters`** (`.claude/worktrees/75-filters`): DONE. `direction=to_usd|to_eur` on
+  `/fx-conversions/costs` (server), Conversions filter labels "To USD / To EUR", Currency cost switch,
+  step-3 uncovered-buys test (4 cases). No deposits endpoint (deposits are only EUR→USD).
+- **`lane/75-recurring`** (`.claude/worktrees/75-recurring`): plan page `/recurring/:id` (one row per
+  run, compact phone), buy time (manual + learned, `domain/buy_time.py`), confirm flow (one "N to
+  confirm" card, "Confirm with these figures?" after edits), **skip a run** ("Didn't happen",
+  `POST/DELETE /api/recurring/plans/{id}/skip`, `recurring_skips` table, never re-generated, Undo toast).
+  Migration `0033_v75_recurring_buy_time.py` (down_revision f4d8b2a6c0e1) — re-parent at merge.
+  **In flight at handover** (the recurring subagent): "To confirm" chip on Activity rows
+  (schema field), estimate banner at the top of the phone edit sheet/conversion dialog, one toast for
+  multi-confirm, readable re-shots. Check its last commits on the branch.
+  **Then wire (I owned these files):** `onSkip` / "Didn't happen" + "To confirm" in
+  `ConversionReceipt.tsx` (when `c.is_estimate && c.plan_id != null && c.plan_due_date`, call
+  `useSkipWithUndo().skipRun(plan_id, due)` from `components/SkipRun/useSkipWithUndo`) and in
+  `ActivityReceipt.tsx` — do it on top of the round-3 design.
+- **Merge order:** 7.4.1 merges to main → merge `lane/75-session`, `lane/75-filters`,
+  `lane/75-recurring` into a `feat/v7.5.0` branch from main; conflicts expected in `Transactions.tsx`
+  (my `?edit=` lint fix vs recurring edits), generated files (regenerate openapi.json, api-types.ts,
+  fixtures via `tools/make_fixtures.py`), migration chain (re-parent 0033), invalidation snapshot.
+- **Still to do for 7.5.0:** middle widths 640-767 px use the phone lists (Activity, Conversions,
+  Transactions); docs: renumber `docs/v7_plan.md` (tax → 7.6, finish → 7.7, status line), add
+  `docs/v7_235_plan.md` from the planner plan (`...c89a9f0e6b1d7dea\...\scratchpad\planner-235\plan_23x5.md`),
+  record the 7.7 overnight value layer; shots of every changed view to the owner; CHANGELOG 7.5.0,
+  bump, PR, merge on green.
 
-## To release 7.4.1 (next steps)
-1. Merge lane/741-ui round 3. Run the targeted tests: `scripts/test_changed.py`,
-   `npm run typecheck` and `vitest` in frontend, then ruff, mypy domain and
-   lint-imports.
-2. **Shots to the owner first** (shots-first rule): Activity and Conversions opened rows
-   at 390, Transactions opened at 390, and Overview chip moments.
-3. CHANGELOG `## [7.4.1] — <date>` (Fixed/Added).
-4. Bump versions in lockstep: `backend/pyproject.toml`, `web/package.json` and
-   `frontend/package.json`, then `uv lock`, `npm install` in web/ and frontend/, and
-   regenerate `openapi.json` and `api-types.ts`.
-5. Push, open the PR early, merge on green.
-6. **Dependabot, after 7.4.1 merges:**
-   - `@dependabot rebase` #437 #438 #439 #442 #443 and merge them when green. Their
-     only failure was the date bug, now fixed.
-   - #441: ruff fixes (46 errors from the new ruff).
-   - Close #436 (Python 3.15 / Node 25) and #440 (TypeScript 7 / react-router 8) with
-     `@dependabot ignore this major version`.
-
-## 7.5.0 (right after; see the plan)
-- **23/5 session model:**
-  - `session_at`, three display bands, the API `phase`, the compressed 1D axis.
-  - The day switch is UNDECIDED: keep the 9:30 rule unless the owner decides.
-  - Probe script for yfinance overnight data, Dec 7-8, public symbols only.
-- **Recurring plan page (must-have):** every run plus the next run with a live price
-  estimate.
-- **Buy time:** manual setting plus learning from confirmed fills.
-- **Confirm flow:** one "To confirm" entry point. Editing an estimate does NOT confirm it
-  today; offer "Confirm with these figures?".
-- Activity → conversion links (done in 7.4.1), direction filters plus the step-3 test,
-  middle widths 640-767.
-- **Docs:** renumber v7_plan (tax → 7.6, finish → 7.7) and record the overnight value
-  layer as committed for 7.7.
-
-## Rules reminder
-- No real ledger, no server, no heredocs, one subagent layer, US English.
-- No dot in the open/closed chip.
-- Design-critique every shot before showing it (the owner rejected the first
-  receipt-less details).
+## Housekeeping
+- A stray empty folder chain `C:\c\Users\...` was created by a shots path mix-up (with
+  `MSYS_NO_PATHCONV=1`, pass `C:/...` Windows paths to `npm run shots`); the owner may delete `C:\c`.
+- Subagents used heredocs a few times despite the rule; repeat the rule in every brief.
