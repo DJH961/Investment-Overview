@@ -93,21 +93,21 @@
 
 .phone-conv {
   --phone-pad: var(--space-3);
-  --phone-gutter: calc(var(--icon-sm) + var(--space-1));
 
   border-top: var(--border-width) solid var(--color-border);
 
+  // Header, same as Activity: date and amount, provider and the other amount, then tags.
   &__row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto 3.75rem;
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      "date main rate"
-      "who from sub";
-    column-gap: var(--space-2);
+      "date main"
+      "who from";
+    column-gap: var(--space-3);
     row-gap: 2px;
     align-items: baseline;
     width: 100%;
-    padding: var(--space-2) var(--phone-pad) var(--space-2) calc(var(--phone-pad) + var(--phone-gutter));
+    padding: var(--space-2) var(--phone-pad) 2px;
     border: 0;
     background: none;
     color: inherit;
@@ -121,35 +121,27 @@
     }
   }
 
-  &--open > &__row {
-    background: var(--color-surface-2);
-  }
-
   &__date {
     grid-area: date;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
     font-size: var(--font-size-md);
-    font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-medium);
   }
 
   &__main {
     grid-area: main;
     justify-self: end;
     font-size: var(--font-size-md);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  &__rate {
-    grid-area: rate;
-    justify-self: end;
-    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
   }
 
   &__who,
-  &__from,
-  &__sub {
+  &__from {
     color: var(--color-muted);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-sm);
   }
 
   &__who {
@@ -163,129 +155,22 @@
   &__from {
     grid-area: from;
     justify-self: end;
-  }
-
-  &__sub {
-    grid-area: sub;
-    justify-self: end;
-  }
-
-  &__tag {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-  }
-
-  &__tag-icon {
-    width: var(--font-size-sm);
-    height: var(--font-size-sm);
-  }
-
-  &__detail {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-1) var(--phone-pad) var(--space-2) calc(var(--phone-pad) + var(--phone-gutter));
-    background: var(--color-surface-2);
-  }
-
-  &__grid {
-    display: grid;
-    // Three equal columns: left-aligned, centered, right-aligned (ends on the row's right edge).
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-2) var(--space-4);
-    margin: 0;
-  }
-
-  &__note {
-    margin: 0;
-    color: var(--color-muted);
-    font-size: var(--font-size-xs);
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  &__cell {
+  &__tags {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+    padding: 0 var(--phone-pad) var(--space-2);
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  // The opened receipt: its own surface step, edge to edge inside the fold.
+  &__panel {
     min-width: 0;
-
-    &--wide {
-      grid-column: 1 / -1;
-    }
-
-    &--span2 {
-      grid-column: span 2;
-    }
-
-    // Third column: right-aligned, ending on the row's right edge like the rate column above.
-    &--end {
-      align-items: flex-end;
-      text-align: right;
-    }
-
-    // Middle column: centered in its third of the row.
-    &--mid {
-      align-items: center;
-      text-align: center;
-    }
-  }
-
-  &__label {
-    @include m.eyebrow(var(--font-size-xs));
-  }
-
-  &__value {
-    margin: 0;
-    font-size: var(--font-size-sm);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
-  &__actions {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    grid-column: 2 / -1;
-    align-self: end;
-    justify-self: end;
-  }
-
-  &__muted {
-    margin: 0;
-    color: var(--color-muted);
-    font-size: var(--font-size-sm);
-  }
-
-  &__trail {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-height: var(--control-height-sm);
-    padding: 0 var(--space-2);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-full);
-    background: transparent;
-    color: var(--color-fg);
-    font: inherit;
-    font-size: var(--font-size-xs);
-    cursor: pointer;
-
-    &:focus-visible {
-      @include m.focus-ring;
-    }
-
-    &[aria-expanded="true"] {
-      background: var(--color-surface);
-    }
-  }
-
-  &__trail-icon {
-    width: var(--font-size-sm);
-    height: var(--font-size-sm);
-    color: var(--color-muted);
   }
 }

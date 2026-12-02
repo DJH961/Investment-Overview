@@ -205,12 +205,15 @@ describe("describeFreshness", () => {
   it("says Live with the price time only when prices are live", () => {
     // Live names when the newest price was struck, not when it was pulled.
     const struck = { ...base, price_market_at: "2026-11-02T14:31:00Z" };
-    expect(describeFreshness(struck, opts)).toEqual({
+    expect(describeFreshness(struck, opts)).toMatchObject({
       status: "live",
       label: "Live · today 14:31",
       updated: "Updated today 14:32",
     });
-    expect(describeFreshness({ ...base, prices_live: false }, opts)).toEqual({
+    // The phone words drop words, never end in an ellipsis.
+    expect(describeFreshness(struck, opts).variants?.slice(1)).toEqual([expect.stringMatching(/^Live [0-9]/), "Live"]);
+    expect(describeFreshness(struck, opts).variants?.[0]).toMatch(/^Live, updated /);
+    expect(describeFreshness({ ...base, prices_live: false }, opts)).toMatchObject({
       status: "closed",
       label: "Market open · prices as of today 14:30",
       short: "Open · today 14:30",
@@ -219,7 +222,7 @@ describe("describeFreshness", () => {
   });
   it("never says Live while the provider serves frozen quotes", () => {
     const stalled = { ...base, prices_live: true, feed_stalled_since: "2026-11-02T14:11:00Z" };
-    expect(describeFreshness(stalled, opts)).toEqual({
+    expect(describeFreshness(stalled, opts)).toMatchObject({
       status: "stale",
       label: "Delayed · provider prices stuck since today 14:11",
       short: "Delayed · today 14:11",
@@ -228,7 +231,10 @@ describe("describeFreshness", () => {
   });
   it("names the close the prices belong to when the market is closed", () => {
     const v = describeFreshness({ ...base, market_state: "closed", prices_live: false }, { ...opts, sessionDate: "2026-10-30" });
-    expect(v).toEqual({
+    expect(v.variants?.at(-1)).toBe("Closed");
+    const until = describeFreshness({ ...base, market_state: "closed", prices_live: false, next_open_at: "2026-11-03T14:30:00Z" }, opts);
+    expect(until.variants?.[0]).toMatch(/^Closed until /);
+    expect(v).toMatchObject({
       status: "closed",
       label: "Closed · prices as of Fri 20:00 (close)",
       short: "Closed · Fri",

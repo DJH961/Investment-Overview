@@ -17,6 +17,27 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [7.4.1] — 2026-12-02
+
+### Added
+- Opened rows read like a receipt. On a phone, one compact column. On desktop, one strip of
+  cells across the row (Paid from, who added it, description, rates, cost, fees, then the
+  buttons), each conversion in "Paid from" a link to it.
+- An Auto badge on deposits, conversions and transactions that a recurring plan added, and a
+  "To confirm" chip on estimated rows; the estimate chip opens the confirm flow in one click.
+- The market chip counts down the last 60 minutes before the open or close (a Settings
+  choice), names holidays and half days, and shows short words when space is tight.
+- Settings shows which choice is the default.
+
+### Fixed
+- Recurring buy plans keep their holdings when edited; the plan's legs keep stable ids.
+- Editing a transaction keeps its settlement legs in step and trims trailing decimals.
+- The lifetime currency effect includes today's live move.
+- Money-market funds are never fetched as quotes; waiting for a fund's NAV is no longer an
+  error; a late quote can no longer overwrite the day's official close.
+- Phone fixes on Activity and the month recap (foldable card, icon-only toggle).
+- A link to a transaction (`?edit=`) opens its edit form.
+
 ## [7.4.0] — 2026-11-26
 
 ### Added

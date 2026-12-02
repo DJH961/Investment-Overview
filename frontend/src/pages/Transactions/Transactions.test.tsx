@@ -36,11 +36,11 @@ const page = {
   summary: { count: 1, buy_count: 1, sell_count: 0, avg_trade_size_eur: "0", avg_trade_size_usd: "0" },
 };
 
-function renderPage() {
+function renderPage(entry = "/") {
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <ToastProvider>
-          <MemoryRouter>
+          <MemoryRouter initialEntries={[entry]}>
             <Transactions />
           </MemoryRouter>
         </ToastProvider>
@@ -94,6 +94,19 @@ describe("Transactions", () => {
     expect(body.quantity).toBe("1.5");
     expect(body.symbol).toBe("VT");
     expect(body.account_id).toBe(1);
+  });
+
+  it("opens the edit form of ?edit=<id> once the ledger is in", async () => {
+    vi.stubGlobal("fetch", accountsAnd(() => undefined));
+    renderPage("/?edit=7");
+    expect(await screen.findByText("Edit transaction")).toBeInTheDocument();
+  });
+
+  it("ignores ?edit= for a row that does not exist", async () => {
+    vi.stubGlobal("fetch", accountsAnd(() => undefined));
+    renderPage("/?edit=999");
+    expect((await screen.findAllByText("VT")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Edit transaction")).toBeNull();
   });
 
   it("shows an error state when the list fails", async () => {
@@ -166,5 +179,13 @@ describe("Transactions", () => {
     await userEvent.tab();
     expect(await screen.findByText(/quantity x price = total OK/)).toBeInTheDocument();
     expect(screen.getByLabelText("Total (native)")).toHaveValue("200");
+  });
+  it("marks rows a plan added with an Auto badge naming the plan", async () => {
+    const autoPage = { ...page, rows: [{ ...row, is_auto: true, plan_id: 4, plan_name: "Deposit plan, every month" }] };
+    vi.stubGlobal("fetch", accountsAnd(() => new Response(JSON.stringify(autoPage), { status: 200 })));
+    renderPage();
+    const badges = await screen.findAllByText("Auto");
+    expect(badges.length).toBeGreaterThan(0);
+    expect(screen.getAllByTitle("Added by plan Deposit plan, every month").length).toBeGreaterThan(0);
   });
 });

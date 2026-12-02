@@ -20,7 +20,7 @@ const STEP = 5 * MIN;
 const KNOTS = 79; // 09:30 .. 16:00 every five minutes
 
 /** The moments with a name; anything else must be an ISO instant. */
-export const MOMENTS = ["preopen", "opening", "firsttick", "preclose", "closing", "closed", "fxfri", "fxsun"] as const;
+export const MOMENTS = ["preopen", "opening", "firsttick", "preclose", "closing", "closed", "fxfri", "fxsun", "holiday", "halfday"] as const;
 export type MomentName = (typeof MOMENTS)[number];
 
 // ---- calendar (New York) -------------------------------------------------------------
@@ -147,6 +147,10 @@ export function namedInstant(name: MomentName, tuesday: number): number {
       return nyTime(tuesday + 3, 17, 5); // Friday, five minutes after the FX close
     case "fxsun":
       return nyTime(tuesday + 5, 17, 20); // Sunday, twenty minutes after the FX reopen
+    case "holiday":
+      return nyTime(dayOf(Date.UTC(2026, 10, 26)), 12); // Thanksgiving noon: a weekday the US market skips, FX trades
+    case "halfday":
+      return nyTime(dayOf(Date.UTC(2026, 10, 27)), 12, 45); // Black Friday, 15 min before the 13:00 early close
   }
 }
 

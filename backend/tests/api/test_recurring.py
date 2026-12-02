@@ -106,3 +106,78 @@ def test_estimates_and_settle(api_client: TestClient) -> None:
 def test_writes_are_logged_under_changes() -> None:
     assert subject_for("POST", "/api/recurring/settle") == "changes"
     assert subject_for("PUT", "/api/recurring/plans/3") == "changes"
+
+
+def _buy_plan_ids(api_client: TestClient) -> tuple[int, int, int]:
+    with ledger_session_scope() as s:
+        acct = Account(broker="fidelity", account_label="F", native_currency="USD")
+        a = Instrument(symbol="AAA", name="A", asset_class="etf", native_currency="USD")
+        b = Instrument(symbol="BBB", name="B", asset_class="etf", native_currency="USD")
+        s.add_all([acct, a, b])
+        s.flush()
+        return acct.id, a.id, b.id
+
+
+def _buy(acct: int, legs: list[dict[str, str | int | None]]) -> dict[str, object]:
+    return {
+        "kind": "buy",
+        "unit": "weeks",
+        "every": 1,
+        "anchor": 0,
+        "start_date": "2026-02-01",
+        "account_id": acct,
+        "legs": legs,
+    }
+
+
+def test_buy_plan_keeps_holdings_across_every_save_path(api_client: TestClient) -> None:
+    acct, a, b = _buy_plan_ids(api_client)
+    legs = [
+        {"instrument_id": a, "amount": "100", "shares": None},
+        {"instrument_id": b, "amount": None, "shares": "2"},
+    ]
+    plan = api_client.post("/api/recurring/plans", json=_buy(acct, legs)).json()
+    pid = plan["id"]
+    ids = {leg["instrument_id"]: leg["id"] for leg in plan["legs"]}
+    assert set(ids) == {a, b}
+
+    # Edit other fields (schedule, amount): holdings and their ids stay.
+    body = {**_buy(acct, legs), "every": 2, "anchor": 3}
+    body["legs"] = [{**legs[0], "amount": "150"}, legs[1]]
+    put = api_client.put(f"/api/recurring/plans/{pid}", json=body).json()
+    assert {leg["instrument_id"]: leg["id"] for leg in put["legs"]} == ids
+    assert put["legs"][0]["amount"] == "150.000000"
+
+    # Reordering keeps ids too; pause / resume / end never touch legs.
+    body["legs"] = [legs[1], body["legs"][0]]
+    put = api_client.put(f"/api/recurring/plans/{pid}", json=body).json()
+    assert [leg["instrument_id"] for leg in put["legs"]] == [b, a]
+    assert {leg["instrument_id"]: leg["id"] for leg in put["legs"]} == ids
+    for action in ("pause", "resume", "end"):
+        out = api_client.post(f"/api/recurring/plans/{pid}/{action}").json()
+        assert {leg["instrument_id"]: leg["id"] for leg in out["legs"]} == ids
+
+    # Dropping one holding keeps the other's id; a re-added one gets a fresh id.
+    body["legs"] = [legs[1]]
+    put = api_client.put(f"/api/recurring/plans/{pid}", json=body).json()
+    assert [(leg["instrument_id"], leg["id"]) for leg in put["legs"]] == [(b, ids[b])]
+    body["legs"] = [legs[1], legs[0]]
+    put = api_client.put(f"/api/recurring/plans/{pid}", json=body).json()
+    assert [leg["instrument_id"] for leg in put["legs"]] == [b, a]
+    assert put["legs"][0]["id"] == ids[b]
+    assert [p["legs"] for p in api_client.get("/api/recurring/plans").json()] == [put["legs"]]
+
+
+def test_buy_plan_without_holdings_is_refused(api_client: TestClient) -> None:
+    acct, a, _ = _buy_plan_ids(api_client)
+    res = api_client.post("/api/recurring/plans", json=_buy(acct, []))
+    assert res.status_code == 422
+    assert "at least one holding" in res.text
+    ok = api_client.post(
+        "/api/recurring/plans",
+        json=_buy(acct, [{"instrument_id": a, "amount": "50", "shares": None}]),
+    ).json()
+    res = api_client.put(f"/api/recurring/plans/{ok['id']}", json=_buy(acct, []))
+    assert res.status_code == 422
+    kept = api_client.get("/api/recurring/plans").json()[0]
+    assert [leg["instrument_id"] for leg in kept["legs"]] == [a]

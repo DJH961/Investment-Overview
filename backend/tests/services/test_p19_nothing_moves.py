@@ -76,7 +76,8 @@ MOVED: dict[str, tuple[str, str]] = {
 #: Fields 7.4 added that the pre-7.4 code did not have (new, not moved): every path
 #: ending in one of these is expected at this value. The seed converts nothing back,
 #: so the Deposits and Periods cashed-out figures are 0.
-ADDED_SUFFIXES: dict[str, str] = {".cashed_out_eur": "0.0000"}
+# 7.4.1 adds the Auto badge to deposit rows (False for hand-entered rows).
+ADDED_SUFFIXES: dict[str, object] = {".cashed_out_eur": "0.0000", ".is_auto": False}
 
 MOVED_POOL: dict[str, tuple[str, str]] = {
     "transactions.rows[2024-02-05 buy -800].net_eur": ("-640.0000", "-680.0000"),

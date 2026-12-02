@@ -25,6 +25,10 @@ const CHOICE_LABELS: Record<string, string> = {
   false: "Off",
   always: "Always",
   never: "Data only",
+  hour: "Last hour before a bell",
+  quarter: "Last 15 minutes",
+  countdown: "Always (countdown instead of times)",
+  times: "Never (always show times)",
 };
 const choiceLabel = (c: string) => CHOICE_LABELS[c] ?? (/^\d+[dwmy]$/.test(c) ? c.toUpperCase() : c);
 
@@ -55,6 +59,13 @@ export function toText(f: FieldDef, v: SettingJson | undefined): string {
   if (typeof v === "object") return JSON.stringify(v, null, 2);
   void f;
   return String(v);
+}
+
+/** The default as the user sees it: a choice shows its label, not the raw value. */
+function defaultText(f: FieldDef): string {
+  const raw = toText(f, f.default);
+  if (f.choices.length === 0 || raw === "") return raw;
+  return f.key === "display.date_format" ? exampleDate(raw as DateFormat) : choiceLabel(raw);
 }
 
 const INT_RE = /^-?\d+$/;
@@ -237,7 +248,7 @@ export function SettingField({ field: f, value, draft, error, onDraft, onReset, 
     const isDate = f.key === "display.date_format";
     const options = f.choices.map((c) => ({ value: c, label: isDate ? exampleDate(c as DateFormat) : choiceLabel(c) }));
     control =
-      options.length <= 4 && !isDate ? (
+      options.length <= 4 && !isDate && options.every((o) => o.label.length <= 12) ? (
         <SegmentedControl ariaLabel={f.label} options={options} value={String(shown ?? "")} onChange={(v) => setChoice(v)} />
       ) : (
         <Select
@@ -337,7 +348,7 @@ export function SettingField({ field: f, value, draft, error, onDraft, onReset, 
         {f.help}
         {bounds && <span className="setting-field__meta"> Range {bounds}{f.unit ? ` ${f.unit}` : ""}.</span>}
         {!f.secret && source !== "default" && (
-          <span className="setting-field__meta"> Default: {toText(f, f.default) || "empty"}.</span>
+          <span className="setting-field__meta"> Default: {defaultText(f) || "empty"}.</span>
         )}
         {value?.env_value_present && source === "db" && (
           <span className="setting-field__meta"> Overrides the server env value.</span>

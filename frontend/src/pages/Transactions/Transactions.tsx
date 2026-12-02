@@ -33,7 +33,7 @@ import { useFxConversions, useFxPool, type DepositMatch } from "../../lib/querie
 import { depositsById } from "../CurrencyConversions/matching";
 import { RateChip, RateSheet, TrailChip, TrailSheet } from "./RateChip";
 import type { TrailKind } from "../../lib/journey-types";
-import { EstChip, useEstimateQueue } from "./EstChip";
+import { AutoBadge, EstChip, useEstimateQueue } from "./EstChip";
 import { ReminderCard } from "../../components/ReminderCard";
 import { SettleSheet } from "../../components/SettleSheet";
 import { useShellStatus } from "../../lib/shell";
@@ -255,6 +255,23 @@ export function Transactions() {
     list.isFetching,
   );
 
+  // /transactions?edit=<id> (Activity's Edit button) opens that row's edit form once the ledger is in,
+  // and the address keeps it, so a reload opens it again.
+  const editParam = searchParams.get("edit");
+  const [editSeen, setEditSeen] = useState<string | null>(null);
+  const editRows = list.data?.rows;
+  const editTarget = editParam && editRows && editSeen !== editParam ? editRows.find((r) => String(r.id) === editParam) : undefined;
+  if (editParam && editTarget) {
+    // State adjusted while rendering (not in an effect): open the form once per ?edit= value.
+    setEditSeen(editParam);
+    setEditing(editTarget);
+  }
+  const editingId = editing && editing !== "new" ? editing.id : null;
+  useEffect(() => {
+    if (editingId === null || editSeen === null || String(editingId) !== editSeen) return;
+    document.querySelector(`[aria-label="Edit transaction ${editingId}"]`)?.scrollIntoView?.({ block: "center" });
+  }, [editingId, editSeen]);
+
   const closeForm = () => {
     setEditing(null);
     create.reset();
@@ -305,6 +322,7 @@ export function Transactions() {
             <span className={`transactions-page__kind transactions-page__kind--${r.kind}`}>{KIND_LABEL[r.kind] ?? r.kind}</span>
             {match && <RateChip match={match} onOpen={setRateFor} />}
             {!match && trailKindOf(r) && <TrailChip kind={trailKindOf(r)!} onOpen={() => setTrailFor({ kind: trailKindOf(r)!, id: r.id })} />}
+            {r.is_auto && <AutoBadge planName={r.plan_name} />}
             {r.is_estimate && <EstChip onOpen={() => est.open(r.id)} />}
           </span>
         );

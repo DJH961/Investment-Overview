@@ -21,6 +21,7 @@ const MIN_OTHER = 15; // normal and deutan, and the "rare" pairs below
  */
 export const CVD_PAIRS: { a: string; b: string; why: string }[] = [
   { a: "--color-pos", b: "--color-neg", why: "gain/loss everywhere (Money, Percent, DeltaBadge, bars, sparklines)" },
+  { a: "--color-fg", b: "--color-pos", why: "desktop receipt rate strip: ink marks (dot, ring, dashed ECB tick) on a gain band" },
   { a: "--color-warn", b: "--color-neg", why: "status dots (TopBar), Freshness, Diagnostics, Import, Settings badges" },
   { a: "--color-warn", b: "--color-pos", why: "TopBar pos/warn/neg status dots, Freshness" },
   // Main value chart: on 1D the primary line is recoloured pos/neg (trend); the
@@ -188,6 +189,18 @@ describe.each(Object.entries(themes))("color-blind safe palette (%s)", (_name, t
 
   it.each(RARE_PAIRS)("$a vs $b stays apart in multi-series charts", ({ a, b }) => {
     for (const v of VISIONS) expect(deltaE(t[a], t[b], v), `${a} vs ${b} (${v})`).toBeGreaterThanOrEqual(MIN_OTHER);
+  });
+
+  // 7.4.1 opened-row receipt: the panel is --color-surface-2 (rows sit on --color-surface). The
+  // ECB line is told apart by italics, never by hue. What must hold is that the loss figure and
+  // the muted labels stay readable on both surfaces.
+  it("receipt: loss and label text readable on the panel and the row", () => {
+    for (const bg of ["--color-surface", "--color-surface-2"])
+      for (const tok of ["--color-neg", "--color-muted", "--color-fg"]) {
+        expect(t[bg], bg).toBeDefined();
+        expect(contrast(t[tok], t[bg], "normal"), `${tok} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(t[tok], t[bg], "protan"), `${tok} on ${bg} (protan)`).toBeGreaterThanOrEqual(3);
+      }
   });
 
   it("text tokens stay readable on surface and bg", () => {

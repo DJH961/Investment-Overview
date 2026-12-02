@@ -6,6 +6,16 @@ vi.mock("../../lib/queries/transactions-extra", () => ({
   reconcileTrade: vi.fn(async () => ({ filled: null, error: null })),
 }));
 
+// The money-market switch (a deposit's form) measures itself with ResizeObserver.
+vi.stubGlobal(
+  "ResizeObserver",
+  class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  },
+);
+
 const ACCOUNTS = [{ value: "1", label: "Fake account" }];
 
 function setup(onSubmit = vi.fn()) {
@@ -55,5 +65,37 @@ describe("TransactionForm", () => {
     );
     expect(screen.queryByLabelText("Quantity")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Amount (native)")).toBeInTheDocument();
+  });
+  it("preloads a deposit amount from net_native and trims trailing zeros", () => {
+    const onSubmit = vi.fn();
+    render(
+      <TransactionForm
+        row={{ account_id: 1, kind: "deposit", date: "2026-01-02", net_native: "1000.00000000", gross_native: null } as never}
+        accounts={ACCOUNTS}
+        busy={false}
+        serverError={null}
+        onSubmit={onSubmit}
+        onCancel={() => undefined}
+      />,
+    );
+    expect(screen.getByLabelText("Amount (native)")).toHaveValue("1000.00");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ kind: "deposit", total: "1000.00", route_money_market: false });
+  });
+
+  it("trims trade figures on edit", () => {
+    render(
+      <TransactionForm
+        row={{ account_id: 1, kind: "buy", date: "2026-01-02", symbol: "X", quantity: "2.50000000", price_native: "100.00000000", gross_native: "250.00000000", fees_native: "0E-8" } as never}
+        accounts={ACCOUNTS}
+        busy={false}
+        serverError={null}
+        onSubmit={() => undefined}
+        onCancel={() => undefined}
+      />,
+    );
+    expect(screen.getByLabelText("Quantity")).toHaveValue("2.5");
+    expect(screen.getByLabelText("Price")).toHaveValue("100.00");
+    expect(screen.getByLabelText("Total (native)")).toHaveValue("250.00");
   });
 });

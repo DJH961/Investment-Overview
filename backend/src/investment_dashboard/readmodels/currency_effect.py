@@ -993,7 +993,7 @@ def _bridge(
 
 
 def _records(
-    parts: Sequence[fa.DayParts], life: Lifetime | None
+    parts: Sequence[fa.DayParts], life: Lifetime | None, live: fa.DayParts | None = None
 ) -> tuple[dict[str, Any], Decimal | None, Decimal | None]:
     rec = fa.records(parts)
 
@@ -1002,7 +1002,8 @@ def _records(
 
     lifetime_effect = average = months = None
     if life is not None and life.parts:
-        lifetime_effect = fa.bridge(life.parts).currency
+        # Today's live move is part of the lifetime like the strip tile's (7.4.1).
+        lifetime_effect = fa.bridge([*life.parts, live] if live else life.parts).currency
         contributions = rows_rm.monthly_contributions(life.rows)
         if contributions:
             average = sum(contributions, ZERO) / Decimal(len(contributions))
@@ -1199,7 +1200,7 @@ def _one_side(  # noqa: PLR0912, PLR0915
                     current, foreign_name(life.foreign or ["USD" if ccy == "EUR" else "EUR"])
                 ),
             }
-    records, lifetime_effect, lifetime_months = _records(parts, life)
+    records, lifetime_effect, lifetime_months = _records(parts, life, live_part(life, payload))
     if not moved:  # best and worst of nothing: every day, month and year is 0
         for key in ("best_day", "worst_day", "best_month", "worst_month"):
             records[key] = None

@@ -25,7 +25,8 @@
  * Moments: `preopen` (10 min before the open), `opening` (open, no prices yet),
  * `firsttick`, `preclose` (2 min before the close), `closing` (bell rang, close being
  * settled), `closed`, `fxfri` (Friday after the FX close), `fxsun` (Sunday after the
- * FX reopen), or an ISO instant such as `2026-11-24T20:58:00Z`. Named moments fall on
+ * FX reopen), `holiday` (Thanksgiving 2026, noon), `halfday` (Black Friday 2026, 15 min
+ * before the 13:00 close), or an ISO instant such as `2026-11-24T20:58:00Z`. Named moments fall on
  * the recorded Tuesday of the browser's week, so weekdays line up. `?at=live` clears it.
  */
 
@@ -70,6 +71,16 @@ function pickAt(): string | null {
     return window.sessionStorage.getItem(AT_KEY);
   } catch {
     return null;
+  }
+}
+
+/** `?countdown=hour|quarter|countdown|times`: the Market chip countdown setting, remembered for the tab. */
+function pickCountdown(): void {
+  try {
+    const asked = new URLSearchParams(window.location.search).get("countdown");
+    if (asked) window.sessionStorage.setItem("iv.fixtures.countdown", asked);
+  } catch {
+    /* private mode: the default stays */
   }
 }
 
@@ -409,6 +420,7 @@ export async function installFixtures(): Promise<void> {
   const weeksSince = (day: number) => Math.floor((day - dayNumber(ANCHOR)) / 7) * 7;
   let days = weeksSince(dayNumber(new Date().toISOString().slice(0, 10)));
   // `?at=`: the moment's own week decides the shift, and the clock is set to it from here on.
+  pickCountdown();
   const atSpec = pickAt();
   const atInstant = parseMoment(atSpec, dayNumber(ANCHOR) + days);
   let moment: Moment | null = null;
@@ -472,7 +484,7 @@ export async function installFixtures(): Promise<void> {
           /* fall through to the recorded answer */
         }
       }
-      if (method === "GET") return respond(withView(data["GET /api/settings/values"], view));
+      if (method === "GET") return respond(v71Extend(url.pathname, withView(data["GET /api/settings/values"], view), data));
     }
     // 7.4 currency journey (see ./journey): its own reads, the cash-out preview.
     const journey = journeyAnswer(url, method, data, typeof init?.body === "string" ? init.body : undefined);

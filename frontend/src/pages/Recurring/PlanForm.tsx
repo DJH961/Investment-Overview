@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from "lucide-react";
+import { CircleAlert, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
@@ -38,6 +38,12 @@ interface LegDraft {
 /** "1000.000000" as typed back: no padding zeros. */
 const plain = (v: string | number | null | undefined): string => (v == null || v === "" ? "" : String(Number(v)));
 
+/** Which figure a holding row is missing, for the form's error line. */
+const missingFigure = (rows: LegDraft[]): string =>
+  rows.some((l) => l.mode === "shares" && !(Number(l.value) > 0))
+    ? "Enter the number of shares for every holding."
+    : "Enter an amount for every holding.";
+
 /** "fidelity" -> "Fidelity", "savings_bank" -> "Savings Bank". */
 const brokerName = (broker: string): string => broker.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
@@ -59,12 +65,14 @@ export interface PlanFormProps {
   onCadenceChange?: (c: { unit: string; every: number; anchor: number | null }) => void;
   /** The per-run dollar amount as typed (deposit amount, or the buy legs summed). */
   onTotalChange?: (total: number) => void;
+  /** Called when the user changes the holdings (so a late suggestion never replaces them). */
+  onDirty?: () => void;
   onSaved: (body?: RecurringPlanInput) => void;
   onSkip?: () => void;
 }
 
 /** One form for the three plan kinds (the setup flow and the edit sheet both use it). */
-export function PlanForm({ kind, id, initial, hideKind, hideActions, formId, depositTotal, onCadenceChange, onTotalChange, saveLabel = "Save plan", skipLabel, onSaved, onSkip }: PlanFormProps) {
+export function PlanForm({ kind, id, initial, hideKind, hideActions, formId, depositTotal, onCadenceChange, onTotalChange, onDirty, saveLabel = "Save plan", skipLabel, onSaved, onSkip }: PlanFormProps) {
   const accounts = useAccounts();
   const instruments = useInstruments();
   const save = useSavePlan();
@@ -88,6 +96,13 @@ export function PlanForm({ kind, id, initial, hideKind, hideActions, formId, dep
   const [currency, setCurrency] = useState<"EUR" | "USD">(initial?.currency === "USD" ? "USD" : "EUR");
   const [provider, setProvider] = useState<string>(initial?.provider ?? "revolut");
   const [fee, setFee] = useState(plain(initial?.expected_fee));
+  const [error, setError] = useState<string | null>(null);
+  /** Any holding edit: tells the setup flow the user has taken over this form. */
+  const editLegs = (next: LegDraft[]) => {
+    setLegs(next);
+    setError(null);
+    onDirty?.();
+  };
 
   const anchorNum = anchor === "" || unit === "days" ? null : Number(anchor);
   useEffect(() => {
@@ -106,6 +121,19 @@ export function PlanForm({ kind, id, initial, hideKind, hideActions, formId, dep
   const instrumentOptions = (instruments.data ?? []).map((i) => ({ value: String(i.id), label: i.symbol }));
 
   const submit = () => {
+    if (kind === "buy") {
+      const filled = legs.filter((l) => l.instrumentId !== "" || l.value !== "");
+      const problem =
+        filled.length === 0
+          ? "Add at least one holding to this buy plan."
+          : filled.some((l) => l.instrumentId === "")
+            ? "Choose an instrument for every holding."
+            : filled.some((l) => !(Number(l.value) > 0))
+              ? missingFigure(filled)
+              : null;
+      setError(problem);
+      if (problem) return;
+    } else setError(null);
     const body: RecurringPlanInput = {
       kind,
       unit: unit as RecurringPlanInput["unit"],
@@ -205,7 +233,7 @@ export function PlanForm({ kind, id, initial, hideKind, hideActions, formId, dep
                     id={c.id}
                     options={instrumentOptions}
                     value={leg.instrumentId}
-                    onValueChange={(v) => setLegs(legs.map((l, j) => (j === i ? { ...l, instrumentId: v } : l)))}
+                    onValueChange={(v) => v !== "" && editLegs(legs.map((l, j) => (j === i ? { ...l, instrumentId: v } : l)))}
                     placeholder="Choose an instrument"
                   />
                 )}
@@ -217,7 +245,7 @@ export function PlanForm({ kind, id, initial, hideKind, hideActions, formId, dep
                       id={c.id}
                       inputMode="decimal"
                       value={leg.value}
-                      onChange={(e) => setLegs(legs.map((l, j) => (j === i ? { ...l, value: e.target.value } : l)))}
+                      onChange={(e) => editLegs(legs.map((l, j) => (j === i ? { ...l, value: e.target.value } : l)))}
                     />
                   )}
                 </Field>
@@ -225,7 +253,7 @@ export function PlanForm({ kind, id, initial, hideKind, hideActions, formId, dep
                   <Button
                     variant="ghost"
                     className="recurring-page__leg-btn"
-                    onClick={() => setLegs(legs.map((l, j) => (j === i ? { ...l, mode: l.mode === "amount" ? "shares" : "amount" } : l)))}
+                    onClick={() => editLegs(legs.map((l, j) => (j === i ? { ...l, mode: l.mode === "amount" ? "shares" : "amount" } : l)))}
                   >
                     {leg.mode === "amount" ? "Use shares" : "Use amount"}
                   </Button>
@@ -235,7 +263,7 @@ export function PlanForm({ kind, id, initial, hideKind, hideActions, formId, dep
                       className="recurring-page__leg-btn"
                       aria-label={`Remove holding ${i + 1}`}
                       leftIcon={<Trash2 aria-hidden />}
-                      onClick={() => setLegs(legs.filter((_, j) => j !== i))}
+                      onClick={() => editLegs(legs.filter((_, j) => j !== i))}
                     >
                       Remove
                     </Button>
@@ -254,7 +282,7 @@ export function PlanForm({ kind, id, initial, hideKind, hideActions, formId, dep
             variant="secondary"
             className="recurring-page__leg-btn"
             leftIcon={<Plus aria-hidden />}
-            onClick={() => setLegs([...legs, { instrumentId: "", mode: "amount", value: "" }])}
+            onClick={() => editLegs([...legs, { instrumentId: "", mode: "amount", value: "" }])}
           >
             Add a holding
           </Button>
@@ -287,6 +315,11 @@ export function PlanForm({ kind, id, initial, hideKind, hideActions, formId, dep
         <Field label="Starts">{(c) => <Input id={c.id} type="date" value={start} onChange={(e) => setStart(e.target.value)} />}</Field>
         <Field label="Ends (optional)">{(c) => <Input id={c.id} type="date" value={end} onChange={(e) => setEnd(e.target.value)} />}</Field>
       </div>
+      {error && (
+        <p className="recurring-page__form-error" role="alert">
+          <CircleAlert aria-hidden className="recurring-page__form-error-icon" /> {error}
+        </p>
+      )}
       {!hideActions && (
         <div className="recurring-page__form-actions">
           {onSkip && (

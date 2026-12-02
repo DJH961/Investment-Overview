@@ -174,8 +174,6 @@
     "id usd menu"
     "tags tags tags"
     "kept kept kept"
-    "paid paid paid"
-    "trail trail trail"
     "detail detail detail";
   align-items: center;
   gap: var(--space-2) var(--space-3);
@@ -300,12 +298,37 @@
 
   &__menu {
     grid-area: menu;
+    display: flex;
+    align-items: center;
     margin-right: calc(-1 * var(--space-2));
   }
 
+  // Narrow rows: the actions menu lives in the receipt's button row.
+  &__menu-actions {
+    display: none;
+  }
+
+  // ...and on wide rows it stays in the row header, so the receipt leaves it out.
+  &__receipt-menu {
+    display: flex;
+    justify-content: center;
+  }
+
+  // The opened receipt, under the whole row on its own surface step (Receipt.scss draws the strip).
+  &__receipt {
+    --receipt-pad-x: var(--card-pad-x);
+
+    grid-area: detail;
+    min-width: 0;
+    margin: var(--space-1) calc(-1 * var(--card-pad-x)) calc(-1 * var(--space-3));
+    border-top: var(--border-width) solid var(--color-border);
+    background: var(--color-surface-2);
+  }
+
+  // Only wide rows list what a conversion paid for in a column; narrower ones read it in the receipt.
   &__paid {
     grid-area: paid;
-    display: flex;
+    display: none;
     flex-wrap: wrap;
     align-items: center;
     gap: 0 var(--space-3);
@@ -480,8 +503,7 @@
   }
 
   // Wide-only pieces.
-  &__cell,
-  &__sent--wide {
+  &__cell {
     display: none;
   }
 
@@ -490,7 +512,7 @@
     grid-template-areas:
       "id usd rate ecb off paid menu"
       ". kept kept . . . ."
-      "trail trail trail trail trail trail trail";
+      "detail detail detail detail detail detail detail";
     gap: 0 var(--space-3);
     padding: var(--space-3) var(--card-pad-x);
 
@@ -498,8 +520,44 @@
       align-items: flex-start;
     }
 
-    &__sent--wide {
-      display: inline;
+    &__paid {
+      display: flex;
+    }
+
+    &__menu-actions {
+      display: inline-flex;
+    }
+
+    &__receipt-menu {
+      display: none;
+    }
+
+    // Opened: the same header as on a phone (date and received, provider and sent, pills), then the
+    // receipt. The table columns would repeat the receipt's figures, so they step aside.
+    &--open {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      grid-template-areas:
+        "id usd menu"
+        "kept kept kept"
+        "detail detail detail";
+    }
+
+    &--open &__hero {
+      align-items: flex-end;
+    }
+
+    &--open &__cell,
+    &--open &__paid {
+      display: none;
+    }
+
+    &__receipt {
+      margin-top: var(--space-2);
+    }
+
+    // The note is in the row header on wide rows.
+    &__receipt-note.receipt-panel__fact {
+      display: none;
     }
 
     &__cell {
@@ -587,7 +645,7 @@
     display: grid;
     // Narrow: the status chip sits under the date, so it never shares a column with
     // the amount (each keeps its full width at 360 px).
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
     grid-template-areas:
       "date usd chevron"
       "status bar bar";
@@ -627,13 +685,21 @@
 
   &__usd {
     grid-area: usd;
-    justify-self: start;
-    // Sized by its own text, never by the column (glyph widths differ by platform).
-    width: max-content;
-    white-space: nowrap;
+    justify-self: end;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: right;
     font-size: var(--font-size-md);
     font-weight: var(--font-weight-figure);
     font-variant-numeric: tabular-nums;
+
+    @include m.wide {
+      justify-self: start;
+      width: max-content;
+      text-align: left;
+      white-space: nowrap;
+    }
   }
 
   &__summary {
@@ -704,6 +770,8 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
+    min-width: 0;
+    overflow-wrap: anywhere;
     color: var(--color-accent);
     font-weight: var(--font-weight-medium);
     text-decoration: none;
@@ -719,6 +787,8 @@
   }
 
   &__amounts {
+    min-width: 0;
+    overflow-wrap: anywhere;
     color: var(--color-fg);
     font-variant-numeric: tabular-nums;
   }

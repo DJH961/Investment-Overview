@@ -7,7 +7,7 @@ real data.
 from __future__ import annotations
 
 from collections.abc import Iterator
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
@@ -38,6 +38,24 @@ def _history(today: date, existing: set[date]) -> dict[date, Decimal]:
             i += 1
         day += timedelta(days=1)
     return out
+
+
+#: Moments the lifetime figures must agree at: the 1st of a month with the market open
+#: (7.4.1: the 15:53 UTC failure) and closed, a mid-month session, and New Year.
+MOMENTS = [
+    datetime(2026, 12, 1, 15, 53, tzinfo=UTC),
+    datetime(2026, 12, 1, 21, 0, tzinfo=UTC),
+    datetime(2026, 12, 15, 15, 53, tzinfo=UTC),
+    datetime(2027, 1, 1, 15, 53, tzinfo=UTC),
+    datetime(2027, 1, 4, 15, 53, tzinfo=UTC),
+]
+
+
+@pytest.fixture(params=MOMENTS, ids=lambda m: m.isoformat())
+def pinned(request: pytest.FixtureRequest, market_clock: MarketClock) -> datetime:
+    moment: datetime = request.param
+    market_clock(moment)
+    return moment
 
 
 @pytest.fixture
@@ -145,7 +163,9 @@ def test_etag_round_trip(api_client: TestClient, seeded: None) -> None:
     assert again.status_code == 304
 
 
-def test_all_range_has_explainer_and_lifetime_record(api_client: TestClient, seeded: None) -> None:
+def test_all_range_has_explainer_and_lifetime_record(
+    pinned: datetime, api_client: TestClient, seeded: None
+) -> None:
     body = _get(api_client, "all")
     eur = body["EUR"]
     assert eur["explainer"]
@@ -157,7 +177,7 @@ def test_all_range_has_explainer_and_lifetime_record(api_client: TestClient, see
     assert abs(months - D(eur["headline"]["effect"])) <= Decimal("0.00001") * len(eur["months"])
 
 
-def test_strip_tiles_present(api_client: TestClient, seeded: None) -> None:
+def test_strip_tiles_present(pinned: datetime, api_client: TestClient, seeded: None) -> None:
     body = api_client.get("/api/currency/both").json()
     eur_keys = {s["key"] for s in body["EUR"]["stats"]}
     assert {"effect_this_year", "effect_lifetime"} <= eur_keys

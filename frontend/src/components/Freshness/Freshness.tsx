@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./Freshness.scss";
 
 export type FreshnessStatus = "live" | "closed" | "stale" | "loading" | "updating";
@@ -11,6 +12,11 @@ export interface FreshnessProps {
   title?: string;
   /** Two lines: the state ("Closed") over its detail ("Prices 22:00 (close)"). */
   stacked?: boolean;
+  /**
+   * One line (phones): the wordings to try, widest first. The first that fits the row is
+   * shown, so the line gets shorter by dropping words, never by an ellipsis.
+   */
+  variants?: string[];
   className?: string;
 }
 
@@ -29,8 +35,31 @@ export function splitFreshness(label: string): [string, string | null] {
   return [label.slice(0, at), detail ? detail.charAt(0).toUpperCase() + detail.slice(1) : null];
 }
 
-export function Freshness({ status, label, title, stacked = false, className }: FreshnessProps) {
+export function Freshness({ status, label, title, stacked = false, variants, className }: FreshnessProps) {
   const [head, detail] = stacked ? splitFreshness(label) : [label, null];
+  const key = variants?.join("|") ?? "";
+  const ref = useRef<HTMLSpanElement>(null);
+  const [pick, setPick] = useState({ key, index: 0 });
+  const index = pick.key === key ? pick.index : 0;
+  // Too wide: the next, shorter wording. A new wording or a new row width starts over.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !variants || index >= variants.length - 1) return;
+    if (el.scrollWidth > el.clientWidth + 1) setPick({ key, index: index + 1 });
+  }, [variants, key, index]);
+  useEffect(() => {
+    const row = ref.current?.parentElement?.parentElement;
+    if (!row || !variants || typeof ResizeObserver === "undefined") return;
+    let width = row.clientWidth;
+    const watch = new ResizeObserver(() => {
+      if (row.clientWidth !== width) {
+        width = row.clientWidth;
+        setPick({ key, index: 0 });
+      }
+    });
+    watch.observe(row);
+    return () => watch.disconnect();
+  }, [variants, key]);
   return (
     <output
       className={clsx("freshness", `freshness--${status}`, detail && "freshness--stacked", className)}
@@ -44,8 +73,8 @@ export function Freshness({ status, label, title, stacked = false, className }: 
         </span>
       ) : (
         // One line on phones: the label may be cut with an ellipsis (full text in the title).
-        <span className="freshness__label" data-truncate-ok>
-          {label}
+        <span className="freshness__label" data-truncate-ok ref={ref}>
+          {variants && !stacked ? variants[index] : label}
         </span>
       )}
     </output>

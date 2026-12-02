@@ -21,6 +21,7 @@ from investment_dashboard.domain.currency import dual_currency_amounts
 from investment_dashboard.domain.money_market import (
     is_settlement_external_id,
 )
+from investment_dashboard.readmodels.auto_origin import plan_label
 from investment_dashboard.readmodels.money_format import currency_symbol, fmt_shares
 from investment_dashboard.repositories import recurring_repo, transactions_repo
 from investment_dashboard.services import cashflows, fx_service
@@ -91,6 +92,20 @@ class LedgerRecord:
     eur_basis: str | None = None
     #: 7.4: the money trail this row opens (``GET /trail/{kind}/{id}``), or ``None``.
     trail_kind: str | None = None
+    #: 7.4.1: added by a recurring plan (estimate or confirmed); the plan and its label.
+    is_auto: bool = False
+    plan_id: int | None = None
+    plan_name: str | None = None
+
+
+def _plan_names(session: Session, txns: list[Transaction]) -> dict[int, str]:
+    ids = {t.estimate_plan_id for t in txns if t.estimate_plan_id is not None}
+    names: dict[int, str] = {}
+    for pid in ids:
+        plan = recurring_repo.get_plan(session, pid)
+        if plan is not None:
+            names[pid] = plan_label(plan.kind, plan.unit, plan.every)
+    return names
 
 
 def _fmt_money(value: Decimal | None, currency: str, places: int = 2) -> str:
@@ -141,9 +156,16 @@ def list_ledger_records(
     )
     eur_to_usd = fx_service.get_rates(session, base="EUR", quote="USD")
     journey = _journey(session) if with_journey and txns else None
+    plans = _plan_names(session, list(txns))
     return [
         _with_journey(
-            _to_record(t, eur_to_usd=eur_to_usd, fallback_rate=fx_rate, eur_amount=eur_amount),
+            _to_record(
+                t,
+                eur_to_usd=eur_to_usd,
+                fallback_rate=fx_rate,
+                eur_amount=eur_amount,
+                plan_names=plans,
+            ),
             journey,
         )
         for t in txns
@@ -192,7 +214,13 @@ def get_ledger_record(
     if txn is None:
         return None
     eur_to_usd = fx_service.get_rates(session, base="EUR", quote="USD")
-    record = _to_record(txn, eur_to_usd=eur_to_usd, fallback_rate=fx_rate, eur_amount=eur_amount)
+    record = _to_record(
+        txn,
+        eur_to_usd=eur_to_usd,
+        fallback_rate=fx_rate,
+        eur_amount=eur_amount,
+        plan_names=_plan_names(session, [txn]),
+    )
     return _with_journey(record, _journey(session))
 
 
@@ -332,6 +360,7 @@ def _to_record(
     eur_to_usd: dict[date, Decimal] | None = None,
     fallback_rate: Decimal | None = None,
     eur_amount: EurAmount | None = None,
+    plan_names: dict[int, str] | None = None,
 ) -> LedgerRecord:
     account: Account | None = t.account  # type: ignore[assignment]
     instrument: Instrument | None = t.instrument  # type: ignore[assignment]
@@ -398,6 +427,9 @@ def _to_record(
         cash_eur=cash_eur,
         cash_usd=cash_usd,
         is_estimate=bool(t.is_estimate) and t.kind not in recurring_repo.NEEDS_NO_INPUT_KINDS,
+        is_auto=t.estimate_plan_id is not None or t.estimate_due_date is not None,
+        plan_id=t.estimate_plan_id,
+        plan_name=(plan_names or {}).get(t.estimate_plan_id) if t.estimate_plan_id else None,
     )
 
 

@@ -153,16 +153,16 @@ def _validate(session: Session, data: PlanInput) -> None:  # noqa: PLR0912 - one
         if data.account_id is None or accounts_repo.get_account(session, data.account_id) is None:
             raise RecurringError("a buy plan needs an account")
         if not data.legs:
-            raise RecurringError("a buy plan needs at least one holding")
+            raise RecurringError("Add at least one holding to this buy plan")
         seen: set[int] = set()
         for leg in data.legs:
             if instruments_repo.get_instrument(session, leg.instrument_id) is None:
-                raise RecurringError("a buy plan needs an instrument for every holding")
+                raise RecurringError("Choose an instrument for every holding")
             if leg.instrument_id in seen:
                 raise RecurringError("a holding appears twice in the plan")
             seen.add(leg.instrument_id)
             if (leg.amount is None) == (leg.shares is None):
-                raise RecurringError("each holding needs an amount or shares, not both")
+                raise RecurringError("Each holding needs an amount or shares (not both)")
             if (leg.amount is not None and leg.amount <= 0) or (
                 leg.shares is not None and leg.shares <= 0
             ):

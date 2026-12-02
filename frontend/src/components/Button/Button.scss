@@ -94,6 +94,13 @@
     }
   }
 
+  // A small button gets a small icon (lucide draws 24 px unless told otherwise).
+  &--sm > svg {
+    flex: none;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+  }
+
   &__spinner {
     width: var(--icon-sm);
     height: var(--icon-sm);

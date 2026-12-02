@@ -7,6 +7,7 @@
 
   &__stack {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--page-gap);
   }
 
@@ -50,6 +51,25 @@
 
   &__desc {
     color: var(--color-muted);
+  }
+
+  // The opened contribution: the whole row width. `width: 0; min-width: 100%` makes the strip
+  // take the cell's width without its one-line description widening the table.
+  &__receipt {
+    width: 0;
+    min-width: 100%;
+  }
+
+  &__auto-note {
+    display: block;
+    font-size: var(--font-size-xs);
+  }
+
+  &__kinds {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
   }
 
   &__paid {

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date as date_type
 from decimal import Decimal
-from typing import TYPE_CHECKING, Annotated, Literal, cast
+from typing import TYPE_CHECKING, Annotated, Any, Literal, cast
 
 from fastapi import APIRouter, HTTPException, Query, Response
 from sqlalchemy.orm import Session
@@ -29,7 +29,7 @@ from investment_dashboard.api.schemas.fx_conversions import (
 from investment_dashboard.domain import fx_spread
 from investment_dashboard.domain.fx_pool import DepositMatch, PoolResult
 from investment_dashboard.domain.market_hours import exchange_today
-from investment_dashboard.readmodels import fx_costs
+from investment_dashboard.readmodels import auto_origin, fx_costs
 from investment_dashboard.readmodels._serialize import dec
 from investment_dashboard.services import fx_conversion_service as service
 
@@ -48,6 +48,7 @@ def _out(
     row: FxConversion,
     result: PoolResult,
     dates: dict[int, date_type],
+    auto: dict[str, Any] | None = None,
 ) -> FxConversionOut:
     use = next((u for u in result.by_conversion if u.conversion_id == row.id), None)
     fees = row.fees_eur if row.fees_eur is not None else Decimal(0)
@@ -114,6 +115,7 @@ def _out(
         ],
         remaining_usd=_s(remaining),
         is_estimate=bool(row.is_estimate),
+        **(auto or auto_origin.NOT_AUTO),
     )
 
 
@@ -181,13 +183,16 @@ def list_conversions(
     dates = {m.deposit_id: m.date for m in report.result.deposits}
     listed = service.list_conversions(session, direction=direction)
     rows = sorted(listed, key=lambda r: (r.date, r.id), reverse=True)
-    return [_out(session, r, report.result, dates) for r in rows]
+    auto = auto_origin.for_conversions(session)
+    return [_out(session, r, report.result, dates, auto.get(r.id)) for r in rows]
 
 
 def _created(session: SessionDep, row: FxConversion) -> FxConversionOut:
     report = service.pool_report(session)
     dates = {m.deposit_id: m.date for m in report.result.deposits}
-    return _out(session, row, report.result, dates)
+    return _out(
+        session, row, report.result, dates, auto_origin.for_conversions(session).get(row.id)
+    )
 
 
 @router.post("/fx-conversions", response_model=FxConversionOut, status_code=201)

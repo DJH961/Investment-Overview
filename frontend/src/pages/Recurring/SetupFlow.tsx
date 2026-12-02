@@ -324,6 +324,7 @@ export function SetupFlow({ open, onClose }: { open: boolean; onClose: () => voi
           formId={FORM_ID}
           initial={isCleared ? undefined : initial}
           depositTotal={isCleared ? undefined : depositTotal}
+          onDirty={() => setEdited((e) => (e[index] ? e : { ...e, [index]: true }))}
           onTotalChange={
             index > 0
               ? (t) => {

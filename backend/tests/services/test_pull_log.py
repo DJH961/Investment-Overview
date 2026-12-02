@@ -149,6 +149,7 @@ def test_refresh_due_prices_emits_full_narrative(
     """A real (un-wrapped) refresh auto-opens a round and narrates it START→END."""
     from decimal import Decimal
 
+    from investment_dashboard.domain import market_hours
     from investment_dashboard.repositories import instruments_repo
     from investment_dashboard.services import prices_service
 
@@ -156,7 +157,8 @@ def test_refresh_due_prices_emits_full_narrative(
     session.flush()
 
     now = market_clock("closed").replace(tzinfo=None)
-    today = now.date()
+    # The exchange date of that evening (the naive-UTC date is already the next day).
+    today = market_hours.exchange_today(market_clock.now)
     monkeypatch.setattr(
         prices_service, "fetch_closes", lambda *a, **k: {"VTI": {today: Decimal("100")}}
     )

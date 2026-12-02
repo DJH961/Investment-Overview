@@ -28,6 +28,9 @@ the Overview: :func:`state` compares the default period with ``recap.last_ack``
 from __future__ import annotations
 
 import re
+import threading
+import time
+from collections import OrderedDict
 from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Literal
@@ -38,7 +41,7 @@ from investment_dashboard.readmodels import currency_effect, periods
 from investment_dashboard.readmodels._context import build_context
 from investment_dashboard.readmodels._serialize import dec
 from investment_dashboard.services import app_config_service, fx_cost_service
-from investment_dashboard.services.read_cache import cached_read
+from investment_dashboard.services.read_cache import LEDGER, cached_read, generations
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
@@ -154,6 +157,42 @@ def _figures(*, session: Session, period: str, as_of: str) -> dict[str, Any]:
     return out
 
 
+#: 7.4.1: finished periods keep their figures across live ticks, so flipping months is
+#: instant. Keyed by (period, as_of, ledger generation); any write or refresh job bumps
+#: the ledger generation (``read_cache.invalidate``), which drops them.
+_DONE_MAX = 24
+_DONE_TTL = 3600.0
+_done: OrderedDict[tuple[str, str, int], tuple[float, dict[str, Any]]] = OrderedDict()
+_done_lock = threading.Lock()
+
+
+def clear_period_cache() -> None:
+    with _done_lock:
+        _done.clear()
+
+
+def _figures_for(session: Session, *, period: str, as_of: str, complete: bool) -> dict[str, Any]:
+    if not complete:
+        live: dict[str, Any] = _figures(session=session, period=period, as_of=as_of)
+        return live
+    gen = dict(generations((LEDGER,)))[LEDGER]
+    key = (period, as_of, gen)
+    now = time.monotonic()
+    with _done_lock:
+        hit = _done.get(key)
+        if hit is not None and hit[0] > now:
+            _done.move_to_end(key)
+            return hit[1]
+    figures: dict[str, Any] = _figures(session=session, period=period, as_of=as_of)
+    with _done_lock:
+        if dict(generations((LEDGER,)))[LEDGER] == gen:  # nothing was written meanwhile
+            _done[key] = (now + _DONE_TTL, figures)
+            _done.move_to_end(key)
+            while len(_done) > _DONE_MAX:
+                _done.popitem(last=False)
+    return figures
+
+
 def get_last_ack(session: Session) -> str | None:
     raw = app_config_service.get(session, ACK_KEY)
     return raw if raw and valid_period(raw) else None
@@ -173,7 +212,9 @@ def build(session: Session, *, period: str | None = None) -> dict[str, Any]:
     st = state(session, today=ctx.as_of)
     label = period or st["default_period"]
     first, last = _bounds(label)
-    figures = _figures(session=session, period=label, as_of=ctx.as_of.isoformat())
+    figures = _figures_for(
+        session, period=label, as_of=ctx.as_of.isoformat(), complete=last < ctx.as_of
+    )
     has_data = any(
         figures[c][k] is not None for c in CCYS for k in ("contributed", "closing_value")
     )

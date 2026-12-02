@@ -19,7 +19,9 @@ the browser companion's ``web/src/market-hours.ts``. Half-day early closes
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
+from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from investment_dashboard.domain import clock
@@ -438,6 +440,61 @@ def regular_session_open(day: date, *, tz: tzinfo | None = None) -> datetime:
     """
     open_ = datetime.combine(day, _OPEN, tzinfo=_MARKET_TZ)
     return open_.astimezone(tz) if tz is not None else open_
+
+
+#: How long past the bell a quote still counts as the regular session's own print (the
+#: closing auction stamps its trade a few seconds after the bell). Anything later is an
+#: after-hours or overnight quote, never a close.
+REGULAR_SESSION_GRACE = timedelta(minutes=5)
+
+
+def is_regular_session_quote(at: datetime) -> bool:
+    """``True`` when the instant ``at`` lies inside a regular session (open to close + grace).
+
+    The session is the one of ``at``'s New York date: weekends and full-day holidays
+    have none, a half day ends at 13:00. A quote stamped outside it (pre-market,
+    after-hours, the US night sessions that start on 6 Dec 2026) is not a close.
+    ``at`` may be naive (taken as UTC) or aware.
+    """
+    local = _aware_utc(at).astimezone(_MARKET_TZ)
+    day = local.date()
+    if not is_trading_day(day):
+        return False
+    return regular_session_open(day) <= local <= regular_session_close(day) + REGULAR_SESSION_GRACE
+
+
+def may_store_close_for(day: date, now: datetime) -> bool:
+    """May a daily close dated ``day`` be stored at ``now``?
+
+    Only a settled session's date (``day`` up to :func:`latest_settled_session_date`)
+    or today's date while today's regular session is open (the live quote of the
+    day). A bar dated later (the next day's bar a night session starts on) is never
+    a close, whatever its price.
+    """
+    at = _aware_utc(now)
+    if day <= latest_settled_session_date(at):
+        return True
+    return is_us_market_open(at) and day == exchange_today(at)
+
+
+def guard_daily_closes(
+    closes: Mapping[date, Decimal], *, now: datetime, quote_time: datetime | None = None
+) -> dict[date, Decimal]:
+    """The daily closes that may be stored: no bar after the settled session, no off-session quote.
+
+    Two rules, both for a US-listed market instrument (never for a NAV fund, whose
+    print is published after the close by design: pass ``quote_time=None``):
+
+    * a bar dated after the latest settled session (and not today's open session) is
+      dropped (:func:`may_store_close_for`): the next-day bar a night session starts;
+    * when the provider's quote time (``regularMarketTime``) is outside the regular
+      session (:func:`is_regular_session_quote`), the bar of that quote's own date is
+      dropped too: its price may be an after-hours or overnight print, not the close.
+    """
+    kept = {d: c for d, c in closes.items() if may_store_close_for(d, now)}
+    if quote_time is not None and not is_regular_session_quote(quote_time):
+        kept.pop(_aware_utc(quote_time).astimezone(_MARKET_TZ).date(), None)
+    return kept
 
 
 def is_forex_market_open(now: datetime | None = None) -> bool:

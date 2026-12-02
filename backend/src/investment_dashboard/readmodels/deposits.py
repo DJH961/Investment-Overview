@@ -10,6 +10,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from investment_dashboard.domain import dividends as dividends_domain
+from investment_dashboard.readmodels import auto_origin
 from investment_dashboard.readmodels._context import ReadModelContext, build_context
 from investment_dashboard.readmodels._serialize import dec
 from investment_dashboard.readmodels.queries.deposits_query import (
@@ -175,6 +176,7 @@ def build_for_ccy(
     ]
     usd = ccy == "USD"
     conv = _conversion_info(session)
+    auto = auto_origin.for_transactions(session, [r.id for r in records])
     no_conv: dict[str, Any] = {
         "effective_rate": None,
         "rate_source": None,
@@ -202,6 +204,11 @@ def build_for_ccy(
                 "amount_other": dec(r.amount_eur if usd else r.amount_usd),
                 "description": r.description,
                 **(conv.get(r.id, no_conv) if r.id is not None else no_conv),
+                **(
+                    auto.get(r.id, auto_origin.NOT_AUTO)
+                    if r.id is not None
+                    else auto_origin.NOT_AUTO
+                ),
             }
             for r in records
         ],

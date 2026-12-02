@@ -47,6 +47,13 @@ class DepositRowOut(ApiModel):
         description='"conversions", "ecb" (pool did not cover it), "mixed"; null without conversions',
     )
     conversion_batches: list[ConversionBatchOut] = Field(default_factory=list)
+    is_auto: bool = Field(
+        default=False, description="7.4.1: added automatically by a recurring plan."
+    )
+    plan_id: int | None = Field(default=None, description="7.4.1: the plan that added this row.")
+    plan_name: str | None = Field(
+        default=None, description="7.4.1: that plan's label (null when the plan was deleted)."
+    )
 
 
 class DepositYearOut(ApiModel):

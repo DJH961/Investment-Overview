@@ -541,6 +541,8 @@ export function v71Answer(url: URL, data: Obj): unknown | undefined {
 }
 
 const COST_SCALE_KEY = "display.holding_chart_cost_scale";
+const COUNTDOWN_KEY = "display.market_chip_countdown";
+const COUNTDOWN_CHOICES = ["hour", "quarter", "countdown", "times"];
 
 /** Adds the 7.1 fields to a recorded answer (only the endpoints the contract extends). */
 export function v71Extend(path: string, body: unknown, data: Obj): unknown {
@@ -551,7 +553,35 @@ export function v71Extend(path: string, body: unknown, data: Obj): unknown {
   if (path === "/api/analytics/both") return withAttributionExtras(body);
   if (path === "/api/settings/schema") {
     const b = body as { fields: Obj[] };
-    if (b.fields.some((f) => f.key === COST_SCALE_KEY)) return body;
+    // Beside the time format, as the server lists it.
+    const at = b.fields.findIndex((f) => f.key === "clock_format") + 1;
+    const withCountdown = b.fields.some((f) => f.key === COUNTDOWN_KEY)
+      ? b.fields
+      : [
+          ...b.fields.slice(0, at),
+          {
+            choices: COUNTDOWN_CHOICES,
+            danger: null,
+            default: "hour",
+            env_bound: null,
+            env_var: null,
+            help: "When the market chip, the top bar status line and the clock head count down (\"Closes in 42 min\") instead of naming a time (\"Open until 4 PM\"): the last hour before a bell (default), the last 15 minutes, always, or never.",
+            key: COUNTDOWN_KEY,
+            label: "Market chip countdown",
+            level: "user",
+            max: null,
+            min: null,
+            nullable: false,
+            restart_required: false,
+            secret: false,
+            section: "display",
+            since: "7.4",
+            type: "enum",
+            unit: null,
+          },
+          ...b.fields.slice(at),
+        ];
+    if (b.fields.some((f) => f.key === COST_SCALE_KEY)) return { ...b, fields: withCountdown };
     const field = {
       choices: ["auto", "always", "never"],
       danger: null,
@@ -572,10 +602,16 @@ export function v71Extend(path: string, body: unknown, data: Obj): unknown {
       type: "enum",
       unit: null,
     };
-    return { ...b, fields: [...b.fields, field] };
+    return { ...b, fields: [...withCountdown, field] };
   }
   if (path === "/api/settings/values") {
     const b = body as { values: Obj };
+    const cd = typeof window !== "undefined" ? window.sessionStorage.getItem("iv.fixtures.countdown") : null;
+    const picked = cd && COUNTDOWN_CHOICES.includes(cd) ? cd : "hour";
+    b.values = {
+      ...b.values,
+      [COUNTDOWN_KEY]: { default: "hour", env_value_present: false, is_set: picked !== "hour", modified_at: null, source: picked === "hour" ? "default" : "user", stored_invalid: false, value: picked },
+    };
     // `sessionStorage["iv.fixtures.costScale"]` lets a reviewer (or a screenshot script) try each choice.
     const asked = typeof window !== "undefined" ? window.sessionStorage.getItem("iv.fixtures.costScale") : null;
     if (b.values[COST_SCALE_KEY] && asked !== "always" && asked !== "never") return body;

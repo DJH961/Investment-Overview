@@ -93,3 +93,21 @@ describe("framesAt", () => {
     expect(framesAt(marketAt(namedInstant("preopen", TUESDAY)), recorded, 1000).graph.tip).toBeCloseTo(1000, 6);
   });
 });
+
+describe("holiday and half-day moments", () => {
+  const WED = TUESDAY + 1;
+  const THU = TUESDAY + 2;
+  const FRI = TUESDAY + 3;
+  it("the holiday keeps Wednesday's session as the data day, FX not frozen", () => {
+    expect(iso(namedInstant("holiday", TUESDAY))).toBe("2026-11-26T17:00:00Z");
+    const m = marketAt(namedInstant("holiday", TUESDAY));
+    expect(m).toMatchObject({ payloadOpen: false, live: false, dataDay: WED, fxFrozen: false });
+    expect(m.today).toBe(THU);
+  });
+  it("the half day is open and rings at 13:00 ET", () => {
+    expect(iso(namedInstant("halfday", TUESDAY))).toBe("2026-11-27T17:45:00Z");
+    const m = marketAt(namedInstant("halfday", TUESDAY));
+    expect(m).toMatchObject({ payloadOpen: true, live: true });
+    expect(m.today).toBe(FRI);
+  });
+});

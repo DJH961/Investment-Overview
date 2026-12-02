@@ -1,8 +1,9 @@
-import { Inbox } from "lucide-react";
-import { type ReactNode, useCallback, useMemo } from "react";
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Coins, Inbox } from "lucide-react";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { Chip } from "../../components/Chip";
 import { type Column, DataTable } from "../../components/DataTable";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorState } from "../../components/ErrorState";
@@ -13,7 +14,7 @@ import { Percent } from "../../components/Percent";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Select } from "../../components/Select";
 import { Skeleton } from "../../components/Skeleton";
-import { formatDate, formatNumber } from "../../lib/format";
+import { formatDate } from "../../lib/format";
 import { usePrefs } from "../../lib/prefs";
 import {
   type DepositFilters,
@@ -29,6 +30,9 @@ import { useShellStatus } from "../../lib/shell";
 import { usePersistentState, type Validator } from "../../lib/usePersistentState";
 import { Maybe } from "../Periods/Maybe";
 import { useIsPhone } from "../../lib/useMediaQuery";
+import { AutoBadge } from "../CurrencyConversions/AutoBadge";
+import { Receipt, ReceiptLine, ReceiptLines } from "../CurrencyConversions/Receipt";
+import { ActivityReceipt } from "./ActivityReceipt";
 import { PhoneActivityList, type PhoneActivityItem } from "./PhoneActivity";
 import "./Activity.scss";
 
@@ -52,6 +56,23 @@ const KIND_LABEL: Record<string, string> = {
   reinvest: "Reinvested",
   interest: "Interest",
 };
+
+const KIND_ICON: Record<string, ReactNode> = {
+  deposit: <ArrowDownToLine aria-hidden />,
+  withdrawal: <ArrowUpFromLine aria-hidden />,
+  transfer_in: <ArrowLeftRight aria-hidden />,
+  transfer_out: <ArrowLeftRight aria-hidden />,
+};
+
+/** The kind as an outlined pill: an icon and the word ("Deposit"), never color alone. */
+function KindChip({ kind }: { kind: string }) {
+  const word = kind.replace("_", " ").replace(/^\w/, (c) => c.toUpperCase());
+  return (
+    <Chip size="sm" outline icon={KIND_ICON[kind] ?? <Coins aria-hidden />}>
+      {KIND_LABEL[kind] ?? word}
+    </Chip>
+  );
+}
 
 /** Empty-state way out: the Import page. */
 function ImportButton() {
@@ -108,15 +129,8 @@ export function Activity() {
     </span>
   );
 
-  const paidFrom = (r: DepositRowDto) => {
-    if (!r.rate_source) return "";
-    const rate = toNum(r.effective_rate);
-    const batches = r.conversion_batches ?? [];
-    const from = batches.map((b) => formatDate(b.date)).join(", ");
-    const ecb = r.rate_source === "conversions" ? "" : r.rate_source === "ecb" ? "ECB rate" : "rest at ECB rate";
-    const head = [from && `Conversion ${from}`, ecb].filter(Boolean).join("; ");
-    return rate === null ? head : `${head} (${formatNumber(rate, 4)} USD/EUR)`;
-  };
+  // Contributions: one opened row at a time (the receipt panel).
+  const [openRow, setOpenRow] = useState<string | null>(null);
 
   const depositColumns: Column<DepositRowDto>[] = [
     {
@@ -131,7 +145,12 @@ export function Activity() {
       header: "Kind",
       phone: "inline",
       sortValue: (r) => r.kind,
-      cell: (r) => <span className="activity-page__kind">{r.kind.replace("_", " ")}</span>,
+      cell: (r) => (
+        <span className="activity-page__kinds">
+          <KindChip kind={r.kind} />
+          <AutoBadge isAuto={r.is_auto} planName={r.plan_name} />
+        </span>
+      ),
     },
     {
       key: "account",
@@ -139,12 +158,6 @@ export function Activity() {
       phone: "sub",
       sortValue: (r) => r.account,
       cell: (r) => r.account,
-    },
-    {
-      key: "description",
-      header: "Description",
-      phone: "hide",
-      cell: (r) => <span className="activity-page__desc">{r.description}</span>,
     },
     {
       key: "native",
@@ -161,12 +174,6 @@ export function Activity() {
       phone: "headline",
       sortValue: (r) => toNum(r.amount),
       cell: (r) => money(r.amount, r.amount_other),
-    },
-    {
-      key: "paid",
-      header: "Paid from",
-      phone: "hide",
-      cell: (r) => (r.rate_source ? <span className="activity-page__paid">{paidFrom(r)}</span> : null),
     },
   ];
 
@@ -221,16 +228,13 @@ export function Activity() {
         sub: r.account,
         amount: r.amount,
         amountOther: r.amount_other,
-        pill: KIND_LABEL[r.kind] ?? r.kind.replace("_", " ").replace(/^\w/, (c) => c.toUpperCase()),
-        pillSub: r.rate_source ? (r.rate_source === "ecb" ? "ECB rate" : "Converted") : undefined,
-        details: [
-          ...(r.description ? [{ label: "Description", value: r.description }] : []),
-          {
-            label: "Native",
-            value: <Money amount={toNum(r.amount_native)} currency={r.currency} />,
-          },
-          ...(r.rate_source ? [{ label: "Paid from", value: paidFrom(r) }] : []),
-        ],
+        tags: (
+          <>
+            <KindChip kind={r.kind} />
+            <AutoBadge isAuto={r.is_auto} planName={r.plan_name} />
+          </>
+        ),
+        panel: <ActivityReceipt r={r} />,
       }));
     return (
       <div className="activity-page__stack">
@@ -318,6 +322,14 @@ export function Activity() {
                 rows={rowsByYear.get(y.year) ?? []}
                 rowKey={rowKey}
                 defaultSort={{ key: "date", direction: "desc" }}
+                onRowClick={(row) => setOpenRow((k) => (k === rowKey(row) ? null : rowKey(row)))}
+                renderExpanded={(row) =>
+                  openRow === rowKey(row) ? (
+                    <div className="activity-page__receipt">
+                      <ActivityReceipt r={row} layout="panel" />
+                    </div>
+                  ) : null
+                }
               />
             </Card>
           ))
@@ -481,14 +493,17 @@ export function Activity() {
                 sub: formatDate(r.date),
                 amount: r.amount,
                 amountOther: r.amount_other,
-                pill: KIND_LABEL[r.kind] ?? r.kind,
-                details: [
-                  { label: "Account", value: r.account },
-                  {
-                    label: "Native",
-                    value: <Money amount={toNum(r.amount_native)} currency={r.currency} />,
-                  },
-                ],
+                tags: <Chip size="sm" outline icon={<Coins aria-hidden />}>{KIND_LABEL[r.kind] ?? r.kind}</Chip>,
+                panel: (
+                  <Receipt>
+                    <ReceiptLines>
+                      <ReceiptLine label="Account">{r.account}</ReceiptLine>
+                      <ReceiptLine label="Original amount">
+                        <Money amount={toNum(r.amount_native)} currency={r.currency} />
+                      </ReceiptLine>
+                    </ReceiptLines>
+                  </Receipt>
+                ),
               }))}
           />
         )}
