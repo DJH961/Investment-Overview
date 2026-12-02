@@ -156,13 +156,13 @@ export function ConversionRow({
         <Money amount={Number(back ? c.eur_sent : c.usd_received)} currency={back ? "EUR" : "USD"} className="conv__usd" />
         <span className="conv__sent conv__sent--wide">
           from <Money amount={Number(back ? c.usd_received : c.eur_sent)} currency={back ? "USD" : "EUR"} />
-          {fees > 0 && (wide || !open) && (
+          {fees > 0 && !wide && !open && (
             <>
               {" "}
               + <Money amount={fees} currency="EUR" /> fees
             </>
           )}
-          {feesUsd > 0 && (wide || !open) && (
+          {feesUsd > 0 && !wide && !open && (
             <>
               {" "}
               (incl. <Money amount={feesUsd} currency="USD" /> fees)
@@ -196,6 +196,11 @@ export function ConversionRow({
       {kept > 0 && <KeptSplit c={c} />}
 
       {/* Owner 2026-12-02: the rate before fees and the all-in rate are two columns of their own. */}
+      {/* Owner 2026-12-02: fees get a column of their own on wide rows (narrower rows keep them
+          on the "from" line). A dollar fee (conversion back) is in dollars. */}
+      <div className={fees > 0 || feesUsd > 0 ? "conv__cell conv__cell--fees" : "conv__cell conv__cell--fees conv__cell--none"}>
+        {fees > 0 ? <Money amount={fees} currency="EUR" /> : feesUsd > 0 ? <Money amount={feesUsd} currency="USD" /> : "None"}
+      </div>
       <div className="conv__cell conv__cell--rate">{formatNumber(Number(c.rate), 4)}</div>
       <div className="conv__cell conv__cell--allin" title={allIn ? "Fees included" : "No fees"}>
         {formatNumber(Number(c.all_in_rate), 4)}
@@ -251,6 +256,7 @@ export function ConversionHead() {
     <div className="conv-head" aria-hidden>
       <span>Date</span>
       <span>Received</span>
+      <span>Fees</span>
       <span>Before fees</span>
       <span>All-in</span>
       <span>ECB that day</span>

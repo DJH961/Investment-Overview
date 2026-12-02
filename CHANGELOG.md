@@ -36,8 +36,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A slim "N entries to review" line on the Overview, above the Daily Brief, with Import and
   Review buttons.
 - Activity shows the ECB rate of the deposit's day next to its average rate, for reference.
-- Conversions show the rate before fees and the all-in rate as columns. On wide screens a row
-  never opens a details panel: fees sit under the amount, and Review or Trail sit in the row.
+- Conversions show the fees, the rate before fees and the all-in rate as columns. On wide screens a row
+  never opens a details panel: Review or Trail sit in the row.
 - Reviewing a plan's entry defaults to auto-filling the money-market fund.
 - Health shows an Extended-hours data card: which symbols Yahoo returned pre-market, after
   hours and overnight prices for, with settings for the probe.
