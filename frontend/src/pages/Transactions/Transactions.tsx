@@ -36,6 +36,7 @@ import type { TrailKind } from "../../lib/journey-types";
 import { AutoBadge, EstChip, useEstimateQueue } from "./EstChip";
 import { ReminderCard } from "../../components/ReminderCard";
 import { SettleSheet } from "../../components/SettleSheet";
+import { ConfirmEstimate } from "../../components/ConfirmEstimate";
 import { useShellStatus } from "../../lib/shell";
 import { useDebouncedValue } from "../../lib/useDebouncedValue";
 import { useIsPhone } from "../../lib/useMediaQuery";
@@ -225,6 +226,8 @@ export function Transactions() {
   const fxPool = useFxPool();
   const fxConversions = useFxConversions();
   const est = useEstimateQueue();
+  // Saving an edit of an estimate does not confirm it: offer that once, with the saved figures.
+  const [offerConfirm, setOfferConfirm] = useState<number | null>(null);
   const depositMap = useMemo(() => depositsById(fxPool.data?.deposits ?? []), [fxPool.data]);
   const [rateFor, setRateFor] = useState<DepositMatch | null>(null);
   // `?trail=buy-123` opens that row's trail (links from the Holding page, Data Health, the cash-out flow).
@@ -286,7 +289,17 @@ export function Transactions() {
     if (editing === "new") {
       create.mutate(body, { onSuccess: (r) => done("Saved", r.warnings) });
     } else if (editing) {
-      update.mutate({ id: editing.id, body }, { onSuccess: (r) => done("Updated", r.warnings) });
+      const wasEstimate = editing.is_estimate;
+      const editedId = editing.id;
+      update.mutate(
+        { id: editedId, body },
+        {
+          onSuccess: (r) => {
+            done("Updated", r.warnings);
+            if (wasEstimate) setOfferConfirm(editedId);
+          },
+        },
+      );
     }
   };
 
@@ -610,6 +623,8 @@ export function Transactions() {
             {form}
           </Dialog>
         ))}
+
+      <ConfirmEstimate target={offerConfirm === null ? null : { rowType: "transaction", id: offerConfirm }} onClose={() => setOfferConfirm(null)} />
 
       <TrailSheet target={trailFor} onClose={() => setTrailFor(null)} />
 

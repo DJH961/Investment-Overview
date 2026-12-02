@@ -22,6 +22,19 @@ export function usePlans() {
   });
 }
 
+export type PlanHistory = S["PlanHistoryOut"];
+export type PlanHistoryRow = S["HistoryRowOut"];
+export type PlanNextRun = S["NextRunOut"];
+
+/** Every run a plan made, the summary and the next run's estimate (the plan page). */
+export function usePlanHistory(id: number) {
+  return useQuery({
+    queryKey: ["recurring", "plan-history", id],
+    enabled: Number.isInteger(id) && id > 0,
+    queryFn: ({ signal }) => api<PlanHistory>(`/api/recurring/plans/${id}/history`, { signal }),
+  });
+}
+
 /** The estimated rows still to settle (the badge number, the grouped reminder, the sheet's drafts). */
 export function useEstimates() {
   return useQuery({

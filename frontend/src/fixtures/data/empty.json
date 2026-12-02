@@ -62138,6 +62138,31 @@
    },
    {
     "choices": [
+     "hour",
+     "quarter",
+     "countdown",
+     "times"
+    ],
+    "danger": null,
+    "default": "hour",
+    "env_bound": null,
+    "env_var": null,
+    "help": "When the market chip, the top bar status line and the clock head count down (\"Closes in 42 min\") instead of naming a time (\"Open until 4 PM\"): the last hour before a bell (default), the last 15 minutes, always, or never.",
+    "key": "display.market_chip_countdown",
+    "label": "Market chip countdown",
+    "level": "user",
+    "max": null,
+    "min": null,
+    "nullable": false,
+    "restart_required": false,
+    "secret": false,
+    "section": "display",
+    "since": "7.4",
+    "type": "enum",
+    "unit": null
+   },
+   {
+    "choices": [
      "1d",
      "1w",
      "1m",
@@ -63861,6 +63886,15 @@
     "source": "default",
     "stored_invalid": false,
     "value": "en-US"
+   },
+   "display.market_chip_countdown": {
+    "default": "hour",
+    "env_value_present": false,
+    "is_set": true,
+    "modified_at": null,
+    "source": "default",
+    "stored_invalid": false,
+    "value": "hour"
    },
    "display.mover_badges": {
     "default": false,

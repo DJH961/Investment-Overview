@@ -723,6 +723,7 @@ def _seed_recurring(
         start_date=_dt.date(2026, 4, 25),
         generated_through=_dt.date(2026, 6, 25),
         account_id=account.id,
+        buy_time="10:30",
         created_at=_dt.datetime(2026, 4, 20, 9, 0),
     )
     conv_plan = RecurringPlan(
@@ -809,6 +810,8 @@ def _seed_recurring(
                 estimate_due_date=due,
                 estimate_leg_id=leg.id,
                 is_estimate=est,
+                # May was priced at the plan's time, June fell back to the close.
+                estimate_price_time="10:30" if est and due.month == 5 else None,
                 external_id=tag,
             )
             # The core-fund draw, in the shape a broker import gives a real buy.
@@ -1563,6 +1566,10 @@ def _collect(
                 f"/api/holdings/{i}/history?range={r}" for i in ids[:2] for r in HISTORY_RANGES
             ]
             endpoints += [f"/api/transactions/{i}" for i in (1, 2)]
+            endpoints += [
+                f"/api/recurring/plans/{p['id']}/history"
+                for p in client.get("/api/recurring/plans").json()
+            ]
         for path in endpoints:
             if not _selected(path, only):
                 continue

@@ -146,6 +146,8 @@ def plan_history(session: Session, plan_id: int) -> PlanHistory:
     plan = recurring_service.get_plan(session, plan_id)
     rows = _history_rows(session, plan)
     runs = {r.due_date or r.date for r in rows}
+    # A run (one due date, however many holdings) is an estimate while any of its rows is.
+    estimate_runs = {r.due_date or r.date for r in rows if r.is_estimate}
     if plan.kind == "conversion":
         currency: str | None = "EUR"
         total: Decimal | None = sum((r.sent or Decimal(0) for r in rows), Decimal(0))
@@ -160,8 +162,8 @@ def plan_history(session: Session, plan_id: int) -> PlanHistory:
         rows=rows,
         summary=HistorySummary(
             runs=len(runs),
-            confirmed=sum(1 for r in rows if not r.is_estimate),
-            estimates=sum(1 for r in rows if r.is_estimate),
+            confirmed=len(runs) - len(estimate_runs),
+            estimates=len(estimate_runs),
             currency=currency,
             total=total,
             received_total=received,
