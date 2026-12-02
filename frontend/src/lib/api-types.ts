@@ -4944,6 +4944,11 @@ export interface components {
             /** Id */
             id: number;
             /**
+             * Kept
+             * @description Conversions: USD kept in the USD account.
+             */
+            kept?: string | null;
+            /**
              * Label
              * @description Account for a buy, provider for a conversion.
              */
@@ -8092,6 +8097,11 @@ export interface components {
              */
             expected_fee?: number | string | null;
             /**
+             * Expected Kept Usd
+             * @description Conversion plans: USD per run kept in the USD account instead of sent to the broker.
+             */
+            expected_kept_usd?: number | string | null;
+            /**
              * Kind
              * @enum {string}
              */
@@ -8148,6 +8158,11 @@ export interface components {
             every: number;
             /** Expected Fee */
             expected_fee: string | null;
+            /**
+             * Expected Kept Usd
+             * @description Conversion plans: USD kept per run.
+             */
+            expected_kept_usd?: string | null;
             /** Id */
             id: number;
             /**
@@ -9707,6 +9722,8 @@ export interface components {
             fees?: number | string | null;
             /** Id */
             id: number;
+            /** Kept */
+            kept?: number | string | null;
             /** Price */
             price?: number | string | null;
             /** Quantity */
