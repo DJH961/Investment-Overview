@@ -99,6 +99,8 @@ export function PlanForm({ kind, id, initial, hideKind, hideActions, formId, lea
   const [currency, setCurrency] = useState<"EUR" | "USD">(initial?.currency === "USD" ? "USD" : "EUR");
   const [provider, setProvider] = useState<string>(initial?.provider ?? "revolut");
   const [fee, setFee] = useState(plain(initial?.expected_fee));
+  // Owner 2026-12-02: nearly every conversion keeps some dollars in the USD account.
+  const [kept, setKept] = useState(plain(initial?.expected_kept_usd));
   const [buyTime, setBuyTime] = useState(initial?.buy_time ?? "");
   const [error, setError] = useState<string | null>(null);
   /** Any holding edit: tells the setup flow the user has taken over this form. */
@@ -160,6 +162,7 @@ export function PlanForm({ kind, id, initial, hideKind, hideActions, formId, lea
       currency: kind === "conversion" ? currency : null,
       provider: kind === "conversion" ? (provider as RecurringPlanInput["provider"]) : null,
       expected_fee: kind === "conversion" && fee !== "" ? fee : null,
+      expected_kept_usd: kind === "conversion" && kept !== "" ? kept : null,
       buy_time: kind === "buy" && buyTime !== "" ? buyTime : null,
     };
     save.mutate(
@@ -214,6 +217,9 @@ export function PlanForm({ kind, id, initial, hideKind, hideActions, formId, lea
           </Field>
           <Field label="Expected fee (EUR)" hint="Leave empty to use your last conversion's fee with this provider.">
             {(c) => <Input id={c.id} inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} />}
+          </Field>
+          <Field label="Kept in your USD account (USD)" hint="Dollars each run keeps in the USD account instead of sending them on to the broker. Leave empty for none.">
+            {(c) => <Input id={c.id} inputMode="decimal" value={kept} onChange={(e) => setKept(e.target.value)} />}
           </Field>
         </>
       )}

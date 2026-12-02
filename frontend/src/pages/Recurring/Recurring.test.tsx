@@ -29,6 +29,7 @@ const plan = (over: Record<string, unknown>) => ({
   currency: null,
   provider: null,
   expected_fee: null,
+  expected_kept_usd: null,
   next_due: "2026-07-27",
   note: null,
   ...over,
@@ -105,6 +106,7 @@ describe("Recurring", () => {
     expect(screen.getByText("Fixed USD arriving each time; EUR converted follows the exchange rate.")).toBeInTheDocument();
 
     await userEvent.type(usdInput, "1200");
+    await userEvent.type(screen.getByLabelText("Kept in your USD account (USD)"), "25");
     await userEvent.click(screen.getByRole("button", { name: "Save plan" }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
@@ -113,6 +115,7 @@ describe("Recurring", () => {
       kind: "conversion",
       currency: "USD",
       amount: "1200",
+      expected_kept_usd: "25",
     });
   });
 });
@@ -274,6 +277,34 @@ describe("SettleSheet", () => {
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(true));
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
     expect(JSON.parse(String(post?.[1]?.body)).rows[0]).toMatchObject({ price: "259.9035", quantity: "0.7695", total: "200.00" });
+  });
+
+  it("confirms a conversion with the dollars kept in the USD account", async () => {
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
+      new Response(JSON.stringify(init?.method === "POST" ? { settled: 1, remaining: 0 } : {}), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const onClose = vi.fn();
+    const conv: EstimateRow = {
+      ...buyDraft,
+      row_type: "fx_conversion",
+      id: 12,
+      symbol: null,
+      price: null,
+      quantity: null,
+      total: null,
+      fees: "2.50",
+      sent: "1000.00",
+      received: "1150.00",
+      kept: "20.00",
+    };
+    wrap(<SettleSheet rows={[conv]} onClose={onClose} />);
+    // Prefilled from the plan; the stepper moves it like the other figures.
+    await userEvent.click(await screen.findByRole("button", { name: /Kept in USD account: increase by 0\.01/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
+    expect(JSON.parse(String(post?.[1]?.body)).rows[0]).toMatchObject({ row_type: "fx_conversion", id: 12, kept: "20.01" });
   });
 });
 

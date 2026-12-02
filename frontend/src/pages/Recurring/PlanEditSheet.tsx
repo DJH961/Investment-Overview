@@ -41,6 +41,7 @@ export function PlanEditSheet({ plan, onClose }: { plan: RecurringPlan | null; o
             currency: plan.currency,
             provider: plan.provider,
             expected_fee: plan.expected_fee,
+            expected_kept_usd: plan.expected_kept_usd,
             buy_time: plan.buy_time,
           }}
           onSaved={onClose}

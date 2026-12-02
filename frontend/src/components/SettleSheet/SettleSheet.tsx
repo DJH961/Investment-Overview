@@ -35,6 +35,8 @@ interface Draft {
   received: string;
   rate: string;
   fee: string;
+  /** Conversions: dollars kept in the USD account (not sent on to the broker). */
+  kept: string;
 }
 
 const PRICE_SHOWN_DP = 4;
@@ -63,6 +65,7 @@ function draftOf(row: EstimateRow): Draft {
     received: row.received ? toDp(row.received, MONEY_DP) : "",
     rate: row.sent && row.received ? relinkConversion("received", { received: row.received, rate: "" }, row.sent).rate : "",
     fee: toDp(row.fees ?? "0", MONEY_DP),
+    kept: toDp(row.kept ?? "0", MONEY_DP),
   };
 }
 
@@ -147,7 +150,7 @@ function SettleSheetBody({ rows, onClose }: SettleSheetProps) {
     const base = { row_type: row.row_type, id: row.id } as SettleRowBody;
     // Net is the total; the stored price is the derived (or overridden) one.
     if (isBuy) return { ...base, price: fullPrice || undefined, quantity: draft.quantity, total: draft.total };
-    return { ...base, received: draft.received, fees: draft.fee };
+    return { ...base, received: draft.received, fees: draft.fee, kept: draft.kept };
   };
 
   const last = index >= rows.length - 1;
@@ -296,6 +299,16 @@ function SettleSheetBody({ rows, onClose }: SettleSheetProps) {
               dp={MONEY_DP}
               mult={mult}
               onChange={(fee) => set({ ...draft, fee })}
+            />
+            <Stepper
+              label="Kept in USD account"
+              prefix={symbolOf("USD")}
+              value={draft.kept}
+              dp={MONEY_DP}
+              mult={mult}
+              // Never more than the dollars that arrived.
+              onChange={(kept) => set({ ...draft, kept: Number(kept) > Number(draft.received) ? draft.received : kept })}
+              hint="Dollars not sent on to the broker"
             />
           </div>
         )}
