@@ -27,8 +27,8 @@ const LABELS: Record<string, string | null> = {
 /** The phases that mean extended trading exists; without any of them there is nothing to explain. */
 const EXTENDED = new Set(["pre", "post", "overnight", "break"]);
 
-/** Under this share of the stretch the label would not fit; the tooltip carries it. */
-const MIN_LABEL_SHARE = 15;
+/** Under this share of the stretch (the band plus the unlabeled gap after it) the label would not fit; the tooltip carries it. */
+const MIN_LABEL_SHARE = 22;
 
 type Span = { phase: string; starts_at: string; ends_at: string };
 
@@ -43,13 +43,18 @@ export function sessionBands(spans: readonly Span[] | null | undefined, nowMs: n
   const to = parseInstant(spans[spans.length - 1].ends_at).getTime();
   const total = to - from;
   if (!(total > 0)) return [];
-  return spans.map((s) => {
+  return spans.map((s, i) => {
     const a = parseInstant(s.starts_at).getTime();
     const b = parseInstant(s.ends_at).getTime();
     const left = ((a - from) / total) * 100;
     const width = ((b - a) / total) * 100;
     const label = LABELS[s.phase] ?? null;
-    return { phase: s.phase, left, width, label, showLabel: label !== null && width >= MIN_LABEL_SHARE, now: nowMs >= a && nowMs < b };
+    // The label may run on over the unlabeled gaps that follow (the 20:00-21:00 break).
+    let room = width;
+    for (let j = i + 1; j < spans.length && (LABELS[spans[j].phase] ?? null) === null; j += 1) {
+      room += ((parseInstant(spans[j].ends_at).getTime() - parseInstant(spans[j].starts_at).getTime()) / total) * 100;
+    }
+    return { phase: s.phase, left, width, label, showLabel: label !== null && room >= MIN_LABEL_SHARE, now: nowMs >= a && nowMs < b };
   });
 }
 

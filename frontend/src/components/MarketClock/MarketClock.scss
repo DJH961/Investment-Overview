@@ -239,7 +239,7 @@
   // every bar that fits has its label, the rest a tooltip.
   &__bands {
     position: relative;
-    height: calc(var(--space-1) * 3.5);
+    height: calc(var(--space-1) * 6);
     margin-top: var(--space-1);
   }
 
@@ -254,8 +254,6 @@
     font-size: var(--font-size-xs);
     line-height: 1;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   &__band--break {
@@ -276,8 +274,6 @@
   &__band-label {
     display: block;
     padding-inline: var(--space-1);
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   &__bands-note {
