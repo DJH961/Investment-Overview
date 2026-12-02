@@ -2,6 +2,7 @@ import { ChevronRight, Pencil, Route } from "lucide-react";
 import { Link } from "react-router";
 import { useState } from "react";
 import { Button, LinkButton } from "../../components/Button";
+import { SkipRunButton } from "../../components/SkipRun/SkipRunButton";
 import { Money } from "../../components/Money";
 import { TrailPanel } from "../../components/MoneyTrail";
 import { formatNumber, getFormatPrefs } from "../../lib/format";
@@ -117,6 +118,8 @@ export function ActivityReceipt({ r, layout = "phone" }: { r: DepositRowDto; lay
   const ecbPart = r.rate_source === "ecb" || r.rate_source === "mixed";
   const buttons = (
     <>
+      {/* An estimated run of a plan can be skipped ("Didn't happen", with Undo). */}
+      {r.plan_run_open && r.plan_id != null && r.plan_due_date && <SkipRunButton planId={r.plan_id} due={r.plan_due_date} />}
       {r.id !== null && (
         <LinkButton size="sm" variant="secondary" leftIcon={<Pencil aria-hidden />} to={{ pathname: "/transactions", search: `?edit=${r.id}` }}>
           Edit

@@ -2,6 +2,7 @@ import { Check, Pencil, Route } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
 import { Button } from "../../components/Button";
+import { SkipRunButton } from "../../components/SkipRun/SkipRunButton";
 import { CashOutCard } from "../../components/CashOutCard";
 import { Money } from "../../components/Money";
 import { TrailPanel } from "../../components/MoneyTrail";
@@ -121,6 +122,7 @@ export function ConversionReceipt({
           Confirm
         </Button>
       )}
+      {c.is_estimate && c.plan_id != null && c.plan_due_date && <SkipRunButton planId={c.plan_id} due={c.plan_due_date} />}
       {onEdit && (
         <Button size="sm" variant="secondary" leftIcon={<Pencil aria-hidden />} onClick={onEdit}>
           Edit
