@@ -17,6 +17,11 @@
 //                           then no server needs to be running and --base is ignored
 //   --nice                  the realistic EUR 50k data set (`?fixtures=nice`) for shots the owner sees;
 //                           everything else uses the default stress set
+//   --show brief,summary    force optional UI on (brief, summary, tour, setup, reminders). Every shot is
+//                           "clean" (all optional UI off) unless asked; see src/fixtures/switches.ts
+//   --hide tour,brief       force items off (wins over --show); --no-clean keeps the fixture defaults
+//   --scroll-to ".card"     viewport shot with that element scrolled to the top of the screen
+//                           (implies --viewport), so a phone shot cannot miss its subject
 //   --pair                  also write <route>-pair-<width>-<theme>.png: EUR left, USD right,
 //                           labeled (needs both currencies, not with --el)
 //   --tiles                 also cut full-page shots taller than 2.5 screens into screen-sized
@@ -59,7 +64,11 @@ const wantPair = args.includes("--pair");
 const wantTiles = args.includes("--tiles");
 const el = flag("el", null);
 const steps = (flag("steps", "") ?? "").split(";;").map((s) => s.trim()).filter(Boolean);
-const fullPage = !args.includes("--viewport") && !el;
+const scrollTo = flag("scroll-to", null);
+const fullPage = !args.includes("--viewport") && !el && !scrollTo;
+const clean = !args.includes("--no-clean");
+const showItems = flag("show", "");
+const hideItems = flag("hide", "");
 
 mkdirSync(outDir, { recursive: true });
 
@@ -67,6 +76,9 @@ mkdirSync(outDir, { recursive: true });
 const viewUrl = (route, ccy, theme) =>
   `${base}${route}${route.includes("?") ? "&" : "?"}ccy=${ccy}&theme=${theme}&rail=${args.includes("--sidebar") ? 0 : 1}` +
   (flag("at", null) ? `&at=${encodeURIComponent(flag("at", null))}` : "") +
+  (clean ? "&clean=1" : "") +
+  (showItems ? `&show=${encodeURIComponent(showItems)}` : "") +
+  (hideItems ? `&hide=${encodeURIComponent(hideItems)}` : "") +
   (args.includes("--nice") ? "&fixtures=nice" : "");
 
 /** Fails loudly when the page does not show the asked currency. */
@@ -170,6 +182,14 @@ for (const route of routes) {
         await page.goto(viewUrl(route, ccy, theme), { waitUntil: "networkidle" });
         await page.waitForTimeout(1200);
         await checkCcy(page, ccy);
+        const optionalOn = await page.evaluate(() => {
+          try {
+            const s = JSON.parse(sessionStorage.getItem("iv.fixtures.switches") ?? "null");
+            return s ? Object.keys(s).filter((k) => s[k]).join(", ") : "";
+          } catch {
+            return "";
+          }
+        });
         // Scroll the window (not the mouse wheel: over the fixed sidebar a wheel can
         // shift the whole shell sideways in the capture).
         for (let i = 0; i < 40; i++) {
@@ -199,7 +219,19 @@ for (const route of routes) {
               ".tab-bar{position:static !important}",
           });
         }
-        if (el && !fullPage) {
+        if (scrollTo) {
+          const found = await page.evaluate((sel) => {
+            const target = [...document.querySelectorAll(sel)].find((n) => n.getClientRects().length > 0);
+            if (!target) return false;
+            const bar = document.querySelector("header");
+            const pinned = bar && ["sticky", "fixed"].includes(getComputedStyle(bar).position) ? bar.getBoundingClientRect().height : 0;
+            window.scrollTo(0, target.getBoundingClientRect().top + window.scrollY - pinned - 8);
+            return true;
+          }, scrollTo);
+          if (!found) throw new Error(`--scroll-to: no visible element matches ${scrollTo} on ${route}`);
+          await page.addStyleTag({ content: ".tab-bar{position:static !important}" });
+        }
+        if (el && !fullPage && !scrollTo) {
           // A crop scrolled to the bottom of the screen would sit under the floating phone nav.
           await page.addStyleTag({ content: ".tab-bar{position:static !important}" });
         }
@@ -216,11 +248,11 @@ for (const route of routes) {
             const crop = name.replace(/\.png$/, `-el${i + 1}.png`);
             await one.scrollIntoViewIfNeeded();
             await one.screenshot({ path: `${outDir}/${crop}` });
-            console.log(crop);
+            console.log(`${crop}  [optional UI on: ${optionalOn || "none"}]`);
           }
         } else {
           shots[ccy] = await page.screenshot({ path: `${outDir}/${name}`, fullPage });
-          console.log(`${name}${overflow > 0 ? `  OVERFLOW ${overflow}px` : ""}`);
+          console.log(`${name}${overflow > 0 ? `  OVERFLOW ${overflow}px` : ""}  [optional UI on: ${optionalOn || "none"}]`);
           if (wantTiles && fullPage) {
             const total = await page.evaluate(() => document.documentElement.scrollHeight);
             if (total > 2.5 * 900) for (const f of await writeTiles(page, width, total, name, outDir)) console.log(f);

@@ -17,6 +17,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- Dev tooling only: fixture server `?show=` / `?hide=` / `?clean=1` switches for the brief, recap, tour, setup card and "to review" card; the shots tool is clean by default and gains `--show`, `--hide` and `--scroll-to`.
+
 ## [7.5.0] — 2026-12-03
 
 ### Added

@@ -342,6 +342,8 @@ Without `--serve`, start the fixture dev server yourself on port 5273 (`preview_
 | EUR left, USD right in one labeled image | add `--pair` (`<route>-pair-<width>-<theme>.png`) |
 | Long phone page readable piece by piece | add `--tiles` (full pages over 2.5 screens also get `-t1.png`, `-t2.png`, … with a little overlap) |
 | A market moment (open, close, FX weekend) | `npm run shots -- <dir> overview --at closing` (`preopen`, `opening`, `firsttick`, `preclose`, `closing`, `closed`, `fxfri`, `fxsun`, `holiday` (Thanksgiving 2026 noon), `halfday` (Black Friday 2026, 15 min before the 13:00 close), or an ISO instant; the same `?at=` works in any browser, `?at=live` clears it) |
+| Optional UI on (default: all **off**, "clean") | `--show brief,summary,tour,setup,reminders` (same as `?show=` in any fixture browser; `?clean=1` = all off, `?hide=` wins over `?show=`; `--no-clean` keeps the fixture defaults). Each shot prints `[optional UI on: …]`; a shot of anything else never carries the brief, recap, tour, setup card or "N to review" |
+| A lower card on a phone | `--scroll-to ".selector"` (viewport shot, that element scrolled to the top under the header; fails loudly if nothing matches) |
 
 Files are `<route>-<ccy>-<width>-<theme>[-elN].png`. Write routes without the leading slash
 (`holding/FAKEL`, not `/holding/FAKEL`): Git Bash turns `/x` into a Windows path. The script

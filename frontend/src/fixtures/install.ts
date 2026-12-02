@@ -15,6 +15,9 @@
  * currency line) or `?brief=off` (not due). Dismissing the card acknowledges it for
  * the tab, as the server would; any `?brief=` brings it back.
  *
+ * Optional UI (./switches): `?show=brief,summary,tour,setup,reminders` forces items on,
+ * `?hide=…` off, `?clean=1` turns every optional item off first (the shots tool's default).
+ *
  * View switches (remembered for the tab): `?ccy=EUR|USD`, `?theme=light|dark|auto`,
  * `?rail=1|0` (sidebar folded or open), e.g. `/currency?ccy=USD&theme=dark&rail=1`.
  *
@@ -40,6 +43,7 @@ import { extendedHoursFixture } from "./extendedHours";
 import { recapFixture } from "./recap";
 import { recurringMutation } from "./recurringMock";
 import { v71Answer, v71Extend } from "./v71";
+import { applyHidden, parseList, pickSwitches, type Item } from "./switches";
 
 type Fixtures = Record<string, unknown>;
 
@@ -60,6 +64,22 @@ function pickDataset(): "full" | "empty" | "nice" {
     return kept === "empty" || kept === "nice" ? kept : "full";
   } catch {
     return "full";
+  }
+}
+
+/**
+ * The tour switch: `show=tour` makes the tour start (the replay flag), anything else marks it
+ * seen, so no leftover storage decides. `?tour=1` (Tour.tsx) keeps working.
+ */
+function applyTourSwitch(on: boolean): void {
+  try {
+    if (on) window.localStorage.setItem("iv.tour.replay", "1");
+    else {
+      window.localStorage.removeItem("iv.tour.replay");
+      window.localStorage.setItem("iv.tour.seen", "1");
+    }
+  } catch {
+    /* private mode: the tour stays at its default */
   }
 }
 
@@ -435,8 +455,13 @@ export async function installFixtures(): Promise<void> {
   }
   const version = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "";
   const realFetch = window.fetch.bind(window);
-  let briefMode = pickBrief();
-  let recapDue = pickRecapDue();
+  const sw = pickSwitches();
+  const forcedOn = (item: string) => parseList(new URLSearchParams(window.location.search).get("show")).items.includes(item as Item);
+  if (forcedOn("brief")) window.sessionStorage.removeItem(BRIEF_KEY);
+  if (forcedOn("summary")) window.sessionStorage.removeItem(RECAP_KEY);
+  let briefMode: BriefMode = sw.brief ? pickBrief() : "off";
+  let recapDue = sw.summary && pickRecapDue();
+  applyTourSwitch(sw.tour || new URLSearchParams(window.location.search).get("tour") === "1");
   const view = pickView();
 
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -542,7 +567,7 @@ export async function installFixtures(): Promise<void> {
     if (body === undefined || (typeof body === "object" && body !== null && "__status" in body)) {
       return json({ detail: "No fixture for this endpoint." }, 404);
     }
-    return respond(body, url.pathname);
+    return respond(applyHidden(url.pathname, body, sw), url.pathname);
   };
 
   function respond(body: unknown, path = ""): Response {
