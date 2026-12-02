@@ -237,8 +237,16 @@ The owner steers UI work from screenshots, early and often.
    Save them under `.claude/ui-shots/<topic>/` in the session's worktree (git-ignored).
    Fixture builds (`--mode fixtures`) never start the welcome tour by themselves, so it cannot
    cover a shot. Add `?tour=1` to the URL only when the shot is of the tour itself.
-2. **Reject bad shots yourself before anyone sees them.** Look at every shot critically:
+2. **Reject bad shots yourself before anyone sees them. Hard rule, no exceptions:** whoever
+   shows a shot to the owner has opened that image themselves first. That includes the main
+   session for shots a subagent took: a subagent's "I reviewed them" is not enough. Never send
+   a batch that was only partly reviewed. For each shot, write one line on what it proves.
+   - **Does it show the subject?** A first-screen crop that leaves out the thing asked about
+     (a card further down, a state, a moment) is a failed shot. Shoot full page (`--tiles`)
+     or crop the element (`--el`).
+   - Phone means **full page at 360 and 390**, every section of every changed page.
    - clipped or overlapping text or chips;
+   - buttons of different sizes in one row, or a button stranded away from its row;
    - uneven gaps or a lone tile on its own row;
    - stray scrollbars;
    - things that run into each other;
