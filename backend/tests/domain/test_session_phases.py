@@ -131,3 +131,14 @@ def test_boundaries_come_from_the_calendar(naive: datetime) -> None:
     assert local_close.time() == mh.session_close(day)
     if info.phase == P.HOLIDAY:  # a holiday span never sits on a weekend
         assert at.astimezone(NY).weekday() < 5 or info.phase_ends_at.astimezone(NY).weekday() < 5
+
+
+def test_freshness_payload_carries_the_phase() -> None:
+    from investment_dashboard.readmodels.overview import _freshness
+
+    block = _freshness({}, now=et(2026, 12, 7, 22, 0).astimezone(UTC))
+    assert block["phase"] == "overnight"
+    assert block["phase_ends_at"] == et(2026, 12, 8, 4, 0).astimezone(UTC).isoformat()
+    assert block["next_open"] == block["next_open_at"]
+    assert block["next_close"] == block["next_close_at"]
+    assert block["market_state"] == "closed"

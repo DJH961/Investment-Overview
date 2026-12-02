@@ -7884,6 +7884,17 @@
             "title": "Market State",
             "type": "string"
           },
+          "next_close": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Close"
+          },
           "next_close_at": {
             "anyOf": [
               {
@@ -7895,6 +7906,17 @@
             ],
             "title": "Next Close At"
           },
+          "next_open": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Open"
+          },
           "next_open_at": {
             "anyOf": [
               {
@@ -7905,6 +7927,28 @@
               }
             ],
             "title": "Next Open At"
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase"
+          },
+          "phase_ends_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase Ends At"
           },
           "price_market_at": {
             "anyOf": [

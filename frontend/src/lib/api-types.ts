@@ -4889,10 +4889,18 @@ export interface components {
              * @enum {string}
              */
             market_state: "open" | "closed" | "holiday";
+            /** Next Close */
+            next_close?: string | null;
             /** Next Close At */
             next_close_at?: string | null;
+            /** Next Open */
+            next_open?: string | null;
             /** Next Open At */
             next_open_at?: string | null;
+            /** Phase */
+            phase?: string | null;
+            /** Phase Ends At */
+            phase_ends_at?: string | null;
             /** Price Market At */
             price_market_at?: string | null;
             /** Price Observed At */

@@ -322,6 +322,15 @@ class Freshness(ApiModel):
     #: The most recent session close at or before now (13:00 ET after a half-day; the
     #: session before a holiday or weekend). The overnight countdown runs from here.
     last_close_at: str | None = None
+    #: The 23/5 session phase (labels only; money stays on the regular session):
+    #: "pre" | "regular" | "post" | "break" | "overnight" | "weekend" | "holiday" | "closed".
+    phase: str | None = None
+    #: When the current phase ends (UTC ISO); the next phase starts then.
+    phase_ends_at: str | None = None
+    #: The next regular-session open and close (same instants as ``next_open_at`` /
+    #: ``next_close_at``, named for the phase model).
+    next_open: str | None = None
+    next_close: str | None = None
 
 
 class DailyCaption(ApiModel):
