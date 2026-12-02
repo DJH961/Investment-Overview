@@ -50,7 +50,7 @@ import {
 } from "./grouping";
 import { PinDialog } from "./PinDialog";
 import { PhoneConversionList, PhoneFold } from "./PhoneConversions";
-import { useIsPhone } from "../../lib/useMediaQuery";
+import { useIsPhoneList } from "../../lib/useMediaQuery";
 import "./CurrencyConversions.scss";
 
 interface FormState {
@@ -510,7 +510,7 @@ function FoldedList<T>({
   children: (items: readonly T[]) => ReactNode;
 }) {
   const blocks = groupByYear(items, dateOf);
-  const phone = useIsPhone();
+  const phone = useIsPhoneList();
   return (
     <div className="conversions__folds">
       {blocks.map((b) => {
@@ -568,7 +568,7 @@ export function CurrencyConversions() {
   const [folds, setFolds] = usePersistentState<Folds>(FOLDS_KEY, {}, isFolds);
   const [openDeposits, setOpenDeposits] = useState<ReadonlySet<number>>(new Set());
   const [pending, setPending] = useState<string | null>(null);
-  const phone = useIsPhone();
+  const phone = useIsPhoneList();
 
   const today = todayIn(getFormatPrefs().timeZone);
   const conversions = list.data ?? [];

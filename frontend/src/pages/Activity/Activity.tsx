@@ -29,7 +29,7 @@ import { toNum } from "../../lib/queries/portfolio";
 import { useShellStatus } from "../../lib/shell";
 import { usePersistentState, type Validator } from "../../lib/usePersistentState";
 import { Maybe } from "../Periods/Maybe";
-import { useIsPhone } from "../../lib/useMediaQuery";
+import { useIsPhoneList } from "../../lib/useMediaQuery";
 import { AutoBadge } from "../CurrencyConversions/AutoBadge";
 import { Receipt, ReceiptLine, ReceiptLines } from "../CurrencyConversions/Receipt";
 import { ActivityReceipt } from "./ActivityReceipt";
@@ -86,7 +86,7 @@ function ImportButton() {
 
 export function Activity() {
   const { currency } = usePrefs();
-  const phone = useIsPhone();
+  const phone = useIsPhoneList();
   const other = currency === "EUR" ? "USD" : "EUR";
   const [tab, setTab] = usePersistentState<Tab>("activity.tab", "contributions", oneOf(TABS) as Validator<Tab>);
   const [accountPref, setAccount] = usePersistentState<string>("activity.account", ALL);

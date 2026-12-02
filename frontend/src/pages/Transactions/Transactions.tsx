@@ -38,7 +38,7 @@ import { ReminderCard } from "../../components/ReminderCard";
 import { SettleSheet } from "../../components/SettleSheet";
 import { useShellStatus } from "../../lib/shell";
 import { useDebouncedValue } from "../../lib/useDebouncedValue";
-import { useIsPhone } from "../../lib/useMediaQuery";
+import { useIsPhoneList } from "../../lib/useMediaQuery";
 import { usePersistentState } from "../../lib/usePersistentState";
 import { formatPrice, formatQuantity, num } from "./numbers";
 import { PhoneTransactions } from "./PhoneTransactions";
@@ -162,7 +162,7 @@ function NetCell({ row, currency }: { row: TransactionOut; currency: "EUR" | "US
 }
 
 export function Transactions() {
-  const isPhone = useIsPhone();
+  const isPhone = useIsPhoneList();
   const { toast } = useToast();
   const { currency } = usePrefs();
   const [f, setF] = usePersistentState<FilterState>("transactions.filters", DEFAULT_FILTERS, isFilterState);
