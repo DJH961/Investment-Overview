@@ -22,6 +22,8 @@ export interface StampOptions {
   weekdays?: boolean;
   /** False while the screen is closing / opening (the shared phase): no row reads "(live)". Default true. */
   trading?: boolean;
+  /** The closing bell US closes are stamped with (see `closingBell`); none: the day alone. */
+  bell?: ClosingBell | null;
 }
 
 type Input = string | number | Date;
@@ -116,12 +118,25 @@ export const sentenceCase = (text: string): string => text.charAt(0).toUpperCase
 export const shortStamp = (text: string): string =>
   sentenceCase(/^today ./.test(text) ? text.replace(/^today /, "") : text.replace(/ \d{1,2}:\d{2}( ?[AP]M)?/i, ""));
 
-/** The closing bell a "close" refers to: US listings, 16:00 New York. */
-export const US_CLOSE = { zone: "America/New_York", hour: 16 } as const;
+/** The exchange the "close" of a US listing refers to. */
+const EXCHANGE_ZONE = "America/New_York";
 
 export interface ClosingBell {
   zone: string;
   hour: number;
+}
+
+/**
+ * The closing bell of a US listing, read from the server's last close (`last_close_at`:
+ * 16:00 New York, 13:00 after a half day). No hour is assumed here; without the
+ * instant the close is named by its day alone.
+ */
+export function closingBell(lastCloseAt: string | null | undefined): ClosingBell | null {
+  if (!lastCloseAt) return null;
+  const at = parseInstant(lastCloseAt).getTime();
+  if (Number.isNaN(at)) return null;
+  const hour = new Intl.DateTimeFormat("en-US", { timeZone: EXCHANGE_ZONE, hour: "2-digit", hourCycle: "h23" }).format(at);
+  return { zone: EXCHANGE_ZONE, hour: Number(hour) };
 }
 
 /** The instant `hour`:00 falls on in `zone` on `iso` ("YYYY-MM-DD"), as an ISO string. */
@@ -152,7 +167,7 @@ export function zonedInstant(iso: string, hour: number, zone: string): string {
  * With no known closing bell (`close: null`), the day alone ("Fri (close)").
  */
 export function closeOf(sessionDate: string, opts: StampOptions & { close?: ClosingBell | null } = {}): string {
-  const close = opts.close === undefined ? US_CLOSE : opts.close;
+  const close = opts.close === undefined ? (opts.bell ?? null) : opts.close;
   if (relativeDay(sessionDate, opts) === "–") return "–";
   if (close) return `${formatStamp(zonedInstant(sessionDate, close.hour, close.zone), opts)} (close)`;
   return `${relativeDay(sessionDate, opts)} (close)`;
@@ -173,7 +188,7 @@ export interface PriceTime {
   kind?: "close" | "nav";
   /**
    * The closing bell `date` refers to, to place a close that has no instant
-   * (default: US listings, 16:00 New York). `null`: unknown, say the day only.
+   * (default: the options' `bell`). `null`: unknown, say the day only.
    */
   close?: ClosingBell | null;
 }
@@ -198,8 +213,8 @@ function sessionDay(instant: string, zone: string): string | null {
 export function priceAsOf(p: PriceTime, opts: StampOptions = {}): string | null {
   const tz = opts.timeZone ?? getFormatPrefs().timeZone;
   const today = todayIn(tz, opts.now ?? new Date());
-  const close = p.close === undefined ? US_CLOSE : p.close;
-  const zone = close?.zone ?? US_CLOSE.zone;
+  const close = p.close === undefined ? (opts.bell ?? null) : p.close;
+  const zone = close?.zone ?? EXCHANGE_ZONE;
   const instant = p.instant && dayOf(p.instant, tz) !== null ? p.instant : null;
   const sameSession = instant !== null && (!p.date || sessionDay(instant, zone) === p.date);
   if (p.kind === "nav") {
@@ -243,7 +258,7 @@ export const isNavRow = (row: Pick<HoldingTimeRow, "price_type" | "asset_class">
  * market time, else when it was fetched); otherwise the close (or NAV) of
  * `price_as_of`, at the provider's market time when that is from the same session.
  */
-export function holdingPriceTime(row: HoldingTimeRow, trading = true): PriceTime {
+export function holdingPriceTime(row: HoldingTimeRow, trading = true, bell?: ClosingBell | null): PriceTime {
   const nav = isNavRow(row);
   const live = !nav && trading && row.market_open && !row.daily_is_stale;
   const ccy = (row.native_currency ?? "USD").toUpperCase();
@@ -252,7 +267,7 @@ export function holdingPriceTime(row: HoldingTimeRow, trading = true): PriceTime
     date: row.price_as_of ?? null,
     marketOpen: live,
     kind: nav ? "nav" : "close",
-    close: ccy === "USD" ? US_CLOSE : null,
+    close: ccy === "USD" ? (bell ?? undefined) : null,
   };
 }
 
@@ -276,7 +291,7 @@ export function foldStamps<T extends HoldingTimeRow>(rows: T[], opts: StampOptio
   const texts = new Map<T, string | null>();
   const counts = new Map<string, number>();
   for (const r of rows) {
-    const t = priceAsOf(holdingPriceTime(r, opts.trading), opts);
+    const t = priceAsOf(holdingPriceTime(r, opts.trading, opts.bell), opts);
     texts.set(r, t);
     if (t) counts.set(t, (counts.get(t) ?? 0) + 1);
   }
@@ -302,7 +317,7 @@ export function foldStamps<T extends HoldingTimeRow>(rows: T[], opts: StampOptio
     price,
     updated,
     rowPrice: (row) => {
-      const t = texts.has(row) ? (texts.get(row) ?? null) : priceAsOf(holdingPriceTime(row, opts.trading), opts);
+      const t = texts.has(row) ? (texts.get(row) ?? null) : priceAsOf(holdingPriceTime(row, opts.trading, opts.bell), opts);
       return t && t !== price ? t : null;
     },
   };

@@ -86,6 +86,7 @@ from investment_dashboard.domain.market_hours import (
     is_us_market_holiday,
     is_us_market_open,
     regular_session_close,
+    regular_session_open,
 )
 from investment_dashboard.domain.money_market import is_money_market
 from investment_dashboard.repositories import intraday_repo
@@ -105,11 +106,6 @@ _MARKET_TZ = ZoneInfo("America/New_York")
 
 #: ``datetime.weekday()`` returns 5/6 for Saturday/Sunday.
 _SATURDAY = 5
-
-#: Regular cash-session open (local exchange time). A weekday only becomes "the
-#: current session" once its market has opened; before then the most recent
-#: *started* trading day is still the one shown (see :func:`last_session_date`).
-_MARKET_OPEN = time(9, 30)
 
 #: Minimum spacing between stored live samples. A page load and the periodic
 #: tick can both fire within a second or two; this collapses such bursts to one
@@ -761,7 +757,7 @@ def last_session_date(now: datetime | None = None) -> date:
     day = local.date()
     # Today counts as the current session only once it is a trading day *and* its
     # market has opened. Otherwise roll back to the most recent started session.
-    if _is_trading_day(day) and local.time() >= _MARKET_OPEN:
+    if _is_trading_day(day) and local >= regular_session_open(day):
         return day
     day -= timedelta(days=1)
     while not _is_trading_day(day):
@@ -777,8 +773,7 @@ def _session_start_utc(session_date: date) -> datetime:
 
 def _session_open_utc(session_date: date) -> datetime:
     """Naive-UTC instant of the regular-session open (09:30 ET) on ``session_date``."""
-    open_local = datetime.combine(session_date, _MARKET_OPEN, tzinfo=_MARKET_TZ)
-    return open_local.astimezone(UTC).replace(tzinfo=None)
+    return regular_session_open(session_date).astimezone(UTC).replace(tzinfo=None)
 
 
 def _session_close_utc(session_date: date) -> datetime:

@@ -1113,9 +1113,18 @@ def _generate_recurring_estimates() -> bool:
     """
     try:
         from investment_dashboard.db import ledger_session_scope  # noqa: PLC0415
-        from investment_dashboard.services import read_cache, recurring_service  # noqa: PLC0415
+        from investment_dashboard.services import (  # noqa: PLC0415
+            read_cache,
+            recurring_history_service,
+            recurring_service,
+        )
 
         with ledger_session_scope() as session:
+            try:
+                # Learn each buy plan's usual execution time first, so new estimates use it.
+                recurring_history_service.learn_buy_times(session)
+            except Exception:
+                log.warning("learning recurring buy times failed; continuing", exc_info=True)
             report = recurring_service.generate_due_estimates(session)
         if report.created:
             read_cache.invalidate(read_cache.LEDGER)

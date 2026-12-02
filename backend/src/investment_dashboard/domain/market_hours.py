@@ -20,8 +20,11 @@ the browser companion's ``web/src/market-hours.ts``. Half-day early closes
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from decimal import Decimal
+from enum import StrEnum
+from functools import lru_cache
 from zoneinfo import ZoneInfo
 
 from investment_dashboard.domain import clock
@@ -653,6 +656,179 @@ def last_session_close(now: datetime) -> datetime:
                 return closes
         day -= timedelta(days=1)
     raise RuntimeError("no trading day within 15 days")  # pragma: no cover
+
+
+class SessionPhase(StrEnum):
+    """Which part of the (extended) trading week an instant falls in.
+
+    Only :attr:`REGULAR` counts money (the official 09:30-16:00 session and its 16:00
+    close); every other phase is a **label** for the browser, never a price source.
+    """
+
+    PRE = "pre"  # 04:00 to the open
+    REGULAR = "regular"  # 09:30 to 16:00 (13:00 on a half day)
+    POST = "post"  # the close to 20:00
+    BREAK = "break"  # exchanges dark between the late session and the night session
+    OVERNIGHT = "overnight"  # 21:00 to 04:00 (Sun-Thu nights, from EXTENDED_HOURS_FROM)
+    WEEKEND = "weekend"  # Fri 20:00 to Sun 21:00
+    HOLIDAY = "holiday"  # a weekday market holiday: a long overnight until the next open
+    CLOSED = "closed"  # a weekday night before the night sessions existed
+
+
+#: The first night session (Sun 2026-12-06, 21:00 ET; trade date Mon 7 Dec). Before it
+#: there is no overnight phase, so history and ``?at=`` moments stay true.
+EXTENDED_HOURS_FROM = datetime(2026, 12, 6, 21, 0, tzinfo=_MARKET_TZ)
+
+#: Whether the night session starts at 21:00 on the holiday itself (before the next
+#: business day). Taken from a secondary summary of the NYSE FAQ, **unconfirmed**; when
+#: ``False`` a holiday runs until the next 04:00 pre-market instead.
+HOLIDAY_EVENING_OVERNIGHT = True
+
+_PRE_START = time(4, 0)
+_LATE_END = time(20, 0)  # late (after-hours) session end; the break follows
+_NIGHT_START = time(21, 0)
+
+#: One phase span ``(start, end, phase)`` in UTC. On a half day the late session is
+#: unknown (assumed absent), so the span from the 13:00 close to the evening is dark.
+_Segment = tuple[datetime, datetime, SessionPhase]
+
+
+@dataclass(frozen=True)
+class SessionInfo:
+    """The session phase at an instant and the boundaries around it (all UTC)."""
+
+    phase: SessionPhase
+    phase_ends_at: datetime
+    next_open: datetime
+    next_close: datetime
+    last_settled_session_date: date
+
+
+def _et(day: date, at: time) -> datetime:
+    """The UTC instant of exchange-local wall time ``at`` on ``day``."""
+    return datetime.combine(day, at, tzinfo=_MARKET_TZ).astimezone(UTC)
+
+
+def _block(  # noqa: PLR0911
+    day: date, *, extended: bool, holiday_evening: bool
+) -> list[_Segment]:
+    """The phases of ``[day 04:00 ET, next day 04:00 ET)`` under one hours regime."""
+    nxt = day + timedelta(days=1)
+    start, end = _et(day, _PRE_START), _et(nxt, _PRE_START)
+    night = _et(day, _NIGHT_START)
+    weekday = day.weekday()
+    next_trades = is_trading_day(nxt)
+    if is_trading_day(day):
+        open_, close = _et(day, _OPEN), _et(day, session_close(day))
+        late_end = _et(day, _LATE_END)
+        segs: list[_Segment] = [
+            (start, open_, SessionPhase.PRE),
+            (open_, close, SessionPhase.REGULAR),
+        ]
+        if is_early_close_day(day):
+            gap = SessionPhase.BREAK if extended else SessionPhase.CLOSED
+            segs.append((close, late_end, gap))
+        else:
+            segs.append((close, late_end, SessionPhase.POST))
+        if not next_trades:
+            tail = SessionPhase.WEEKEND if weekday == _FRIDAY else SessionPhase.HOLIDAY
+            segs.append((late_end, end, tail))
+        elif extended:
+            segs.append((late_end, night, SessionPhase.BREAK))
+            segs.append((night, end, SessionPhase.OVERNIGHT))
+        else:
+            segs.append((late_end, end, SessionPhase.CLOSED))
+        return segs
+    if weekday == _SATURDAY:
+        return [(start, end, SessionPhase.WEEKEND)]
+    if weekday == _SUNDAY:
+        if next_trades and extended:
+            return [(start, night, SessionPhase.WEEKEND), (night, end, SessionPhase.OVERNIGHT)]
+        return [(start, end, SessionPhase.WEEKEND)]
+    if weekday == _FRIDAY:  # a Friday holiday: the weekend still starts at 20:00
+        return [
+            (start, _et(day, _LATE_END), SessionPhase.HOLIDAY),
+            (_et(day, _LATE_END), end, SessionPhase.WEEKEND),
+        ]
+    if next_trades and extended and holiday_evening:
+        return [(start, night, SessionPhase.HOLIDAY), (night, end, SessionPhase.OVERNIGHT)]
+    return [(start, end, SessionPhase.HOLIDAY)]
+
+
+@lru_cache(maxsize=512)
+def _day_segments(day: date, holiday_evening: bool) -> tuple[_Segment, ...]:
+    """The block of ``day`` with the pre-launch hours before the cutoff, the 23/5 ones after."""
+    cutoff = EXTENDED_HOURS_FROM.astimezone(UTC)
+    out: list[_Segment] = []
+    for s, e, p in _block(day, extended=False, holiday_evening=holiday_evening):
+        if s < cutoff:
+            out.append((s, min(e, cutoff), p))
+    for s, e, p in _block(day, extended=True, holiday_evening=holiday_evening):
+        if e > cutoff:
+            out.append((max(s, cutoff), e, p))
+    return tuple(out)
+
+
+def _merged(first: date, last: date, holiday_evening: bool) -> list[_Segment]:
+    """The day blocks ``first``..``last`` joined where neighbours share a phase."""
+    segs: list[_Segment] = []
+    for offset in range((last - first).days + 1):
+        for s, e, p in _day_segments(first + timedelta(days=offset), holiday_evening):
+            if segs and segs[-1][2] == p and segs[-1][1] == s:
+                segs[-1] = (segs[-1][0], e, p)
+            else:
+                segs.append((s, e, p))
+    return segs
+
+
+def phase_spans(
+    start: datetime,
+    end: datetime,
+    *,
+    holiday_evening_overnight: bool = HOLIDAY_EVENING_OVERNIGHT,
+) -> list[tuple[SessionPhase, datetime, datetime]]:
+    """The phases between ``start`` and ``end`` (UTC), clipped to that window, in order.
+
+    The spans tile the window exactly. The clock bar draws the closed stretch (last close
+    to next open) from these, so the browser never assumes where a phase begins.
+    """
+    s0, e0 = _aware_utc(start), _aware_utc(end)
+    first = s0.astimezone(_MARKET_TZ).date() - timedelta(days=1)
+    last = e0.astimezone(_MARKET_TZ).date() + timedelta(days=1)
+    out: list[tuple[SessionPhase, datetime, datetime]] = []
+    for s, e, p in _merged(first, last, holiday_evening_overnight):
+        lo, hi = max(s, s0), min(e, e0)
+        if lo < hi:
+            out.append((p, lo, hi))
+    return out
+
+
+def session_at(
+    now: datetime | None = None, *, holiday_evening_overnight: bool = HOLIDAY_EVENING_OVERNIGHT
+) -> SessionInfo:
+    """The session phase at ``now`` with the next boundary, open, close and settled date.
+
+    Every instant has exactly one phase; the phases tile the week. ``phase_ends_at`` is
+    the first later instant at which the phase differs. ``now`` may be naive (taken as
+    UTC) or aware. Money stays on the regular session: :attr:`SessionPhase.REGULAR` is
+    exactly :func:`is_us_market_open`.
+    """
+    at = _aware_utc(now if now is not None else clock.now())
+    local_day = at.astimezone(_MARKET_TZ).date()
+    # A Friday-night to Monday-holiday run is under 5 days.
+    segs = _merged(
+        local_day - timedelta(days=1), local_day + timedelta(days=8), holiday_evening_overnight
+    )
+    for s, e, p in segs:
+        if s <= at < e:
+            return SessionInfo(
+                phase=p,
+                phase_ends_at=e,
+                next_open=next_session_open(at),
+                next_close=next_session_close(at),
+                last_settled_session_date=latest_settled_session_date(at),
+            )
+    raise RuntimeError("no session segment covers the instant")  # pragma: no cover
 
 
 def forex_sessions(now: datetime | None = None, count: int = 5) -> list[tuple[datetime, datetime]]:

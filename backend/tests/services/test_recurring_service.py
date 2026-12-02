@@ -309,6 +309,63 @@ def test_settle_typed_conversion(session: Session) -> None:
     assert est.usd_received == D("598.5") and est.fees_eur == D("1") and not est.is_estimate
 
 
+def _kept_estimate(session: Session, kept: str | None) -> FxConversion:
+    _fx(session, {date(2026, 2, 10): "1.20"})
+    kw: dict[str, object] = {"expected_fee": D("0")}
+    if kept is not None:
+        kw["expected_kept_usd"] = D(kept)
+    _conv_plan(session, "other", **kw)
+    svc.generate_due_estimates(session, today=date(2026, 2, 12))
+    return session.scalars(select(FxConversion)).one()
+
+
+def test_conversion_plan_writes_its_kept_dollars(session: Session) -> None:
+    est = _kept_estimate(session, "200")
+    assert est.usd_received == D("600") and est.kept_usd == D("200")
+
+
+def test_conversion_plan_kept_is_capped_at_the_dollars_received(session: Session) -> None:
+    est = _kept_estimate(session, "900")
+    assert est.kept_usd == est.usd_received == D("600")
+
+
+def test_settle_stores_the_typed_kept_dollars(session: Session) -> None:
+    est = _kept_estimate(session, None)
+    assert est.kept_usd == D("0")
+    svc.settle(session, [svc.SettleItem("fx_conversion", est.id, kept=D("150"))])
+    assert est.kept_usd == D("150") and not est.is_estimate
+
+
+def test_settle_with_other_figures_keeps_the_rows_kept_and_usd_fee(session: Session) -> None:
+    est = _kept_estimate(session, "200")
+    est.fees_eur = None
+    est.fees_usd = D("1.5")
+    est.from_ccy, est.to_ccy = "USD", "EUR"
+    est.kept_usd = D("0")
+    est.fees_usd = D("1.5")
+    session.flush()
+    svc.settle(session, [svc.SettleItem("fx_conversion", est.id, received=D("590"))])
+    assert est.fees_usd == D("1.5") and (est.from_ccy, est.to_ccy) == ("USD", "EUR")
+    assert est.usd_received == D("590")
+
+
+def test_settle_with_only_received_keeps_the_kept_dollars(session: Session) -> None:
+    est = _kept_estimate(session, "200")
+    svc.settle(session, [svc.SettleItem("fx_conversion", est.id, received=D("590"))])
+    assert est.usd_received == D("590") and est.kept_usd == D("200")
+
+
+def test_settle_kept_above_received_is_refused(session: Session) -> None:
+    est = _kept_estimate(session, None)
+    with pytest.raises(svc.RecurringError, match="kept_usd"):
+        svc.settle(session, [svc.SettleItem("fx_conversion", est.id, kept=D("601"))])
+
+
+def test_negative_kept_on_a_plan_is_refused(session: Session) -> None:
+    with pytest.raises(svc.RecurringError, match="kept must not be negative"):
+        _conv_plan(session, "wise", expected_kept_usd=D("-1"))
+
+
 def test_plan_validation(session: Session) -> None:
     acct, inst = _world(session)
     with pytest.raises(svc.RecurringError, match="amount or shares"):

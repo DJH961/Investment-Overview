@@ -37,6 +37,8 @@ import { ConversionHead, ConversionRow, directionOf } from "./ConversionRow";
 import { BackFundingRow, backStatItems } from "./BackToEuros";
 import { useJourney } from "../../lib/queries/journey";
 import { SettleSheet } from "../../components/SettleSheet";
+import { ConfirmEstimate } from "../../components/ConfirmEstimate";
+import { EstimateBanner, ReviewSkipButton, useConfirmReviewed } from "../../components/EstimateBanner";
 import { useEstimateQueue } from "../Transactions/EstChip";
 import { DepositRow } from "./DepositRow";
 import { activeCount, DIRECTION_FILTER_OPTIONS, FilterBar, NO_FILTERS, PROVIDER_FILTER_OPTIONS, ToggleChip, type ConversionFilters, type DirectionFilter } from "./Filters";
@@ -50,7 +52,7 @@ import {
 } from "./grouping";
 import { PinDialog } from "./PinDialog";
 import { PhoneConversionList, PhoneFold } from "./PhoneConversions";
-import { useIsPhone } from "../../lib/useMediaQuery";
+import { useIsPhoneList } from "../../lib/useMediaQuery";
 import "./CurrencyConversions.scss";
 
 interface FormState {
@@ -222,10 +224,13 @@ export interface ConversionDialogProps {
   editing: FxConversion | null;
   /** Starting values for a new conversion (for example the date and USD gap of a deposit). */
   prefill?: Partial<FormState>;
+  /** Unused since review mode saves and confirms in one step; kept so callers need no change. */
+  onSavedEstimate?: (id: number) => void;
 }
 
 export function ConversionDialog({ open, onOpenChange, editing, prefill }: ConversionDialogProps) {
   const save = useSaveConversion();
+  const reviewer = useConfirmReviewed();
   const { toast } = useToast();
   const [form, setForm] = useState<FormState>(editing ? fromConversion(editing) : { ...EMPTY, ...prefill });
   const [feeMode, setFeeMode] = useState<EurFeeMode>("excluding");
@@ -291,6 +296,11 @@ export function ConversionDialog({ open, onOpenChange, editing, prefill }: Conve
       },
       {
         onSuccess: () => {
+          // Under review, Confirm saves the edited figures and then confirms them: one decision.
+          if (editing?.is_estimate) {
+            reviewer.confirm("fx_conversion", editing.id, () => onOpenChange(false));
+            return;
+          }
           toast({ title: editing ? "Conversion updated" : "Conversion added", tone: "success" });
           onOpenChange(false);
         },
@@ -311,16 +321,20 @@ export function ConversionDialog({ open, onOpenChange, editing, prefill }: Conve
       }
       footer={
         <>
+          {editing?.is_estimate && <ReviewSkipButton planId={editing.plan_id ?? null} dueDate={editing.plan_due_date ?? null} onDone={() => onOpenChange(false)} />}
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button type="submit" variant="primary" form="conversion-form" loading={save.isPending}>
-            Save
+          <Button type="submit" variant="primary" form="conversion-form" loading={save.isPending || reviewer.pending}>
+            {editing?.is_estimate ? "Confirm" : "Save"}
           </Button>
         </>
       }
     >
       <form id="conversion-form" className="conversion-form" onSubmit={submit} noValidate>
+        {editing?.is_estimate && (
+          <EstimateBanner planName={editing.plan_name} importTo={{ pathname: "/import", hash: "#wise-statement" }} importLabel="Import statement" />
+        )}
         {!editing && (
           <div className="conversion-form__mode">
             <span className="conversion-form__mode-label">Direction</span>
@@ -510,7 +524,7 @@ function FoldedList<T>({
   children: (items: readonly T[]) => ReactNode;
 }) {
   const blocks = groupByYear(items, dateOf);
-  const phone = useIsPhone();
+  const phone = useIsPhoneList();
   return (
     <div className="conversions__folds">
       {blocks.map((b) => {
@@ -553,11 +567,15 @@ const sumOf = (rows: readonly FxConversion[], pick: (c: FxConversion) => string)
 export function CurrencyConversions() {
   const list = useFxConversions();
   const pool = useFxPool();
-  const costs = useCostsAll();
   // 7.4: cash-outs (conversions back to euros) and their results, from the journey (euro view).
   const journey = useJourney("EUR");
   const cashOuts = new Map((journey.data?.cash_outs ?? []).map((o) => [o.conversion_id, o]));
   const est = useEstimateQueue("fx_conversion");
+  // Owner 2026-12-02: Review opens the +/- sheet; anything else (or a row it does not hold) the form.
+  const reviewOrEdit = (c: FxConversion) => {
+    if (!(c.is_estimate && est.open(c.id))) setDialog({ editing: c });
+  };
+  const [offerConfirm, setOfferConfirm] = useState<number | null>(null);
   const del = useDeleteConversion();
   const { toast } = useToast();
   const location = useLocation();
@@ -569,7 +587,7 @@ export function CurrencyConversions() {
   const [folds, setFolds] = usePersistentState<Folds>(FOLDS_KEY, {}, isFolds);
   const [openDeposits, setOpenDeposits] = useState<ReadonlySet<number>>(new Set());
   const [pending, setPending] = useState<string | null>(null);
-  const phone = useIsPhone();
+  const phone = useIsPhoneList();
 
   const today = todayIn(getFormatPrefs().timeZone);
   const conversions = list.data ?? [];
@@ -586,6 +604,8 @@ export function CurrencyConversions() {
     direction: DIRECTION_FILTER_OPTIONS.some((o) => o.value === params.get("direction")) ? (params.get("direction") as DirectionFilter) : "all",
   };
   const needs = params.get("needs") === "1";
+  // The strip's cost tiles follow the direction filter: the server computes them per direction.
+  const costs = useCostsAll(filters.direction === "all" ? undefined : filters.direction);
   const writeParams = (next: ConversionFilters, nextNeeds: boolean) => {
     const out = new URLSearchParams();
     if (next.period !== PERIOD_ALL) out.set("period", next.period);
@@ -770,7 +790,7 @@ export function CurrencyConversions() {
                 value={filters}
                 onChange={(next) => writeParams(next, needs)}
                 periods={periods}
-                directions={backs.length > 0}
+                directions={backs.length > 0 || filters.direction !== "all"}
                 shown={shownConversions.length}
                 total={conversions.length}
               />
@@ -806,11 +826,10 @@ export function CurrencyConversions() {
                     <PhoneConversionList
                       rows={rows}
                       menuFor={menuFor}
-                      onSettle={(id) => est.open(id)}
                       cashOuts={cashOuts}
                       trailId={params.get("trail")}
                       openId={params.get("open")}
-                      onEdit={(r) => setDialog({ editing: r })}
+                      onEdit={reviewOrEdit}
                     />
                   ) : (
                     <>
@@ -822,7 +841,7 @@ export function CurrencyConversions() {
                             c={c}
                             menu={menuFor(c)}
                             onSettle={() => est.open(c.id)}
-                            onEdit={() => setDialog({ editing: c })}
+                            onEdit={() => reviewOrEdit(c)}
                             cashOut={cashOuts.get(c.id) ?? null}
                             initialTrail={params.get("trail") === String(c.id)}
                             initialOpen={params.get("open") === String(c.id)}
@@ -936,9 +955,11 @@ export function CurrencyConversions() {
           open
           editing={dialog.editing}
           prefill={dialog.prefill}
+          onSavedEstimate={setOfferConfirm}
           onOpenChange={(o) => !o && setDialog(null)}
         />
       )}
+      <ConfirmEstimate target={offerConfirm === null ? null : { rowType: "fx_conversion", id: offerConfirm }} onClose={() => setOfferConfirm(null)} />
       {pinning && list.data && (
         <PinDialog key={pinning.transaction_id} deposit={pinning} conversions={list.data} onClose={() => setPinning(null)} />
       )}

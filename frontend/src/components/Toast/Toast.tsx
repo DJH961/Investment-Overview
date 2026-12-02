@@ -8,6 +8,8 @@ export interface ToastOptions {
   title: string;
   description?: string;
   tone?: "neutral" | "success" | "error";
+  /** One quiet follow-up button ("Undo"); the toast closes when it is pressed. */
+  action?: { label: string; onClick: () => void };
 }
 
 interface ToastItem extends ToastOptions {
@@ -56,6 +58,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 <RadixToast.Description className="toast__description">{item.description}</RadixToast.Description>
               )}
             </div>
+            {item.action && (
+              <RadixToast.Action asChild altText={item.action.label}>
+                <button type="button" className="toast__action" onClick={item.action.onClick}>
+                  {item.action.label}
+                </button>
+              </RadixToast.Action>
+            )}
             <RadixToast.Close className="toast__close" aria-label="Dismiss notification">
               <X aria-hidden className="toast__close-icon" />
             </RadixToast.Close>

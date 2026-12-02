@@ -46,6 +46,16 @@ function shortDay(iso: string): string {
   );
 }
 
+/** Where a conversion's dollars went, or (a conversion back) what it brought back. */
+export function ConversionTrail({ c, cashOut }: { c: FxConversion; cashOut?: CashOutOut | null }) {
+  if (directionOf(c) !== "to_eur") return <TrailPanel kind="conversion" id={c.id} label="Where these dollars went" />;
+  return cashOut ? (
+    <CashOutCard out={cashOut} />
+  ) : (
+    <ReceiptCaption>The result shows once the server has matched these dollars.</ReceiptCaption>
+  );
+}
+
 /**
  * The opened conversion. Phone (owner-approved receipt): one column, the fees, the rates with the
  * ECB rate as their last line in muted italics (owner 2026-12-02: no box), then the cost and what
@@ -55,7 +65,6 @@ function shortDay(iso: string): string {
  */
 export function ConversionReceipt({
   c,
-  onSettle,
   onEdit,
   cashOut,
   initialTrail = false,
@@ -63,7 +72,6 @@ export function ConversionReceipt({
   layout = "phone",
 }: {
   c: FxConversion;
-  onSettle?: () => void;
   onEdit?: () => void;
   cashOut?: CashOutOut | null;
   initialTrail?: boolean;
@@ -81,7 +89,7 @@ export function ConversionReceipt({
   const allIn = Number(c.all_in_rate) !== rate ? Number(c.all_in_rate) : null;
   const ecbDay = c.ecb_rate ? weekdayDay(c.ecb_rate_date ?? c.date) : null;
   const ecbLabel = ecbDay ? `ECB rate, ${ecbDay}` : "ECB rate";
-  const caption = [c.is_auto ? `${autoCaption(c.plan_name)}.` : null, c.is_estimate ? "Figures are estimated until you confirm." : null]
+  const caption = [c.is_auto ? `${autoCaption(c.plan_name)}.` : null, c.is_estimate ? "Check the figures." : null]
     .filter(Boolean)
     .join(" ");
   const note = c.note && !(c.is_estimate && c.note.startsWith("est.")) ? c.note : null;
@@ -116,14 +124,10 @@ export function ConversionReceipt({
   );
   const buttons = (
     <>
-      {c.is_estimate && onSettle && (
-        <Button size="sm" variant={layout === "panel" ? "primary" : "secondary"} leftIcon={<Check aria-hidden />} onClick={onSettle}>
-          Confirm
-        </Button>
-      )}
+      {/* One action in one spot: an estimate opens the form whose banner offers Confirm / Skip. */}
       {onEdit && (
-        <Button size="sm" variant="secondary" leftIcon={<Pencil aria-hidden />} onClick={onEdit}>
-          Edit
+        <Button size="sm" variant="secondary" leftIcon={c.is_estimate ? <Check aria-hidden /> : <Pencil aria-hidden />} onClick={onEdit}>
+          {c.is_estimate ? "Review" : "Edit"}
         </Button>
       )}
       <Button size="sm" variant="secondary" leftIcon={<Route aria-hidden />} aria-expanded={trail} onClick={() => setTrail((t) => !t)}>
@@ -132,23 +136,13 @@ export function ConversionReceipt({
       {extra}
     </>
   );
-  const trailNode =
-    trail &&
-    (back ? (
-      cashOut ? (
-        <CashOutCard out={cashOut} />
-      ) : (
-        <ReceiptCaption>The result shows once the server has matched these dollars.</ReceiptCaption>
-      )
-    ) : (
-      <TrailPanel kind="conversion" id={c.id} label="Where these dollars went" />
-    ));
+  const trailNode = trail && <ConversionTrail c={c} cashOut={cashOut} />;
 
   if (layout === "panel") {
     // One band; the page's stylesheet (`.conv__receipt`) lays the areas on the list's columns:
     // fees | used for | your rate | ECB rate | cost vs ECB | the buttons, under them the caption.
     // One strip, in reading order: your rate, the ECB benchmark, what the gap cost, the fees,
-    // what the dollars paid for, then who added it and the note. The "To confirm" chip in the
+    // what the dollars paid for, then who added it and the note. The "To review" chip in the
     // row header already says it is estimated.
     const hasFees = fees > 0 || feesUsd > 0;
     return (
@@ -165,7 +159,12 @@ export function ConversionReceipt({
         <ReceiptFact label="Fees" tone={hasFees ? undefined : "muted"}>
           {hasFees ? feesNode : "None"}
         </ReceiptFact>
-        {/* What it kept in the USD account is the row's own line (KeptSplit): not repeated here. */}
+        {/* Owner 2026-12-02: the details round out with what stayed in the USD account. */}
+        {!back && (
+          <ReceiptFact label="Kept in your USD account" tone={kept > 0.005 ? undefined : "muted"}>
+            {kept > 0.005 ? <Money amount={kept} currency="USD" /> : "None"}
+          </ReceiptFact>
+        )}
         <ReceiptFact label={usedLabel} tone={usedTone}>
           {usedNode}
         </ReceiptFact>
@@ -184,13 +183,14 @@ export function ConversionReceipt({
     <Receipt>
       {caption && <ReceiptCaption>{caption}</ReceiptCaption>}
       {/* What was sent and received is the row header's two amounts: not repeated here. */}
-      {(fees > 0 || feesUsd > 0 || kept > 0) && (
+      {(fees > 0 || feesUsd > 0 || !back) && (
         <>
           <ReceiptLines>
             {(fees > 0 || feesUsd > 0) && <ReceiptLine label="Fees">{feesNode}</ReceiptLine>}
-            {kept > 0 && (
-              <ReceiptLine label="Kept in your USD account">
-                <Money amount={kept} currency="USD" />
+            {/* Owner 2026-12-02: always a line on a conversion to dollars, "None" when nothing stayed. */}
+            {!back && (
+              <ReceiptLine label="Kept in your USD account" tone={kept > 0.005 ? undefined : "muted"}>
+                {kept > 0.005 ? <Money amount={kept} currency="USD" /> : "None"}
               </ReceiptLine>
             )}
           </ReceiptLines>

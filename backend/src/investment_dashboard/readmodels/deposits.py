@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from collections import defaultdict
-from datetime import date
+from collections.abc import Callable
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -71,6 +73,34 @@ def _conversion_info(session: Session) -> dict[int, dict[str, Any]]:
             ],
         }
     return info
+
+
+def _ecb_lookup(session: Session) -> Callable[[date], dict[str, Any]]:
+    """``on -> {"ecb_rate", "ecb_rate_date"}`` for a USD row, from one load of the fixings.
+
+    Same rule as a conversion's benchmark (``fx_conversion_service.ecb_fixing_for``): the
+    fixing dated that day, else the last settled one at most a week before. A reference
+    for the reader only; nothing is computed from it here.
+    """
+    rates = {
+        d: r
+        for d, r in fx_service.get_settled_rates(session, base="EUR", quote="USD").items()
+        if r > 0
+    }
+    days = sorted(rates)
+    lookback = timedelta(days=fx_conversion_service.FIXING_LOOKBACK_DAYS)
+
+    def lookup(on: date) -> dict[str, Any]:
+        i = bisect_right(days, on)
+        if i == 0 or days[i - 1] < on - lookback:
+            return NO_ECB
+        day = days[i - 1]
+        return {"ecb_rate": dec(rates[day]), "ecb_rate_date": day.isoformat()}
+
+    return lookup
+
+
+NO_ECB: dict[str, Any] = {"ecb_rate": None, "ecb_rate_date": None}
 
 
 def _summary_dict(s: DepositSummary) -> dict[str, Any]:
@@ -177,6 +207,8 @@ def build_for_ccy(
     usd = ccy == "USD"
     conv = _conversion_info(session)
     auto = auto_origin.for_transactions(session, [r.id for r in records])
+    open_runs = auto_origin.open_runs(session, [r.id for r in records])
+    ecb = _ecb_lookup(session)
     no_conv: dict[str, Any] = {
         "effective_rate": None,
         "rate_source": None,
@@ -209,6 +241,9 @@ def build_for_ccy(
                     if r.id is not None
                     else auto_origin.NOT_AUTO
                 ),
+                "plan_run_open": r.id in open_runs,
+                # 7.5.0: the ECB fixing of a USD row's day, shown beside its rate for reference.
+                **(ecb(r.date) if r.native_currency == "USD" else NO_ECB),
             }
             for r in records
         ],

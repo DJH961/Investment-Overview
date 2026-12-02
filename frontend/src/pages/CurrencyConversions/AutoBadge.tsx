@@ -22,7 +22,7 @@ export function autoCaption(planName: string | null | undefined): string {
 
 /**
  * "Auto" tag on a row a recurring plan added (7.4.1). A word and an icon, never color alone, and a
- * quiet outline so it never reads as the "To confirm" chip. The plan is the hover text.
+ * quiet outline so it never reads as the "To review" chip. The plan is the hover text.
  */
 export function AutoBadge({ isAuto, planName }: { isAuto?: boolean | null; planName?: string | null }) {
   if (!isAuto) return null;
@@ -37,12 +37,12 @@ export function AutoBadge({ isAuto, planName }: { isAuto?: boolean | null; planN
 export function ToConfirmChip({ onOpen }: { onOpen?: () => void }) {
   const chip = (
     <Chip size="sm" tone="estimate" icon={<Clock aria-hidden />}>
-      To confirm
+      To review
     </Chip>
   );
   if (!onOpen) return chip;
   return (
-    <button type="button" className="est-chip" aria-label="To confirm: settle it" onClick={onOpen}>
+    <button type="button" className="est-chip" aria-label="To review: settle it" onClick={onOpen}>
       {chip}
     </button>
   );

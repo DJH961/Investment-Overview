@@ -3,6 +3,10 @@
 // Conversions section: the strip, the timing line, the cost over time, then the year and
 // provider tables (side by side from desktop), the link to the full list last.
 .conv-section {
+  &__direction {
+    align-self: flex-start;
+  }
+
   &__pair {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

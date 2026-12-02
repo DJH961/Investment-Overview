@@ -52,10 +52,12 @@ const POOL = {
   remaining: [],
 };
 
-function renderAt(url: string) {
+function renderAt(url: string, extra: object[] = []) {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (u: string) => new Response(JSON.stringify(u.includes("pool") ? POOL : CONVERSIONS), { status: 200 })),
+    vi.fn(
+      async (u: string) => new Response(JSON.stringify(u.includes("pool") ? POOL : [...extra, ...CONVERSIONS]), { status: 200 }),
+    ),
   );
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -124,5 +126,18 @@ describe("CurrencyConversions folds and filters", () => {
     const row = document.getElementById("deposit-2") as HTMLElement;
     fireEvent.click(within(row).getByRole("button"));
     expect(within(row).getByText(/ECB rate/)).toBeInTheDocument();
+  });
+
+  it("filters by direction from the address, keeps it in the URL and shows the server's cost per direction", async () => {
+    const back = { ...conv(9, "2026-06-25", "wise"), from_ccy: "USD", to_ccy: "EUR", direction: "to_eur" };
+    renderAt("/conversions?direction=to_eur", [back]);
+    expect(await screen.findByText(/Showing 1 of 5/)).toBeInTheDocument();
+    expect(document.getElementById("conversion-9")).not.toBeNull();
+    expect(document.getElementById("conversion-1")).toBeNull();
+    // The cost tiles ask the server for this direction (the client computes nothing).
+    const calls = (fetch as unknown as { mock: { calls: [string][] } }).mock.calls.map((c) => c[0]);
+    expect(calls.some((u) => u.includes("/api/fx-conversions/costs") && u.includes("direction=to_eur"))).toBe(true);
+    const select = screen.getAllByRole("combobox", { name: "Direction" })[0];
+    expect(select).toHaveTextContent("To EUR");
   });
 });

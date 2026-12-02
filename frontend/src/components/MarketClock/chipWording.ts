@@ -57,6 +57,8 @@ export interface WordingInput {
   timeZone?: string;
   /** Counts down within this long of the bell (default: the "Market chip countdown" setting). */
   countdownMs?: number;
+  /** The extended session running now (from the server's phases); the chip names it instead of "Closed". */
+  extended?: { label: string; endsAt: string } | null;
 }
 
 export function stateWording(o: WordingInput): StateWording {
@@ -68,6 +70,15 @@ export function stateWording(o: WordingInput): StateWording {
   if (o.remaining <= (o.countdownMs ?? countdownWindow())) {
     const text = `${o.open ? "Closes" : "Opens"} in ${spanWord(o.remaining)}`;
     return { full: text, short: text, brief: text, word: o.state };
+  }
+  if (o.extended && !o.open && o.state !== "Holiday") {
+    // "After hours until 8 PM": the session running now and when it ends; the word alone when tight.
+    const end = parseInstant(o.extended.endsAt).getTime();
+    if (!Number.isNaN(end)) {
+      const t = anchorTime(end, o.timeZone);
+      const text = `${o.extended.label} until ${t}`;
+      return { full: text, short: text, brief: `${o.extended.label} · ${t}`, word: o.extended.label };
+    }
   }
   const time = anchorTime(at, o.timeZone);
   // A bell within a day (tonight's wait, today's close) reads as a time; a holiday and

@@ -11,7 +11,12 @@ const open: ClockFreshness = {
   next_open_at: "2026-07-01T13:30:00+00:00",
   session_opened_at: "2026-06-30T13:30:00+00:00",
 };
-const closed: ClockFreshness = { market_state: "closed", next_close_at: null, next_open_at: "2026-07-01T13:30:00+00:00" };
+const closed: ClockFreshness = {
+  market_state: "closed",
+  next_close_at: null,
+  next_open_at: "2026-07-01T13:30:00+00:00",
+  last_close_at: "2026-06-30T20:00:00+00:00",
+};
 
 describe("formatCountdown", () => {
   it("hours and minutes, rounded up so it never says 0 early", () => {
@@ -96,12 +101,13 @@ describe("trackProgress", () => {
   it("open: elapsed share of the session", () => {
     expect(trackProgress(open, new Date("2026-06-30T16:45:00Z"))).toBeCloseTo(0.5, 5);
   });
-  it("closed overnight: share of the 17.5 h wait; a Monday open waits out the weekend", () => {
+  it("closed: share of the wait from the server's last close to the next open; no last close, no bar", () => {
     expect(trackProgress(closed, new Date("2026-06-30T20:00:00Z"))).toBeCloseTo(0, 5);
     expect(trackProgress(closed, new Date("2026-07-01T13:30:00Z"))).toBeCloseTo(1, 5);
-    const mon: ClockFreshness = { market_state: "closed", next_open_at: "2026-06-29T13:30:00Z" };
+    const mon: ClockFreshness = { market_state: "closed", next_open_at: "2026-06-29T13:30:00Z", last_close_at: "2026-06-26T20:00:00Z" };
     expect(trackProgress(mon, new Date("2026-06-27T12:00:00Z"))).toBeGreaterThan(0.2);
     expect(trackProgress(mon, new Date("2026-06-26T20:00:00Z"))).toBeCloseTo(0, 5);
+    expect(trackProgress({ market_state: "closed", next_open_at: "2026-06-29T13:30:00Z" }, new Date("2026-06-27T12:00:00Z"))).toBeNull();
   });
   it("a stale instant clamps to the ends", () => {
     expect(trackProgress(open, new Date("2026-07-09T00:00:00Z"))).toBe(1);

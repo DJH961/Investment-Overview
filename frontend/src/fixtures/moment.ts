@@ -20,7 +20,7 @@ const STEP = 5 * MIN;
 const KNOTS = 79; // 09:30 .. 16:00 every five minutes
 
 /** The moments with a name; anything else must be an ISO instant. */
-export const MOMENTS = ["preopen", "opening", "firsttick", "preclose", "closing", "closed", "fxfri", "fxsun", "holiday", "halfday"] as const;
+export const MOMENTS = ["preopen", "opening", "firsttick", "preclose", "closing", "closed", "fxfri", "fxsun", "holiday", "halfday", "post", "break", "overnight", "weekend"] as const;
 export type MomentName = (typeof MOMENTS)[number];
 
 // ---- calendar (New York) -------------------------------------------------------------
@@ -124,6 +124,63 @@ function nextTrading(from: number): number {
   return d;
 }
 
+// ---- the 23/5 session phases (mirror of `session_at` / `phase_spans` in domain/market_hours.py) ----
+
+/** The first night session: Sun 2026-12-06 21:00 ET. */
+const EXTENDED_FROM = nyTime(dayOf(Date.UTC(2026, 11, 6)), 21);
+type PhaseSeg = [number, number, string];
+
+/** The phases of [day 04:00, next day 04:00) under one hours regime. */
+function phaseBlock(day: number, extended: boolean): PhaseSeg[] {
+  const start = nyTime(day, 4);
+  const end = nyTime(day + 1, 4);
+  const lateEnd = nyTime(day, 20);
+  const night = nyTime(day, 21);
+  const w = weekday(day);
+  const nextTrades = isTrading(day + 1);
+  if (isTrading(day)) {
+    const gap = extended ? "break" : "closed";
+    const segs: PhaseSeg[] = [[start, openOf(day), "pre"], [openOf(day), closeOf(day), "regular"], [closeOf(day), lateEnd, isHalfDay(day) ? gap : "post"]];
+    if (!nextTrades) segs.push([lateEnd, end, w === 5 ? "weekend" : "holiday"]);
+    else if (extended) segs.push([lateEnd, night, "break"], [night, end, "overnight"]);
+    else segs.push([lateEnd, end, "closed"]);
+    return segs;
+  }
+  if (w === 6) return [[start, end, "weekend"]];
+  if (w === 0) return nextTrades && extended ? [[start, night, "weekend"], [night, end, "overnight"]] : [[start, end, "weekend"]];
+  if (w === 5) return [[start, lateEnd, "holiday"], [lateEnd, end, "weekend"]];
+  return nextTrades && extended ? [[start, night, "holiday"], [night, end, "overnight"]] : [[start, end, "holiday"]];
+}
+
+/** The merged phase segments of the days around `at`. */
+function phaseSegments(at: number): PhaseSeg[] {
+  const out: PhaseSeg[] = [];
+  for (let d = nyDay(at) - 1; d <= nyDay(at) + 8; d += 1) {
+    for (const [a, b, ph] of phaseBlock(d, false)) if (a < EXTENDED_FROM) out.push([a, Math.min(b, EXTENDED_FROM), ph]);
+    for (const [a, b, ph] of phaseBlock(d, true)) if (b > EXTENDED_FROM) out.push([Math.max(a, EXTENDED_FROM), b, ph]);
+  }
+  const merged: PhaseSeg[] = [];
+  for (const seg of out) {
+    const last = merged[merged.length - 1];
+    if (last && last[2] === seg[2] && last[1] === seg[0]) last[1] = seg[1];
+    else merged.push([...seg]);
+  }
+  return merged;
+}
+
+/** The phase at `at` and when it ends. */
+export function phaseAt(at: number): { phase: string; ends: number } {
+  const seg = phaseSegments(at).find(([a, b]) => a <= at && at < b);
+  return seg ? { phase: seg[2], ends: seg[1] } : { phase: "closed", ends: at };
+}
+
+/** The phases between `from` and `to`, clipped, as the payload's `session_phases`. */
+export function phaseSpans(from: number, to: number): { phase: string; starts_at: string; ends_at: string }[] {
+  return phaseSegments(from)
+    .filter(([a, b]) => Math.max(a, from) < Math.min(b, to))
+    .map(([a, b, phase]) => ({ phase, starts_at: isoAt(Math.max(a, from)), ends_at: isoAt(Math.min(b, to)) }));
+}
+
 // ---- the moment ---------------------------------------------------------------------------
 
 /** The Tuesday the fixtures were recorded on, moved to the browser's week (`weeks` whole weeks). */
@@ -151,6 +208,15 @@ export function namedInstant(name: MomentName, tuesday: number): number {
       return nyTime(dayOf(Date.UTC(2026, 10, 26)), 12); // Thanksgiving noon: a weekday the US market skips, FX trades
     case "halfday":
       return nyTime(dayOf(Date.UTC(2026, 10, 27)), 12, 45); // Black Friday, 15 min before the 13:00 early close
+    // The 23/5 phases (night sessions exist from Sun 2026-12-06 21:00 ET), on fixed dates after the launch.
+    case "post":
+      return nyTime(dayOf(Date.UTC(2026, 11, 7)), 17, 30); // Mon 7 Dec, after hours
+    case "break":
+      return nyTime(dayOf(Date.UTC(2026, 11, 7)), 20, 30); // Mon 7 Dec, the 20:00-21:00 break
+    case "overnight":
+      return nyTime(dayOf(Date.UTC(2026, 11, 7)), 23, 0); // Mon 7 Dec, night session
+    case "weekend":
+      return nyTime(dayOf(Date.UTC(2026, 11, 12)), 12, 0); // Sat 12 Dec
   }
 }
 
@@ -209,6 +275,11 @@ export interface Moment {
     next_open_at: string;
     next_close_at: string;
     session_opened_at: string | null;
+    phase: string;
+    phase_ends_at: string;
+    next_open: string;
+    next_close: string;
+    session_phases: { phase: string; starts_at: string; ends_at: string }[];
     prices_live: boolean;
     last_price_update_at: string;
     price_market_at: string;
@@ -276,6 +347,11 @@ export function marketAt(at: number): Moment {
       next_open_at: isoAt(openOf(payloadOpen ? nextTrading(today + 1) : nextOpenDay)),
       next_close_at: isoAt(closeOf(payloadOpen ? today : nextOpenDay)),
       session_opened_at: payloadOpen ? isoAt(open) : null,
+      phase: phaseAt(at).phase,
+      phase_ends_at: isoAt(phaseAt(at).ends),
+      next_open: isoAt(openOf(payloadOpen ? nextTrading(today + 1) : nextOpenDay)),
+      next_close: isoAt(closeOf(payloadOpen ? today : nextOpenDay)),
+      session_phases: payloadOpen ? [] : phaseSpans(lastClose, openOf(nextOpenDay)),
       prices_live: live,
       last_price_update_at: isoAt(update),
       price_market_at: isoAt(market),

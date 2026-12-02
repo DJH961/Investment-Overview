@@ -562,6 +562,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/diagnostics/extended-hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Extended Hours
+         * @description What Yahoo serves outside the regular session: latest run + per-phase matrix.
+         */
+        get: operations["get_extended_hours_api_diagnostics_extended_hours_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/diagnostics/extended-hours/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Extended Hours
+         * @description Start a probe run now (background; at most once a minute); poll the GET.
+         */
+        post: operations["run_extended_hours_api_diagnostics_extended_hours_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/diagnostics/problems/dismiss-all": {
         parameters: {
             query?: never;
@@ -694,6 +734,9 @@ export interface paths {
         /**
          * Costs
          * @description What converting costs you, per reporting currency (a plain read, not logged).
+         *
+         *     ``direction`` keeps one way only (default both); the server computes every figure
+         *     for that way (``to_eur`` puts the conversions back at the top level).
          */
         get: operations["costs_api_fx_conversions_costs_get"];
         put?: never;
@@ -1841,6 +1884,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recurring/plans/{plan_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plan History
+         * @description Every run a plan made (estimated and settled), the next run and its estimate.
+         *
+         *     The next run's shares and cost come from the latest stored price; the client only
+         *     swaps in a live price it already holds (shares x price).
+         */
+        get: operations["plan_history_api_recurring_plans__plan_id__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recurring/plans/{plan_id}/pause": {
         parameters: {
             query?: never;
@@ -1870,6 +1936,46 @@ export interface paths {
         /** Resume Plan */
         post: operations["resume_plan_api_recurring_plans__plan_id__resume_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recurring/plans/{plan_id}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Skip Run
+         * @description The run of ``due_date`` did not happen: delete its estimated rows and never re-add it.
+         */
+        post: operations["skip_run_api_recurring_plans__plan_id__skip_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recurring/plans/{plan_id}/skip/{due_date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Unskip Run
+         * @description Undo a skip: the run comes back as an estimate (when its price has settled).
+         */
+        delete: operations["unskip_run_api_recurring_plans__plan_id__skip__due_date__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4039,6 +4145,16 @@ export interface components {
             /** Description */
             description: string;
             /**
+             * Ecb Rate
+             * @description 7.5.0: ECB USD per EUR fixing for a USD row's day (or the last one up to a week before); reference only. Null for other currencies or when none is that close.
+             */
+            ecb_rate?: string | null;
+            /**
+             * Ecb Rate Date
+             * @description 7.5.0: the date of that fixing.
+             */
+            ecb_rate_date?: string | null;
+            /**
              * Effective Rate
              * @description USD per EUR actually paid for a USD deposit; null without conversions
              */
@@ -4054,6 +4170,11 @@ export interface components {
             /** Kind */
             kind: string;
             /**
+             * Plan Due Date
+             * @description 7.5.0: the plan's due date this row was written for.
+             */
+            plan_due_date?: string | null;
+            /**
              * Plan Id
              * @description 7.4.1: the plan that added this row.
              */
@@ -4063,6 +4184,12 @@ export interface components {
              * @description 7.4.1: that plan's label (null when the plan was deleted).
              */
             plan_name?: string | null;
+            /**
+             * Plan Run Open
+             * @description 7.5.0: still an estimate of a plan's run (a deposit needs no input, but is unconfirmed).
+             * @default false
+             */
+            plan_run_open: boolean;
             /**
              * Rate Source
              * @description "conversions", "ecb" (pool did not cover it), "mixed"; null without conversions
@@ -4817,6 +4944,11 @@ export interface components {
             /** Id */
             id: number;
             /**
+             * Kept
+             * @description Conversions: USD kept in the USD account.
+             */
+            kept?: string | null;
+            /**
              * Label
              * @description Account for a buy, provider for a conversion.
              */
@@ -4869,6 +5001,108 @@ export interface components {
             rows: components["schemas"]["EstimateOut"][];
         };
         /**
+         * ExtendedCell
+         * @description What Yahoo gave for one symbol in one session phase (last 8 days).
+         */
+        ExtendedCell: {
+            /**
+             * Bars Latest
+             * @description Bars of this phase in the latest run's 2-day window.
+             */
+            bars_latest: number;
+            /** Last Time */
+            last_time: string | null;
+            /** Price */
+            price: string | null;
+            /** Seen */
+            seen: boolean;
+            /**
+             * Source
+             * @description bar (a 5-minute bar) or quote (an info field).
+             */
+            source: string | null;
+        };
+        /**
+         * ExtendedHoursProbeOut
+         * @description Latest probe run plus the per-symbol x per-phase matrix.
+         */
+        ExtendedHoursProbeOut: {
+            /** Current Phase */
+            current_phase: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Interval Minutes */
+            interval_minutes: number;
+            /** Keep Days */
+            keep_days: number;
+            /** Last Run At */
+            last_run_at: string | null;
+            /** Last Run Ms */
+            last_run_ms: number | null;
+            /** Last Run Phase */
+            last_run_phase: string | null;
+            /** Last Run Trigger */
+            last_run_trigger: string | null;
+            /** Phases */
+            phases: string[];
+            /** Rows */
+            rows: components["schemas"]["ExtendedSymbolRow"][];
+            /** Running */
+            running: boolean;
+            /** Summary */
+            summary: {
+                [key: string]: components["schemas"]["ExtendedPhaseTally"];
+            };
+        };
+        /** ExtendedNewestBar */
+        ExtendedNewestBar: {
+            /** Close */
+            close: string;
+            /** Phase */
+            phase: string;
+            /** Time */
+            time: string;
+        };
+        /** ExtendedPhaseTally */
+        ExtendedPhaseTally: {
+            /** Probed */
+            probed: number;
+            /** Seen */
+            seen: number;
+        };
+        /** ExtendedSymbolRow */
+        ExtendedSymbolRow: {
+            /** Cells */
+            cells: {
+                [key: string]: components["schemas"]["ExtendedCell"];
+            };
+            /** Daily After Today */
+            daily_after_today: boolean | null;
+            /** Error */
+            error: string | null;
+            /** Fast Price */
+            fast_price: string | null;
+            /** Info */
+            info: {
+                [key: string]: string;
+            };
+            newest_bar: components["schemas"]["ExtendedNewestBar"] | null;
+            /** Newest Daily */
+            newest_daily: string | null;
+            /**
+             * Skipped
+             * @description "skipped: ..." when Yahoo has no extended hours.
+             */
+            skipped: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "held" | "extra" | "reference";
+            /** Symbol */
+            symbol: string;
+        };
+        /**
          * Freshness
          * @description How fresh the figures are (drives the Live / Updated / Updating... chip).
          */
@@ -4889,10 +5123,18 @@ export interface components {
              * @enum {string}
              */
             market_state: "open" | "closed" | "holiday";
+            /** Next Close */
+            next_close?: string | null;
             /** Next Close At */
             next_close_at?: string | null;
+            /** Next Open */
+            next_open?: string | null;
             /** Next Open At */
             next_open_at?: string | null;
+            /** Phase */
+            phase?: string | null;
+            /** Phase Ends At */
+            phase_ends_at?: string | null;
             /** Price Market At */
             price_market_at?: string | null;
             /** Price Observed At */
@@ -4917,6 +5159,8 @@ export interface components {
             refresh_source?: string | null;
             /** Session Opened At */
             session_opened_at?: string | null;
+            /** Session Phases */
+            session_phases?: components["schemas"]["SessionPhaseSpan"][] | null;
         };
         /** FundWeightIn */
         FundWeightIn: {
@@ -5067,6 +5311,11 @@ export interface components {
              * @description all_in_rate / ecb_rate - 1: negative means fewer dollars per euro than the ECB daily reference. Null when the fixing is not published.
              */
             off_pct?: string | null;
+            /**
+             * Plan Due Date
+             * @description 7.5.0: the plan's due date this row was written for.
+             */
+            plan_due_date?: string | null;
             /**
              * Plan Id
              * @description 7.4.1: the plan that added this row.
@@ -5463,6 +5712,82 @@ export interface components {
              * @description Value in USD at that instant's / day's rate (value mode)
              */
             value_usd?: string | null;
+        };
+        /** HistoryRowOut */
+        HistoryRowOut: {
+            /** Currency */
+            currency: string | null;
+            /** Date */
+            date: string;
+            /** Due Date */
+            due_date: string | null;
+            /** Fees */
+            fees: string | null;
+            /**
+             * Id
+             * @description The transaction id (link: /transactions?edit=<id>) or conversion id.
+             */
+            id: number;
+            /** Is Estimate */
+            is_estimate: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "buy" | "deposit" | "conversion";
+            /**
+             * Label
+             * @description Account for a buy or deposit, provider for a conversion.
+             */
+            label: string;
+            /** Price */
+            price: string | null;
+            /**
+             * Price Time
+             * @description An estimate's price basis: HH:MM (New York) it was priced at; null = the close.
+             */
+            price_time: string | null;
+            /** Quantity */
+            quantity: string | null;
+            /** Received */
+            received: string | null;
+            /**
+             * Row Type
+             * @enum {string}
+             */
+            row_type: "transaction" | "fx_conversion";
+            /** Sent */
+            sent: string | null;
+            /** Symbol */
+            symbol: string | null;
+            /** Total */
+            total: string | null;
+        };
+        /** HistorySummaryOut */
+        HistorySummaryOut: {
+            /** Confirmed */
+            confirmed: number;
+            /** Currency */
+            currency: string | null;
+            /** Estimates */
+            estimates: number;
+            /**
+             * Received Total
+             * @description Conversions: USD received in all.
+             */
+            received_total: string | null;
+            /** Runs */
+            runs: number;
+            /**
+             * Skipped
+             * @description Runs the owner marked as not happened.
+             */
+            skipped: number;
+            /**
+             * Total
+             * @description Bought / deposited, or EUR sent for a conversion.
+             */
+            total: string | null;
         };
         /** HistoryTrade */
         HistoryTrade: {
@@ -7253,6 +7578,53 @@ export interface components {
             /** Usd */
             usd: string;
         };
+        /** NextLegOut */
+        NextLegOut: {
+            /** Amount */
+            amount: string | null;
+            /** Est Cost */
+            est_cost: string | null;
+            /** Est Shares */
+            est_shares: string | null;
+            /** Instrument Id */
+            instrument_id: number;
+            /**
+             * Price
+             * @description The latest stored price (native); the client may use a live one.
+             */
+            price: string | null;
+            /** Shares */
+            shares: string | null;
+            /** Symbol */
+            symbol: string;
+        };
+        /** NextRunOut */
+        NextRunOut: {
+            /** Amount */
+            amount: string | null;
+            /** Buy Time */
+            buy_time: string | null;
+            /** Buy Time Source */
+            buy_time_source: ("manual" | "learned") | null;
+            /** Currency */
+            currency: string | null;
+            /** Due Date */
+            due_date: string;
+            /** Est Rate */
+            est_rate: string | null;
+            /**
+             * Est Received
+             * @description Conversions: the dollars expected.
+             */
+            est_received: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "buy" | "deposit" | "conversion";
+            /** Legs */
+            legs: components["schemas"]["NextLegOut"][];
+        };
         /**
          * NormalRange
          * @description How today's trailing move compares with every move of the same length.
@@ -7671,6 +8043,23 @@ export interface components {
             /** Target Pct */
             target_pct: string;
         };
+        /** PlanHistoryOut */
+        PlanHistoryOut: {
+            /** @description The next scheduled run; null when none. */
+            next_run: components["schemas"]["NextRunOut"] | null;
+            plan: components["schemas"]["PlanOut"];
+            /**
+             * Rows
+             * @description Every row the plan wrote, newest first.
+             */
+            rows: components["schemas"]["HistoryRowOut"][];
+            /**
+             * Skipped
+             * @description Due dates skipped as not happened, newest first.
+             */
+            skipped: string[];
+            summary: components["schemas"]["HistorySummaryOut"];
+        };
         /** PlanIn */
         PlanIn: {
             /**
@@ -7689,6 +8078,11 @@ export interface components {
              */
             anchor?: number | null;
             /**
+             * Buy Time
+             * @description Buy plans: the time of day (HH:MM, New York) the broker usually executes. Estimates use the price then; empty = the learned time, else the close.
+             */
+            buy_time?: string | null;
+            /**
              * Currency
              * @description Conversion plans: which side amount fixes ('EUR' converted or 'USD' arriving; defaults to 'EUR').
              */
@@ -7702,6 +8096,11 @@ export interface components {
              * @description Conversion plans: EUR fee per run. Defaults to the last real conversion's fee with that provider.
              */
             expected_fee?: number | string | null;
+            /**
+             * Expected Kept Usd
+             * @description Conversion plans: USD per run kept in the USD account instead of sent to the broker.
+             */
+            expected_kept_usd?: number | string | null;
             /**
              * Kind
              * @enum {string}
@@ -7739,6 +8138,16 @@ export interface components {
             /** Anchor */
             anchor: number | null;
             /**
+             * Buy Time
+             * @description Buy plans: the typed usual execution time (HH:MM, New York).
+             */
+            buy_time?: string | null;
+            /**
+             * Buy Time Source
+             * @description Which of the two estimates are priced at; null = the close.
+             */
+            buy_time_source?: ("manual" | "learned") | null;
+            /**
              * Currency
              * @description Conversion plans: which side amount fixes ('EUR' converted or 'USD' arriving; defaults to 'EUR').
              */
@@ -7749,6 +8158,11 @@ export interface components {
             every: number;
             /** Expected Fee */
             expected_fee: string | null;
+            /**
+             * Expected Kept Usd
+             * @description Conversion plans: USD kept per run.
+             */
+            expected_kept_usd?: string | null;
             /** Id */
             id: number;
             /**
@@ -7756,6 +8170,11 @@ export interface components {
              * @enum {string}
              */
             kind: "buy" | "deposit" | "conversion";
+            /**
+             * Learned Buy Time
+             * @description Buy plans: the time learned from confirmed fills (>= 3).
+             */
+            learned_buy_time?: string | null;
             /** Legs */
             legs: components["schemas"]["LegOut"][];
             /**
@@ -8938,6 +9357,18 @@ export interface components {
             value_at_rate_plus: string;
         };
         /**
+         * SessionPhaseSpan
+         * @description One stretch of a session phase (UTC ISO instants).
+         */
+        SessionPhaseSpan: {
+            /** Ends At */
+            ends_at: string;
+            /** Phase */
+            phase: string;
+            /** Starts At */
+            starts_at: string;
+        };
+        /**
          * SessionSplit
          * @description The range's currency effect inside vs outside US market hours.
          *
@@ -9291,6 +9722,8 @@ export interface components {
             fees?: number | string | null;
             /** Id */
             id: number;
+            /** Kept */
+            kept?: number | string | null;
             /** Price */
             price?: number | string | null;
             /** Quantity */
@@ -9341,6 +9774,22 @@ export interface components {
         ShareCountsOut: {
             /** Counts */
             counts: components["schemas"]["ShareCountEntry"][];
+        };
+        /** SkipIn */
+        SkipIn: {
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+        };
+        /** SkipOut */
+        SkipOut: {
+            /**
+             * Removed
+             * @description Estimated rows deleted by the skip.
+             */
+            removed: number;
         };
         /** SliceOut */
         SliceOut: {
@@ -10125,6 +10574,11 @@ export interface components {
             /** Net Usd */
             net_usd?: string | null;
             /**
+             * Plan Due Date
+             * @description 7.5.0: the plan's due date this row was written for.
+             */
+            plan_due_date?: string | null;
+            /**
              * Plan Id
              * @description 7.4.1: the recurring plan that added this row, if any.
              */
@@ -10134,6 +10588,12 @@ export interface components {
              * @description 7.4.1: that plan's name (null when the plan was deleted).
              */
             plan_name?: string | null;
+            /**
+             * Plan Run Open
+             * @description 7.5.0: a plan's run that is still an estimate (also a deposit): it can be skipped.
+             * @default false
+             */
+            plan_run_open: boolean;
             /** Price Native */
             price_native?: string | null;
             /** Quantity */
@@ -11812,6 +12272,46 @@ export interface operations {
             };
         };
     };
+    get_extended_hours_api_diagnostics_extended_hours_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtendedHoursProbeOut"];
+                };
+            };
+        };
+    };
+    run_extended_hours_api_diagnostics_extended_hours_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtendedHoursProbeOut"];
+                };
+            };
+        };
+    };
     dismiss_all_problems_api_diagnostics_problems_dismiss_all_post: {
         parameters: {
             query?: never;
@@ -12024,6 +12524,7 @@ export interface operations {
         parameters: {
             query?: {
                 range?: "1d" | "1w" | "1m" | "3m" | "ytd" | "1y" | "all" | "5y" | "10y" | "max";
+                direction?: ("to_usd" | "to_eur") | null;
             };
             header?: never;
             path?: never;
@@ -14278,6 +14779,37 @@ export interface operations {
             };
         };
     };
+    plan_history_api_recurring_plans__plan_id__history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanHistoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     pause_plan_api_recurring_plans__plan_id__pause_post: {
         parameters: {
             query?: never;
@@ -14327,6 +14859,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    skip_run_api_recurring_plans__plan_id__skip_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkipIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkipOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unskip_run_api_recurring_plans__plan_id__skip__due_date__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+                due_date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkipOut"];
                 };
             };
             /** @description Validation Error */

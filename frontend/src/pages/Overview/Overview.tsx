@@ -9,6 +9,7 @@ import { AssetClassCard } from "../../components/AssetClassCard";
 import { CurrencyBox } from "../../components/CurrencyBox";
 import { CurrencyLifetime } from "../../components/CurrencyLifetime";
 import { DailyBrief } from "../../components/DailyBrief";
+import { ReviewStrip } from "../../components/ReviewStrip";
 import { RecapCard } from "../../components/RecapCard";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorState } from "../../components/ErrorState";
@@ -159,6 +160,8 @@ export function Overview() {
       <OnboardingCard />
       {data && <OverviewWarnings warnings={data.warnings} />}
 
+      {/* 7.5.0: one quiet line when plans added rows still to review (above the brief it sits with). */}
+      <ReviewStrip />
       {/* v7: the Daily Brief, directly above the stage, only when the server says one is due. */}
       <DailyBrief currency={currency} />
       {/* 7.4: the recap of the month (in January, the year) just finished, until dismissed. */}

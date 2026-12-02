@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { Input } from "../../components/Input";
@@ -70,8 +70,9 @@ function initial(row: TransactionOut | null, accounts: SelectOption[]): FormStat
     total: magnitude(row?.gross_native ?? (TRADE_KINDS.has(row?.kind ?? "") ? null : row?.net_native)),
     fees: magnitude(row?.fees_native),
     description: row?.description ?? "",
-    // A new cash move defaults to booking the fund leg; an edit leaves legs alone unless asked.
-    route: !row,
+    // A new cash move, or a plan's estimate under review (owner 2026-12-02), defaults to booking
+    // the fund leg; the server adds one only where none exists. A plain edit leaves legs alone.
+    route: !row || row.is_estimate === true || row.plan_run_open === true,
   };
 }
 
@@ -83,9 +84,14 @@ export interface TransactionFormProps {
   onSubmit: (body: TransactionWrite) => void;
   onCancel: () => void;
   onDelete?: () => void;
+  /** Shown at the top: an unconfirmed plan entry's banner (Confirm / Skip). */
+  banner?: ReactNode;
+  /** Under review (an unconfirmed estimate): Save reads Confirm, Delete is hidden, and `skip` leads the footer. */
+  reviewing?: boolean;
+  skip?: ReactNode;
 }
 
-export function TransactionForm({ row, accounts, busy, serverError, onSubmit, onCancel, onDelete }: TransactionFormProps) {
+export function TransactionForm({ row, accounts, busy, serverError, onSubmit, onCancel, onDelete, banner, reviewing, skip }: TransactionFormProps) {
   const [state, setState] = useState<FormState>(() => initial(row, accounts));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setState((s) => ({ ...s, [key]: value }));
@@ -165,6 +171,7 @@ export function TransactionForm({ row, accounts, busy, serverError, onSubmit, on
 
   return (
     <form className="transaction-form" onSubmit={submit} noValidate>
+      {banner}
       {err("_form") && (
         <p className="transaction-form__error" role="alert">
           {err("_form")}
@@ -248,7 +255,8 @@ export function TransactionForm({ row, accounts, busy, serverError, onSubmit, on
       )}
       {canRoute && <p className="transaction-form__hint">{MONEY_MARKET_HINT}</p>}
       <div className="transaction-form__actions">
-        {onDelete && (
+        {skip}
+        {onDelete && !reviewing && (
           <Button type="button" variant="danger" onClick={onDelete}>
             Delete
           </Button>
@@ -258,7 +266,7 @@ export function TransactionForm({ row, accounts, busy, serverError, onSubmit, on
           Cancel
         </Button>
         <Button type="submit" variant="primary" loading={busy}>
-          Save
+          {reviewing ? "Confirm" : "Save"}
         </Button>
       </div>
     </form>

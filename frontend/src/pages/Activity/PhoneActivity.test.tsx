@@ -29,6 +29,7 @@ const row: DepositRowDto = {
     { conversion_id: 15, date: "2026-09-15", usd: "10", eur: "8" },
   ],
   is_auto: true,
+  plan_run_open: false,
   plan_id: 1,
   plan_name: "Deposit plan, every month",
 };

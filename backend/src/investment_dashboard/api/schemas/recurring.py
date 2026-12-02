@@ -65,6 +65,19 @@ class PlanIn(ApiModel):
             "with that provider."
         ),
     )
+    expected_kept_usd: Decimal | None = Field(
+        default=None,
+        ge=0,
+        description="Conversion plans: USD per run kept in the USD account instead of sent to the broker.",
+    )
+    buy_time: str | None = Field(
+        default=None,
+        pattern=r"^([01]\d|2[0-3]):[0-5]\d$",
+        description=(
+            "Buy plans: the time of day (HH:MM, New York) the broker usually executes. "
+            "Estimates use the price then; empty = the learned time, else the close."
+        ),
+    )
 
 
 class PlanOut(ApiModel):
@@ -87,11 +100,88 @@ class PlanOut(ApiModel):
     )
     provider: Provider | None
     expected_fee: DecStr | None
+    expected_kept_usd: DecStr | None = Field(
+        default=None, description="Conversion plans: USD kept per run."
+    )
     next_due: str | None = Field(description="Next due date still to be handled; null if none.")
     note: str | None = Field(
         default=None,
         description="One-line caution, e.g. a buy plan whose account has no settlement fund.",
     )
+    buy_time: str | None = Field(
+        default=None, description="Buy plans: the typed usual execution time (HH:MM, New York)."
+    )
+    learned_buy_time: str | None = Field(
+        default=None, description="Buy plans: the time learned from confirmed fills (>= 3)."
+    )
+    buy_time_source: Literal["manual", "learned"] | None = Field(
+        default=None, description="Which of the two estimates are priced at; null = the close."
+    )
+
+
+class HistoryRowOut(ApiModel):
+    row_type: RowType
+    id: int = Field(
+        description="The transaction id (link: /transactions?edit=<id>) or conversion id."
+    )
+    due_date: str | None
+    date: str
+    kind: PlanKind
+    is_estimate: bool
+    label: str = Field(description="Account for a buy or deposit, provider for a conversion.")
+    symbol: str | None
+    currency: str | None
+    quantity: DecStr | None
+    price: DecStr | None
+    total: DecStr | None
+    fees: DecStr | None
+    sent: DecStr | None
+    received: DecStr | None
+    price_time: str | None = Field(
+        description="An estimate's price basis: HH:MM (New York) it was priced at; null = the close."
+    )
+
+
+class HistorySummaryOut(ApiModel):
+    runs: int
+    confirmed: int
+    estimates: int
+    skipped: int = Field(description="Runs the owner marked as not happened.")
+    currency: str | None
+    total: DecStr | None = Field(description="Bought / deposited, or EUR sent for a conversion.")
+    received_total: DecStr | None = Field(description="Conversions: USD received in all.")
+
+
+class NextLegOut(ApiModel):
+    instrument_id: int
+    symbol: str
+    amount: DecStr | None
+    shares: DecStr | None
+    price: DecStr | None = Field(
+        description="The latest stored price (native); the client may use a live one."
+    )
+    est_shares: DecStr | None
+    est_cost: DecStr | None
+
+
+class NextRunOut(ApiModel):
+    due_date: str
+    kind: PlanKind
+    currency: str | None
+    buy_time: str | None
+    buy_time_source: Literal["manual", "learned"] | None
+    legs: list[NextLegOut]
+    amount: DecStr | None
+    est_received: DecStr | None = Field(description="Conversions: the dollars expected.")
+    est_rate: DecStr | None
+
+
+class PlanHistoryOut(ApiModel):
+    plan: PlanOut
+    rows: list[HistoryRowOut] = Field(description="Every row the plan wrote, newest first.")
+    summary: HistorySummaryOut
+    skipped: list[str] = Field(description="Due dates skipped as not happened, newest first.")
+    next_run: NextRunOut | None = Field(description="The next scheduled run; null when none.")
 
 
 class EstimateOut(ApiModel):
@@ -109,6 +199,9 @@ class EstimateOut(ApiModel):
     fees: DecStr | None
     sent: DecStr | None
     received: DecStr | None
+    kept: DecStr | None = Field(
+        default=None, description="Conversions: USD kept in the USD account."
+    )
     price_dp: int = Field(
         default=4, description="Decimals the ledger holds for this price (what a stepper moves)."
     )
@@ -183,6 +276,7 @@ class SettleRowIn(ApiModel):
     fees: Decimal | None = Field(default=None, ge=0)
     sent: Decimal | None = Field(default=None, gt=0)
     received: Decimal | None = Field(default=None, gt=0)
+    kept: Decimal | None = Field(default=None, ge=0)
 
 
 class SettleIn(ApiModel):
@@ -190,6 +284,14 @@ class SettleIn(ApiModel):
     due_date: date_type | None = Field(
         default=None, description="Also settle (as estimated) every est. row of this due date."
     )
+
+
+class SkipIn(ApiModel):
+    due_date: date_type
+
+
+class SkipOut(ApiModel):
+    removed: int = Field(description="Estimated rows deleted by the skip.")
 
 
 class SettleOut(ApiModel):

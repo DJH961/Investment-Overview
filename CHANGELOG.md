@@ -17,6 +17,52 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [7.5.0] — 2026-12-02
+
+### Added
+- The market clock knows the 23/5 session: pre-market, regular hours, after hours, the
+  short break, overnight and the weekend each get a band, and the chip and countdown say
+  which one is running.
+- Conversions and the Currency cost section filter by direction: To USD or To EUR.
+- A page for each recurring plan (`/recurring/<id>`) with every run, what has happened so
+  far and the next run with its estimate. Buy plans take a buy time, and an estimate banner
+  shows when you edit an estimated entry.
+- Entries a plan added are marked "To review" and have one Review button where Edit sits.
+  For buys and conversions it opens the +/- sheet, with a link to the import page; for a
+  deposit, the form, whose footer offers Skip (the run never happened, with Undo), Cancel
+  and Confirm. The review banner on the form links to the import page too.
+- A slim "N entries to review" line on the Overview, above the Daily Brief, with Import and
+  Review buttons.
+- Activity shows the ECB rate of the deposit's day next to its average rate, for reference.
+- Conversions show the fees, the rate before fees, the all-in rate, the gap to the ECB rate
+  in % and what it cost in euros as columns. On wide screens a row never opens a details
+  panel: Review or Trail sit in the row.
+- Dollars kept in the USD account: conversion plans take a "Kept in your USD account"
+  amount, the +/- sheet has a stepper for it, and conversions show it as a small "$200 kept"
+  chip in the "Used for" column (phones: on the "from" line) and as a line in the details.
+- Reviewing a plan's entry defaults to auto-filling the money-market fund.
+- Health shows an Extended-hours data card: which symbols Yahoo returned pre-market, after
+  hours and overnight prices for, with settings for the probe.
+- A Settings choice for when the market chip counts down.
+
+### Fixed
+- Phone lists on Activity, Conversions and Transactions now run up to 767 px wide.
+- The account field in the Edit transaction dialog no longer spills over the labels when an
+  account name is long.
+- The page title in the top bar is no longer pushed under the portfolio pill on narrow
+  tablets.
+- The plan page shows no empty "So far" card before the first run.
+- Phone conversion rows keep their chips on the provider line; phone plan runs put Review
+  under the amount instead of on a line of its own.
+- The details chevron on wide conversion rows was squeezed to a sliver.
+- Confirming an estimated conversion with typed figures no longer wipes its kept dollars,
+  its dollar fee or its currency pair.
+- Phone plan rows on Recurring no longer run 44 px past the card, and the conversion table
+  fits at 1280 px with the sidebar open (the ECB day drops the year the fold already shows).
+- Dev tooling only: fixture server `?show=` / `?hide=` / `?clean=1` switches for the brief,
+  recap, tour, setup card and "to review" card; the shots tool is clean by default and gains
+  `--show`, `--hide` and `--scroll-to`.
+
 ## [7.4.1] — 2026-12-02
 
 ### Added

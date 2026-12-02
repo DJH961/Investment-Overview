@@ -16,7 +16,7 @@ export interface PhoneActivityItem {
   sub: ReactNode;
   amount: string | null;
   amountOther: string | null | undefined;
-  /** Line 3: outlined pills with an icon and a word (kind, Auto, To confirm). */
+  /** Line 3: outlined pills with an icon and a word (kind, Auto, To review). */
   tags?: ReactNode;
   /** The opened panel (a receipt), shown under the row on tap. */
   panel: ReactNode;

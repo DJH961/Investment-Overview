@@ -1,5 +1,7 @@
-import { ChevronDown, ChevronRight, Undo2, Wallet } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Route, Undo2, Wallet } from "lucide-react";
+import { Button } from "../../components/Button";
 import { IconButton } from "../../components/IconButton";
+import { useIsWide } from "../../lib/useMediaQuery";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Chip } from "../../components/Chip";
@@ -8,7 +10,7 @@ import { Money } from "../../components/Money";
 import { formatDate, formatNumber, getFormatPrefs } from "../../lib/format";
 import type { FxConversion } from "../../lib/queries/manage";
 import { AutoBadge, ToConfirmChip } from "./AutoBadge";
-import { ConversionReceipt } from "./ConversionReceipt";
+import { ConversionReceipt, ConversionTrail } from "./ConversionReceipt";
 import { directionOf } from "./directionOf";
 import { ecbCell, offPctText, offPctWords, providerLabel } from "./matching";
 
@@ -26,6 +28,7 @@ function shortDay(iso: string): string {
 export function PaidChips({ c }: { c: FxConversion }) {
   const n = c.used_by.length;
   const left = Number(c.remaining_usd);
+  const kept = Number(c.kept_usd);
   return (
     <span className="conv__chips">
       {n === 0 ? (
@@ -52,35 +55,21 @@ export function PaidChips({ c }: { c: FxConversion }) {
           · <Money amount={left} currency="USD" /> left
         </span>
       )}
+      {/* Owner 2026-12-02: nearly every conversion keeps some dollars: a compact chip where the
+          dollars went, never a line of its own. */}
+      {kept > 0.005 && (
+        <span className="conv__paid-date conv__paid-date--kept" title="Kept in your USD account">
+          <Wallet aria-hidden className="conv__kept-icon" />
+          <Money amount={kept} currency="USD" digits={keptDigits(kept)} /> kept
+        </span>
+      )}
     </span>
   );
 }
 
-/**
- * Dollars kept outside investing: the received dollars as a track (accent = paid for deposits, plain =
- * still in the pool, dotted ink = kept in your USD account) and the labelled amount. Never pool.
- */
-function KeptSplit({ c }: { c: FxConversion }) {
-  const total = Number(c.usd_received);
-  const kept = Number(c.kept_usd);
-  const left = Number(c.remaining_usd);
-  const used = Math.max(0, total - kept - left);
-  const pct = (n: number) => `${total > 0 ? (n / total) * 100 : 0}%`;
-  return (
-    <span className="conv__kept">
-      <span className="conv__kept-text">
-        <Wallet aria-hidden className="conv__kept-icon" />
-        <span className="conv__kept-label">
-          Kept in your USD account: <Money amount={kept} currency="USD" />
-        </span>
-      </span>
-      <span className="conv__split" aria-hidden>
-        <span className="conv__seg conv__seg--used" style={{ width: pct(used) }} />
-        <span className="conv__seg conv__seg--pool" style={{ width: pct(left) }} />
-        <span className="conv__seg conv__seg--kept" style={{ width: pct(kept) }} />
-      </span>
-    </span>
-  );
+/** "$200 kept", not "$200.00 kept": cents only when there are some. */
+export function keptDigits(kept: number): number {
+  return Math.abs(kept - Math.round(kept)) < 0.005 ? 0 : 2;
 }
 
 /**
@@ -111,6 +100,8 @@ export function ConversionRow({
   initialTrail?: boolean;
 }) {
   const [open, setOpen] = useState(initialOpen || initialTrail);
+  const wide = useIsWide();
+  const [trail, setTrail] = useState(initialTrail);
   const back = directionOf(c) === "to_eur";
   const e = ecbCell(c);
   // An estimate already wears the "est." chip: the plan's own "est. (recurring plan)" note would say it twice.
@@ -138,7 +129,8 @@ export function ConversionRow({
             </Chip>
           )}
           {c.is_estimate && <ToConfirmChip onOpen={onSettle} />}
-          <AutoBadge isAuto={c.is_auto} planName={c.plan_name} />
+          {/* An estimate is always a plan's: "To review" says it; "Auto" shows once it is confirmed. */}
+          {!c.is_estimate && <AutoBadge isAuto={c.is_auto} planName={c.plan_name} />}
           {note && (
             <span className="conv__note conv__note--wide" title={note} data-truncate-ok>
               {note}
@@ -151,42 +143,72 @@ export function ConversionRow({
         <Money amount={Number(back ? c.eur_sent : c.usd_received)} currency={back ? "EUR" : "USD"} className="conv__usd" />
         <span className="conv__sent conv__sent--wide">
           from <Money amount={Number(back ? c.usd_received : c.eur_sent)} currency={back ? "USD" : "EUR"} />
-          {fees > 0 && !open && (
+          {fees > 0 && !wide && !open && (
             <>
               {" "}
               + <Money amount={fees} currency="EUR" /> fees
             </>
           )}
-          {feesUsd > 0 && !open && (
+          {feesUsd > 0 && !wide && !open && (
             <>
               {" "}
               (incl. <Money amount={feesUsd} currency="USD" /> fees)
             </>
           )}
         </span>
+        {/* Narrower rows: the dollars kept in the USD account, one quiet line. Wide rows show it as a chip under "Used for". */}
+        {kept > 0 && !wide && !open && (
+          <span className="conv__kept">
+            <Wallet aria-hidden className="conv__kept-icon" />
+            <Money amount={kept} currency="USD" digits={keptDigits(kept)} /> kept in USD
+          </span>
+        )}
       </div>
       <div className="conv__menu">
-        <IconButton
-          label={open ? "Hide the details" : "Show the details"}
-          aria-expanded={open}
-          icon={open ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
-          onClick={() => setOpen((o) => !o)}
-        />
+        {wide ? (
+          // Owner 2026-12-02: on wide rows every figure is a column, so no details panel. An estimate
+          // shows its Review button here (Edit's spot); a confirmed row its trail.
+          c.is_estimate && onEdit ? (
+            <Button size="sm" variant="secondary" leftIcon={<Check aria-hidden />} onClick={onEdit}>
+              Review
+            </Button>
+          ) : (
+            <Button size="sm" variant="secondary" leftIcon={<Route aria-hidden />} aria-expanded={trail} onClick={() => setTrail((t) => !t)}>
+              {back ? "Result" : "Trail"}
+            </Button>
+          )
+        ) : (
+          <IconButton
+            label={open ? "Hide the details" : "Show the details"}
+            aria-expanded={open}
+            icon={open ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
+            onClick={() => setOpen((o) => !o)}
+          />
+        )}
         <span className="conv__menu-actions">{menu}</span>
       </div>
-      {kept > 0 && <KeptSplit c={c} />}
 
-      <div className="conv__cell conv__cell--rate">
-        {formatNumber(Number(c.rate), 4)}
-        {allIn && <span className="conv__sub">all-in {formatNumber(Number(c.all_in_rate), 4)}</span>}
+      {/* Owner 2026-12-02: the rate before fees and the all-in rate are two columns of their own. */}
+      {/* Owner 2026-12-02: fees get a column of their own on wide rows (narrower rows keep them
+          on the "from" line). A dollar fee (conversion back) is in dollars. */}
+      <div className={fees > 0 || feesUsd > 0 ? "conv__cell conv__cell--fees" : "conv__cell conv__cell--fees conv__cell--none"}>
+        {fees > 0 ? <Money amount={fees} currency="EUR" /> : feesUsd > 0 ? <Money amount={feesUsd} currency="USD" /> : "None"}
+      </div>
+      <div className="conv__cell conv__cell--rate">{formatNumber(Number(c.rate), 4)}</div>
+      <div className="conv__cell conv__cell--allin" title={allIn ? "Fees included" : "No fees"}>
+        {formatNumber(Number(c.all_in_rate), 4)}
       </div>
       <div className="conv__cell conv__cell--ecb" title={e.title}>
         {e.text}
-        {e.from && <span className="conv__sub">{e.from}</span>}
+        {/* The year is the fold's title: "Fri 27 Nov" stays on one line in the narrow column. */}
+        {e.from && <span className="conv__sub">{e.from.replace(/,?\s\d{4}$/, "")}</span>}
       </div>
+      {/* Owner 2026-12-02: the gap in % (any size) and what it cost in euros, each its own column. */}
       <div className="conv__cell conv__cell--off" title={offPctWords(c.off_pct) ?? undefined}>
         {offPctText(c.off_pct)}
-        {cost !== null && <span className="conv__sub">cost <Money amount={cost} currency="EUR" signed /></span>}
+      </div>
+      <div className="conv__cell conv__cell--cost">
+        {cost !== null ? <Money amount={cost} currency="EUR" signed colored /> : "–"}
       </div>
 
       {/* Wide rows keep the deposits it paid for in their own column; narrower ones read them in the receipt. */}
@@ -203,12 +225,17 @@ export function ConversionRow({
         </span>
       </div>
 
-      {open && (
+      {wide && trail && (
+        <div className="conv__trail">
+          <ConversionTrail c={c} cashOut={cashOut} />
+        </div>
+      )}
+
+      {!wide && open && (
         <div className="conv__receipt">
           <ConversionReceipt
             c={c}
             layout="panel"
-            onSettle={onSettle}
             onEdit={onEdit}
             cashOut={cashOut}
             initialTrail={initialTrail}
@@ -226,10 +253,13 @@ export function ConversionHead() {
     <div className="conv-head" aria-hidden>
       <span>Date</span>
       <span>Received</span>
-      <span>Rate</span>
+      <span>Fees</span>
+      <span>Before fees</span>
+      <span>All-in</span>
       <span>ECB that day</span>
       <span>vs ECB</span>
-      <span>Paid for deposits</span>
+      <span>Cost</span>
+      <span>Used for</span>
       <span />
     </div>
   );

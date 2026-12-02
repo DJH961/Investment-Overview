@@ -4,7 +4,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--page-gap);
-  --conv-cols: minmax(7rem, 1fr) minmax(11rem, 1.2fr) 5.5rem 7rem 7.5rem minmax(8rem, 1.2fr) 2.75rem;
+  // Fits 1280 with the sidebar open (950px for the row): the overflow detector checks it.
+  --conv-cols: minmax(7rem, 1fr) minmax(6.5rem, 1.2fr) 3.75rem 4.25rem 4.25rem 5.25rem 3.75rem 4.25rem minmax(6rem, 1.2fr) 7.75rem;
 
   &__muted {
     color: var(--color-muted);
@@ -156,7 +157,7 @@
   @include m.wide {
     display: grid;
     grid-template-columns: var(--conv-cols);
-    gap: 0 var(--space-3);
+    gap: 0 var(--space-2);
     padding: var(--space-1) var(--card-pad-x);
     border-bottom: var(--border-width) solid var(--color-border);
     color: var(--color-muted);
@@ -173,7 +174,6 @@
   grid-template-areas:
     "id usd menu"
     "tags tags tags"
-    "kept kept kept"
     "detail detail detail";
   align-items: center;
   gap: var(--space-2) var(--space-3);
@@ -231,69 +231,21 @@
     font-variant-numeric: tabular-nums;
   }
 
-  // Dollars kept outside investing: their own labelled segment, never part of the pool.
+  // Dollars kept in the USD account (never part of the pool): one quiet line under "from".
   &__kept {
-    grid-area: kept;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-1);
-    min-width: 0;
-  }
-
-  &__split {
-    display: flex;
-    width: 100%;
-    max-width: 100%;
-    height: var(--space-2);
-    overflow: hidden;
-    border-radius: var(--radius-full);
-    background: var(--color-surface-2);
-  }
-
-  &__seg {
-    display: block;
-    flex: none;
-    height: 100%;
-
-    &--used {
-      background: var(--color-accent);
-    }
-
-    &--pool {
-      background: var(--color-border-strong);
-    }
-
-    &--kept {
-      background: repeating-linear-gradient(
-        90deg,
-        var(--color-fg) 0 var(--space-1),
-        transparent var(--space-1) calc(var(--space-1) * 2)
-      );
-    }
-  }
-
-  &__kept-text {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    min-width: 0;
     color: var(--color-muted);
     font-size: var(--font-size-xs);
     font-variant-numeric: tabular-nums;
-  }
-
-  &__kept-label {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   &__kept-icon {
+    flex: none;
     width: 1em;
     height: 1em;
-    flex: none;
   }
 
   &__menu {
@@ -391,6 +343,15 @@
     &--pool {
       color: var(--color-muted);
       text-transform: lowercase;
+    }
+
+    // Dollars kept in the USD account: icon + amount, muted like the pool (not a deposit link).
+    &--kept {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      color: var(--color-muted);
+      white-space: nowrap;
     }
   }
 
@@ -510,10 +471,9 @@
   @include m.wide {
     grid-template-columns: var(--conv-cols);
     grid-template-areas:
-      "id usd rate ecb off paid menu"
-      ". kept kept . . . ."
-      "detail detail detail detail detail detail detail";
-    gap: 0 var(--space-3);
+      "id usd fees rate allin ecb off cost paid menu"
+      "detail detail detail detail detail detail detail detail detail detail";
+    gap: 0 var(--space-2);
     padding: var(--space-3) var(--card-pad-x);
 
     &__hero {
@@ -532,32 +492,15 @@
       display: none;
     }
 
-    // Opened: the same header as on a phone (date and received, provider and sent, pills), then the
-    // receipt. The table columns would repeat the receipt's figures, so they step aside.
-    &--open {
-      grid-template-columns: minmax(0, 1fr) auto auto;
-      grid-template-areas:
-        "id usd menu"
-        "kept kept kept"
-        "detail detail detail";
-    }
-
-    &--open &__hero {
-      align-items: flex-end;
-    }
-
-    &--open &__cell,
-    &--open &__paid {
-      display: none;
-    }
-
-    &__receipt {
-      margin-top: var(--space-2);
-    }
-
-    // The note is in the row header on wide rows.
-    &__receipt-note.receipt-panel__fact {
-      display: none;
+    // Owner 2026-12-02: wide rows show every figure as a column, so they never open a details
+    // panel; the Trail button opens where the dollars went under the row.
+    &__trail {
+      grid-area: detail;
+      min-width: 0;
+      margin: var(--space-3) calc(-1 * var(--card-pad-x)) calc(-1 * var(--space-3));
+      padding: var(--space-3) var(--card-pad-x);
+      border-top: var(--border-width) solid var(--color-border);
+      background: var(--color-surface-2);
     }
 
     &__cell {
@@ -568,6 +511,23 @@
 
       &--rate {
         grid-area: rate;
+      }
+
+      &--allin {
+        grid-area: allin;
+      }
+
+      &--cost {
+        grid-area: cost;
+        white-space: nowrap;
+      }
+
+      &--fees {
+        grid-area: fees;
+      }
+
+      &--none {
+        color: var(--color-muted);
       }
 
       &--ecb {
@@ -628,6 +588,7 @@
     }
 
     &__menu {
+      justify-content: flex-end;
       margin-right: 0;
     }
   }

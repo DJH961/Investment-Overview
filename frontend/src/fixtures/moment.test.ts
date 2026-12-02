@@ -111,3 +111,24 @@ describe("holiday and half-day moments", () => {
     expect(m.today).toBe(FRI);
   });
 });
+
+describe("the 23/5 phases", () => {
+  const phase = (name: (typeof MOMENTS)[number]) => marketAt(namedInstant(name, TUESDAY)).fresh;
+  it("names the phase of each moment after the launch (the same words as the server)", () => {
+    expect(phase("post").phase).toBe("post");
+    expect(phase("break").phase).toBe("break");
+    expect(phase("overnight").phase).toBe("overnight");
+    expect(phase("weekend").phase).toBe("weekend");
+    expect(phase("closed").phase).toBe("post");
+    // Before the first night session there is no overnight phase.
+    expect(phase("holiday").phase).toBe("holiday");
+    expect(phase("overnight").phase_ends_at).toBe("2026-12-08T09:00:00+00:00");
+  });
+  it("sends the closed stretch as phases that tile it, none while open", () => {
+    const f = phase("overnight");
+    expect(f.session_phases.map((p) => p.phase)).toEqual(["post", "break", "overnight", "pre"]);
+    expect(f.session_phases[0].starts_at).toBe(f.last_close_at);
+    expect(f.session_phases[3].ends_at).toBe(f.next_open_at);
+    expect(phase("preclose").session_phases).toEqual([]);
+  });
+});

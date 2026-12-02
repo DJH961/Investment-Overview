@@ -89,6 +89,23 @@ other doc.
   worktree and disjoint files, started in parallel, or run big lanes as their own
   sessions. Every brief repeats the real-data and server rules and names the
   subagent's own scratch folder.
+- **Briefs and scratch folders:** name the exact scratch subfolder
+  (`<scratchpad>/<lane>/`) and say "delete only that folder, never the scratchpad
+  itself". Every brief also says: commit after each finished unit, with a body of
+  `Done:` and `Next:` lines, so work survives a usage limit. On big pushes the main
+  session keeps `docs/v7_<x>_progress.md` current.
+- **Resume, reuse, don't replace:** after an interruption (usage limit, restart),
+  `SendMessage` the same agents to continue. Never stop a running agent, and never start
+  a duplicate. Send follow-ups in the same area to the agent that knows it. Start a fresh
+  one with a tight brief once it is past about 150k tokens or two rounds.
+- **Talking to the owner:**
+  - Answer a mid-task question at once in a line or two, then carry on.
+  - Settle open decisions with a recommendation rather than leaving them open.
+  - No extra scope or unrequested review rounds.
+  - Commands he runs himself are **PowerShell**, never Git Bash.
+- **No heredocs, ever** (`<<` in Bash or PowerShell, including `python - <<EOF`): they
+  break on this Windows setup. Write a script file and run it by path, use the
+  Write/Edit tools, and use `git commit -F <file>` for long messages.
 
 ## 💱 Currency rule
 
@@ -116,6 +133,12 @@ What this means in practice:
   later migration. Do **not** add new derived-currency columns, and don't read the
   frozen legs in new code.
 - `Decimal` end to end; round only for display.
+- **USD never comes from EUR** (the owner's hardest rule). No `usd = eur * fx` and no EUR
+  snapshot × rate. USD figures come from native dollars; FX applies only to items that
+  really are EUR-native. Keep `tests/api/test_usd_is_native.py` and
+  `tests/readmodels/test_usd_rate_independence.py` green and extend them for new USD
+  endpoints. A same-rate round trip cancels out and those tests can't catch it, so review
+  for it.
 
 ## Architecture rules
 
@@ -165,6 +188,34 @@ Adapted from the owner's starter-project convention (see plan §4a):
   rely on colour alone: secondary chart series are dashed, statuses carry an icon or
   label. Enforced by `frontend/src/styles/tokens.cvd.test.ts`: when you add or change
   a colour token, or put two colours on screen together, add the pair to its list.
+
+## Product and design rulings (owner)
+
+- **Opened-row details on desktop** (Activity, Conversions, Transactions and any table row)
+  are one horizontal band across the full row: label-over-value facts, then the buttons in
+  the same band. Never content in the left third with buttons stranded far right, buttons
+  stacked in a column, or "label …… value" spread wide. Phone stays vertical and compact.
+- **Row actions:** one action spot per row. Confirmed rows show Edit. Auto-added rows that
+  are not reviewed yet show **Review** there, at the same size. It opens the edit form,
+  whose banner offers Confirm or Skip.
+- **Overview:** Holdings is the key view and gets the main column; the lifetime currency
+  effect is secondary. Columns end at similar heights, with no big empty gaps on desktop.
+- **EUR vs USD views** need not be pixel-identical. Each must look good on its own, and
+  nothing jumps visibly on a switch. Never reserve empty space just to match.
+- **Design for an all-USD ledger first** (zero EUR-priced holdings). Hide rows and
+  figures with no effect instead of showing "none". The fixtures' fake EUR holding
+  misleads.
+- **Never trade information for looks.**
+- **Market status text** (chip and header line): the state, "until" and the shortest
+  anchor ("Open until 4 PM", "Closed until Mon", "After hours until 8 PM").
+  - Under an hour to a bell, show a live "Closes in 42 min".
+  - A "·" appears only as a fallback when even the word cannot fit. This applies only to
+    this text; other " · " separators in the app are fine.
+- **Tunable server knobs** go in the Settings window, in the section for their topic,
+  with a plain label saying *when* they apply. Never hide them as "advanced".
+- **Polling:** provider pulls are effectively unlimited, so when in doubt, pull. Stop
+  only polls that certainly can't return new data (a closed market whose closes, NAVs
+  and FX are already in hand).
 
 ## Testing
 
@@ -237,8 +288,16 @@ The owner steers UI work from screenshots, early and often.
    Save them under `.claude/ui-shots/<topic>/` in the session's worktree (git-ignored).
    Fixture builds (`--mode fixtures`) never start the welcome tour by themselves, so it cannot
    cover a shot. Add `?tour=1` to the URL only when the shot is of the tour itself.
-2. **Reject bad shots yourself before anyone sees them.** Look at every shot critically:
+2. **Reject bad shots yourself before anyone sees them. Hard rule, no exceptions:** whoever
+   shows a shot to the owner has opened that image themselves first. That includes the main
+   session for shots a subagent took: a subagent's "I reviewed them" is not enough. Never send
+   a batch that was only partly reviewed. For each shot, write one line on what it proves.
+   - **Does it show the subject?** A first-screen crop that leaves out the thing asked about
+     (a card further down, a state, a moment) is a failed shot. Shoot full page (`--tiles`)
+     or crop the element (`--el`).
+   - Phone means **full page at 360 and 390**, every section of every changed page.
    - clipped or overlapping text or chips;
+   - buttons of different sizes in one row, or a button stranded away from its row;
    - uneven gaps or a lone tile on its own row;
    - stray scrollbars;
    - things that run into each other;
@@ -283,6 +342,8 @@ Without `--serve`, start the fixture dev server yourself on port 5273 (`preview_
 | EUR left, USD right in one labeled image | add `--pair` (`<route>-pair-<width>-<theme>.png`) |
 | Long phone page readable piece by piece | add `--tiles` (full pages over 2.5 screens also get `-t1.png`, `-t2.png`, … with a little overlap) |
 | A market moment (open, close, FX weekend) | `npm run shots -- <dir> overview --at closing` (`preopen`, `opening`, `firsttick`, `preclose`, `closing`, `closed`, `fxfri`, `fxsun`, `holiday` (Thanksgiving 2026 noon), `halfday` (Black Friday 2026, 15 min before the 13:00 close), or an ISO instant; the same `?at=` works in any browser, `?at=live` clears it) |
+| Optional UI on (default: all **off**, "clean") | `--show brief,summary,tour,setup,reminders` (same as `?show=` in any fixture browser; `?clean=1` = all off, `?hide=` wins over `?show=`; `--no-clean` keeps the fixture defaults). Each shot prints `[optional UI on: …]`; a shot of anything else never carries the brief, recap, tour, setup card or "N to review" |
+| A lower card on a phone | `--scroll-to ".selector"` (viewport shot, that element scrolled to the top under the header; fails loudly if nothing matches) |
 
 Files are `<route>-<ccy>-<width>-<theme>[-elN].png`. Write routes without the leading slash
 (`holding/FAKEL`, not `/holding/FAKEL`): Git Bash turns `/x` into a Windows path. The script
@@ -309,6 +370,16 @@ make every figure on the page tell the same story at that moment.
 - **Git flow:** features and risky changes go through a PR. Small or urgent fixes
   may be pushed straight to `main` once the quality gate passes. `main` must stay
   green (in v6 every green `main` commit deploys, unless the repo variable `DEPLOY_MODE=scheduled` batches deploys; see `deploy/RUNBOOK.md`).
+- **Merging and deploys:** merge green PRs yourself once the change is verified. Never
+  force-push or bypass checks.
+  - A deploy restarts the app, so never deploy during US market hours (9:30–16:00 ET,
+    weekdays). Scheduled mode handles this.
+  - A fix for a critical bug or an outage gets a `Deploy: now` trailer, without asking.
+  - Only the owner changes `DEPLOY_MODE`.
+- **Open the PR early:** at the end of a release, run one fixture regen plus lint and
+  contracts, commit, then push and open the PR at once. Run the local full suites alongside
+  CI, push fixes into the open PR, and merge on green. Fixtures and quality fail most
+  often, so check those locally first.
 - **Changelog:** every change adds a `CHANGELOG.md` entry (Keep a Changelog
   sections; small UI updates and patch-sized changes go under **Fixed**).
 - **Release fast — default is one release per change.** Any change that alters

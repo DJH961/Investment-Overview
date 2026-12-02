@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { FxConversion } from "../../lib/queries/manage";
 import { autoCaption } from "./AutoBadge";
 import { ConversionReceipt } from "./ConversionReceipt";
@@ -34,10 +34,10 @@ const conv = (over: Record<string, unknown> = {}) =>
     ...over,
   }) as unknown as FxConversion;
 
-const view = (c: FxConversion, onSettle?: () => void) =>
+const view = (c: FxConversion) =>
   render(
     <MemoryRouter>
-      <ConversionReceipt c={c} onSettle={onSettle} onEdit={() => undefined} />
+      <ConversionReceipt c={c} onEdit={() => undefined} />
     </MemoryRouter>,
   );
 
@@ -50,10 +50,9 @@ describe("autoCaption", () => {
 });
 
 describe("ConversionReceipt", () => {
-  it("reads as a receipt with the ECB comparison set apart, and Confirm for an estimate", () => {
-    const onSettle = vi.fn();
-    view(conv(), onSettle);
-    expect(screen.getByText(/Added by your monthly conversion plan\. Figures are estimated until you confirm\./)).toBeInTheDocument();
+  it("reads as a receipt with the ECB comparison set apart, and one Review action for an estimate", () => {
+    view(conv());
+    expect(screen.getByText(/Added by your monthly conversion plan\. Check the figures./)).toBeInTheDocument();
     for (const label of ["Fees", "Your rate", "After fees", "Cost vs ECB", "Used for"]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
@@ -62,15 +61,16 @@ describe("ConversionReceipt", () => {
     expect(screen.getByText("1.1651").closest(".receipt__line")).toHaveClass("receipt__line--reference");
     expect(screen.getByText(/-€6\.50/)).toBeInTheDocument();
     expect(screen.getByText("Not used yet")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Confirm" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Review" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
     expect(screen.getByRole("button", { name: "Trail" })).toBeInTheDocument();
   });
 
-  it("leaves out the estimate sentence and Confirm once confirmed, and the plan sentence for a hand entry", () => {
+  it("leaves out the estimate sentence and Review once confirmed, and the plan sentence for a hand entry", () => {
     view(conv({ is_estimate: false, is_auto: false, plan_name: null }));
     expect(screen.queryByText(/Added by/)).toBeNull();
     expect(screen.queryByText(/estimated/)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Review" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
   });
 });

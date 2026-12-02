@@ -27,6 +27,19 @@ def transaction_origins(session: Session, ids: Iterable[int]) -> Origins:
     return {r[0]: (r[1], r[2]) for r in session.execute(stmt)}
 
 
+def open_run_ids(session: Session, ids: Iterable[int]) -> set[int]:
+    """Ids of plan-written rows that are still estimates (a deposit too), so they can be skipped."""
+    wanted = list(ids)
+    if not wanted:
+        return set()
+    stmt = select(Transaction.id).where(
+        Transaction.id.in_(wanted),
+        Transaction.is_estimate.is_(True),
+        Transaction.estimate_plan_id.is_not(None),
+    )
+    return set(session.scalars(stmt))
+
+
 def conversion_origins(session: Session) -> Origins:
     stmt = select(
         FxConversion.id, FxConversion.estimate_plan_id, FxConversion.estimate_due_date

@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from investment_dashboard.adapters import tiingo_client
 from investment_dashboard.adapters._retry import RateLimitedError
 from investment_dashboard.domain.instruments import NAV_ASSET_CLASSES, fetch_symbol
-from investment_dashboard.domain.market_hours import guard_daily_closes, is_us_market_holiday
+from investment_dashboard.domain.market_hours import guard_daily_closes, latest_settled_session_date
 from investment_dashboard.repositories import (
     instrument_overrides_repo,
     price_cache_repo,
@@ -31,7 +31,6 @@ from investment_dashboard.repositories import tiingo_state_repo as state_repo
 from investment_dashboard.services import fetch_report, provider_status, pull_log
 from investment_dashboard.services.tiingo_fallback import (
     choose_canary,
-    now_eastern,
 )
 from investment_dashboard.services.tiingo_fallback_runner import (
     FallbackCandidate,
@@ -46,8 +45,6 @@ log = logging.getLogger(__name__)
 
 #: Asset classes priced off a once-a-day NAV rather than a live market quote.
 _NAV_ASSET_CLASSES = NAV_ASSET_CLASSES
-#: Exchange close (Eastern) after which the day's session has settled.
-_CLOSE_ET = time(16, 0)
 #: How far back to ask Tiingo's daily endpoint so the expected session is covered
 #: even across a long weekend/holiday gap.
 _FETCH_LOOKBACK_DAYS = 7
@@ -58,10 +55,6 @@ _WRITE_LOOKBACK_DAYS = 14
 TiingoFetchCloses = Callable[..., dict[str, dict[date, Decimal]]]
 
 
-def _is_trading_day(day: date) -> bool:
-    return day.weekday() < 5 and not is_us_market_holiday(day)
-
-
 def expected_session_date(now_utc: datetime) -> date:
     """The most recent *settled* US session as of ``now_utc`` (holiday-aware).
 
@@ -70,14 +63,7 @@ def expected_session_date(now_utc: datetime) -> date:
     date a fully up-to-date close/NAV should carry, so "held older than this"
     means genuinely behind.
     """
-    et = now_eastern(now_utc)
-    day = et.date()
-    if _is_trading_day(day) and et.time() >= _CLOSE_ET:
-        return day
-    cursor = day - timedelta(days=1)
-    while not _is_trading_day(cursor):
-        cursor -= timedelta(days=1)
-    return cursor
+    return latest_settled_session_date(now_utc)
 
 
 def pick_canary(

@@ -5401,6 +5401,31 @@
             "title": "Description",
             "type": "string"
           },
+          "ecb_rate": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "7.5.0: ECB USD per EUR fixing for a USD row's day (or the last one up to a week before); reference only. Null for other currencies or when none is that close.",
+            "title": "Ecb Rate"
+          },
+          "ecb_rate_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "7.5.0: the date of that fixing.",
+            "title": "Ecb Rate Date"
+          },
           "effective_rate": {
             "anyOf": [
               {
@@ -5435,6 +5460,18 @@
             "title": "Kind",
             "type": "string"
           },
+          "plan_due_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "7.5.0: the plan's due date this row was written for.",
+            "title": "Plan Due Date"
+          },
           "plan_id": {
             "anyOf": [
               {
@@ -5458,6 +5495,12 @@
             ],
             "description": "7.4.1: that plan's label (null when the plan was deleted).",
             "title": "Plan Name"
+          },
+          "plan_run_open": {
+            "default": false,
+            "description": "7.5.0: still an estimate of a plan's run (a deposit needs no input, but is unconfirmed).",
+            "title": "Plan Run Open",
+            "type": "boolean"
           },
           "rate_source": {
             "anyOf": [
@@ -7676,6 +7719,19 @@
             "title": "Id",
             "type": "integer"
           },
+          "kept": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Conversions: USD kept in the USD account.",
+            "title": "Kept"
+          },
           "label": {
             "description": "Account for a buy, provider for a conversion.",
             "title": "Label",
@@ -7834,6 +7890,324 @@
         "title": "EstimatesOut",
         "type": "object"
       },
+      "ExtendedCell": {
+        "description": "What Yahoo gave for one symbol in one session phase (last 8 days).",
+        "properties": {
+          "bars_latest": {
+            "description": "Bars of this phase in the latest run's 2-day window.",
+            "title": "Bars Latest",
+            "type": "integer"
+          },
+          "last_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Time"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "seen": {
+            "title": "Seen",
+            "type": "boolean"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "bar (a 5-minute bar) or quote (an info field).",
+            "title": "Source"
+          }
+        },
+        "required": [
+          "seen",
+          "last_time",
+          "price",
+          "source",
+          "bars_latest"
+        ],
+        "title": "ExtendedCell",
+        "type": "object"
+      },
+      "ExtendedHoursProbeOut": {
+        "description": "Latest probe run plus the per-symbol x per-phase matrix.",
+        "properties": {
+          "current_phase": {
+            "title": "Current Phase",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "interval_minutes": {
+            "title": "Interval Minutes",
+            "type": "integer"
+          },
+          "keep_days": {
+            "title": "Keep Days",
+            "type": "integer"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "last_run_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run Ms"
+          },
+          "last_run_phase": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run Phase"
+          },
+          "last_run_trigger": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run Trigger"
+          },
+          "phases": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Phases",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ExtendedSymbolRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "running": {
+            "title": "Running",
+            "type": "boolean"
+          },
+          "summary": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ExtendedPhaseTally"
+            },
+            "title": "Summary",
+            "type": "object"
+          }
+        },
+        "required": [
+          "enabled",
+          "interval_minutes",
+          "running",
+          "current_phase",
+          "phases",
+          "last_run_at",
+          "last_run_phase",
+          "last_run_trigger",
+          "last_run_ms",
+          "keep_days",
+          "summary",
+          "rows"
+        ],
+        "title": "ExtendedHoursProbeOut",
+        "type": "object"
+      },
+      "ExtendedNewestBar": {
+        "properties": {
+          "close": {
+            "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+            "title": "Close",
+            "type": "string"
+          },
+          "phase": {
+            "title": "Phase",
+            "type": "string"
+          },
+          "time": {
+            "title": "Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "time",
+          "phase",
+          "close"
+        ],
+        "title": "ExtendedNewestBar",
+        "type": "object"
+      },
+      "ExtendedPhaseTally": {
+        "properties": {
+          "probed": {
+            "title": "Probed",
+            "type": "integer"
+          },
+          "seen": {
+            "title": "Seen",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seen",
+          "probed"
+        ],
+        "title": "ExtendedPhaseTally",
+        "type": "object"
+      },
+      "ExtendedSymbolRow": {
+        "properties": {
+          "cells": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ExtendedCell"
+            },
+            "title": "Cells",
+            "type": "object"
+          },
+          "daily_after_today": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily After Today"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "fast_price": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fast Price"
+          },
+          "info": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Info",
+            "type": "object"
+          },
+          "newest_bar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExtendedNewestBar"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "newest_daily": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newest Daily"
+          },
+          "skipped": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "\"skipped: ...\" when Yahoo has no extended hours.",
+            "title": "Skipped"
+          },
+          "source": {
+            "enum": [
+              "held",
+              "extra",
+              "reference"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "source",
+          "skipped",
+          "error",
+          "newest_bar",
+          "fast_price",
+          "info",
+          "newest_daily",
+          "daily_after_today",
+          "cells"
+        ],
+        "title": "ExtendedSymbolRow",
+        "type": "object"
+      },
       "Freshness": {
         "description": "How fresh the figures are (drives the Live / Updated / Updating... chip).",
         "properties": {
@@ -7884,6 +8258,17 @@
             "title": "Market State",
             "type": "string"
           },
+          "next_close": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Close"
+          },
           "next_close_at": {
             "anyOf": [
               {
@@ -7895,6 +8280,17 @@
             ],
             "title": "Next Close At"
           },
+          "next_open": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Open"
+          },
           "next_open_at": {
             "anyOf": [
               {
@@ -7905,6 +8301,28 @@
               }
             ],
             "title": "Next Open At"
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase"
+          },
+          "phase_ends_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase Ends At"
           },
           "price_market_at": {
             "anyOf": [
@@ -7978,6 +8396,20 @@
               }
             ],
             "title": "Session Opened At"
+          },
+          "session_phases": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SessionPhaseSpan"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Phases"
           }
         },
         "required": [
@@ -8360,6 +8792,18 @@
             ],
             "description": "all_in_rate / ecb_rate - 1: negative means fewer dollars per euro than the ECB daily reference. Null when the fixing is not published.",
             "title": "Off Pct"
+          },
+          "plan_due_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "7.5.0: the plan's due date this row was written for.",
+            "title": "Plan Due Date"
           },
           "plan_id": {
             "anyOf": [
@@ -9366,6 +9810,251 @@
           "t"
         ],
         "title": "HistoryPoint",
+        "type": "object"
+      },
+      "HistoryRowOut": {
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "fees": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fees"
+          },
+          "id": {
+            "description": "The transaction id (link: /transactions?edit=<id>) or conversion id.",
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_estimate": {
+            "title": "Is Estimate",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "buy",
+              "deposit",
+              "conversion"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "description": "Account for a buy or deposit, provider for a conversion.",
+            "title": "Label",
+            "type": "string"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "price_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An estimate's price basis: HH:MM (New York) it was priced at; null = the close.",
+            "title": "Price Time"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "received": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received"
+          },
+          "row_type": {
+            "enum": [
+              "transaction",
+              "fx_conversion"
+            ],
+            "title": "Row Type",
+            "type": "string"
+          },
+          "sent": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          }
+        },
+        "required": [
+          "row_type",
+          "id",
+          "due_date",
+          "date",
+          "kind",
+          "is_estimate",
+          "label",
+          "symbol",
+          "currency",
+          "quantity",
+          "price",
+          "total",
+          "fees",
+          "sent",
+          "received",
+          "price_time"
+        ],
+        "title": "HistoryRowOut",
+        "type": "object"
+      },
+      "HistorySummaryOut": {
+        "properties": {
+          "confirmed": {
+            "title": "Confirmed",
+            "type": "integer"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "estimates": {
+            "title": "Estimates",
+            "type": "integer"
+          },
+          "received_total": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Conversions: USD received in all.",
+            "title": "Received Total"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "skipped": {
+            "description": "Runs the owner marked as not happened.",
+            "title": "Skipped",
+            "type": "integer"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bought / deposited, or EUR sent for a conversion.",
+            "title": "Total"
+          }
+        },
+        "required": [
+          "runs",
+          "confirmed",
+          "estimates",
+          "skipped",
+          "currency",
+          "total",
+          "received_total"
+        ],
+        "title": "HistorySummaryOut",
         "type": "object"
       },
       "HistoryTrade": {
@@ -14619,6 +15308,201 @@
         "title": "NextEuroPoint",
         "type": "object"
       },
+      "NextLegOut": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "est_cost": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Est Cost"
+          },
+          "est_shares": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Est Shares"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "integer"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest stored price (native); the client may use a live one.",
+            "title": "Price"
+          },
+          "shares": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shares"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "instrument_id",
+          "symbol",
+          "amount",
+          "shares",
+          "price",
+          "est_shares",
+          "est_cost"
+        ],
+        "title": "NextLegOut",
+        "type": "object"
+      },
+      "NextRunOut": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "buy_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy Time"
+          },
+          "buy_time_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "manual",
+                  "learned"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy Time Source"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "due_date": {
+            "title": "Due Date",
+            "type": "string"
+          },
+          "est_rate": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Est Rate"
+          },
+          "est_received": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Conversions: the dollars expected.",
+            "title": "Est Received"
+          },
+          "kind": {
+            "enum": [
+              "buy",
+              "deposit",
+              "conversion"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "legs": {
+            "items": {
+              "$ref": "#/components/schemas/NextLegOut"
+            },
+            "title": "Legs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "due_date",
+          "kind",
+          "currency",
+          "buy_time",
+          "buy_time_source",
+          "legs",
+          "amount",
+          "est_received",
+          "est_rate"
+        ],
+        "title": "NextRunOut",
+        "type": "object"
+      },
       "NormalRange": {
         "description": "How today's trailing move compares with every move of the same length.",
         "properties": {
@@ -15832,6 +16716,52 @@
         "title": "PlanCategoryOut",
         "type": "object"
       },
+      "PlanHistoryOut": {
+        "properties": {
+          "next_run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NextRunOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The next scheduled run; null when none."
+          },
+          "plan": {
+            "$ref": "#/components/schemas/PlanOut"
+          },
+          "rows": {
+            "description": "Every row the plan wrote, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/HistoryRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "skipped": {
+            "description": "Due dates skipped as not happened, newest first.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped",
+            "type": "array"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/HistorySummaryOut"
+          }
+        },
+        "required": [
+          "plan",
+          "rows",
+          "summary",
+          "skipped",
+          "next_run"
+        ],
+        "title": "PlanHistoryOut",
+        "type": "object"
+      },
       "PlanIn": {
         "properties": {
           "account_id": {
@@ -15874,6 +16804,19 @@
             ],
             "description": "Weekday 0-6 (Monday = 0) for weeks, day of month 1-31 for months.",
             "title": "Anchor"
+          },
+          "buy_time": {
+            "anyOf": [
+              {
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Buy plans: the time of day (HH:MM, New York) the broker usually executes. Estimates use the price then; empty = the learned time, else the close.",
+            "title": "Buy Time"
           },
           "currency": {
             "anyOf": [
@@ -15925,6 +16868,23 @@
             ],
             "description": "Conversion plans: EUR fee per run. Defaults to the last real conversion's fee with that provider.",
             "title": "Expected Fee"
+          },
+          "expected_kept_usd": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Conversion plans: USD per run kept in the USD account instead of sent to the broker.",
+            "title": "Expected Kept Usd"
           },
           "kind": {
             "enum": [
@@ -16031,6 +16991,34 @@
             ],
             "title": "Anchor"
           },
+          "buy_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Buy plans: the typed usual execution time (HH:MM, New York).",
+            "title": "Buy Time"
+          },
+          "buy_time_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "manual",
+                  "learned"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Which of the two estimates are priced at; null = the close.",
+            "title": "Buy Time Source"
+          },
           "currency": {
             "anyOf": [
               {
@@ -16074,6 +17062,19 @@
             ],
             "title": "Expected Fee"
           },
+          "expected_kept_usd": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Conversion plans: USD kept per run.",
+            "title": "Expected Kept Usd"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -16086,6 +17087,18 @@
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "learned_buy_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Buy plans: the time learned from confirmed fills (>= 3).",
+            "title": "Learned Buy Time"
           },
           "legs": {
             "items": {
@@ -19897,6 +20910,30 @@
         "title": "Sensitivity",
         "type": "object"
       },
+      "SessionPhaseSpan": {
+        "description": "One stretch of a session phase (UTC ISO instants).",
+        "properties": {
+          "ends_at": {
+            "title": "Ends At",
+            "type": "string"
+          },
+          "phase": {
+            "title": "Phase",
+            "type": "string"
+          },
+          "starts_at": {
+            "title": "Starts At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phase",
+          "starts_at",
+          "ends_at"
+        ],
+        "title": "SessionPhaseSpan",
+        "type": "object"
+      },
       "SessionSplit": {
         "description": "The range's currency effect inside vs outside US market hours.\n\nOnly days with recorded session open/close rates are split\n(``covered_currency``); earlier days are ``uncovered_currency``.\n``inside + outside == covered_currency`` exactly;\n``covered_currency + uncovered_currency`` = the range's currency effect.",
         "properties": {
@@ -21005,6 +22042,22 @@
             "title": "Id",
             "type": "integer"
           },
+          "kept": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kept"
+          },
           "price": {
             "anyOf": [
               {
@@ -21186,6 +22239,34 @@
           "counts"
         ],
         "title": "ShareCountsOut",
+        "type": "object"
+      },
+      "SkipIn": {
+        "properties": {
+          "due_date": {
+            "format": "date",
+            "title": "Due Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "due_date"
+        ],
+        "title": "SkipIn",
+        "type": "object"
+      },
+      "SkipOut": {
+        "properties": {
+          "removed": {
+            "description": "Estimated rows deleted by the skip.",
+            "title": "Removed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "removed"
+        ],
+        "title": "SkipOut",
         "type": "object"
       },
       "SliceOut": {
@@ -23448,6 +24529,18 @@
             ],
             "title": "Net Usd"
           },
+          "plan_due_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "7.5.0: the plan's due date this row was written for.",
+            "title": "Plan Due Date"
+          },
           "plan_id": {
             "anyOf": [
               {
@@ -23471,6 +24564,12 @@
             ],
             "description": "7.4.1: that plan's name (null when the plan was deleted).",
             "title": "Plan Name"
+          },
+          "plan_run_open": {
+            "default": false,
+            "description": "7.5.0: a plan's run that is still an estimate (also a deposit): it can be skipped.",
+            "title": "Plan Run Open",
+            "type": "boolean"
           },
           "price_native": {
             "anyOf": [
@@ -24996,7 +26095,7 @@
   "info": {
     "summary": "v6 API: the server owns data, prices and all maths.",
     "title": "Investment Overview",
-    "version": "7.4.1"
+    "version": "7.5.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -26499,6 +27598,50 @@
         ]
       }
     },
+    "/api/diagnostics/extended-hours": {
+      "get": {
+        "description": "What Yahoo serves outside the regular session: latest run + per-phase matrix.",
+        "operationId": "get_extended_hours_api_diagnostics_extended_hours_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtendedHoursProbeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Extended Hours",
+        "tags": [
+          "diagnostics"
+        ]
+      }
+    },
+    "/api/diagnostics/extended-hours/run": {
+      "post": {
+        "description": "Start a probe run now (background; at most once a minute); poll the GET.",
+        "operationId": "run_extended_hours_api_diagnostics_extended_hours_run_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtendedHoursProbeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Run Extended Hours",
+        "tags": [
+          "diagnostics"
+        ]
+      }
+    },
     "/api/diagnostics/problems/dismiss-all": {
       "post": {
         "description": "Clear every recent background problem (a new failure shows up again).",
@@ -26768,7 +27911,7 @@
     },
     "/api/fx-conversions/costs": {
       "get": {
-        "description": "What converting costs you, per reporting currency (a plain read, not logged).",
+        "description": "What converting costs you, per reporting currency (a plain read, not logged).\n\n``direction`` keeps one way only (default both); the server computes every figure\nfor that way (``to_eur`` puts the conversions back at the top level).",
         "operationId": "costs_api_fx_conversions_costs_get",
         "parameters": [
           {
@@ -26791,6 +27934,26 @@
               ],
               "title": "Range",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "to_usd",
+                    "to_eur"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Direction"
             }
           }
         ],
@@ -30049,6 +31212,49 @@
         ]
       }
     },
+    "/api/recurring/plans/{plan_id}/history": {
+      "get": {
+        "description": "Every run a plan made (estimated and settled), the next run and its estimate.\n\nThe next run's shares and cost come from the latest stored price; the client only\nswaps in a live price it already holds (shares x price).",
+        "operationId": "plan_history_api_recurring_plans__plan_id__history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanHistoryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Plan History",
+        "tags": [
+          "recurring"
+        ]
+      }
+    },
     "/api/recurring/plans/{plan_id}/pause": {
       "post": {
         "operationId": "pause_plan_api_recurring_plans__plan_id__pause_post",
@@ -30128,6 +31334,112 @@
           }
         },
         "summary": "Resume Plan",
+        "tags": [
+          "recurring"
+        ]
+      }
+    },
+    "/api/recurring/plans/{plan_id}/skip": {
+      "post": {
+        "description": "The run of ``due_date`` did not happen: delete its estimated rows and never re-add it.",
+        "operationId": "skip_run_api_recurring_plans__plan_id__skip_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkipIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkipOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Skip Run",
+        "tags": [
+          "recurring"
+        ]
+      }
+    },
+    "/api/recurring/plans/{plan_id}/skip/{due_date}": {
+      "delete": {
+        "description": "Undo a skip: the run comes back as an estimate (when its price has settled).",
+        "operationId": "unskip_run_api_recurring_plans__plan_id__skip__due_date__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "due_date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Due Date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkipOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unskip Run",
         "tags": [
           "recurring"
         ]

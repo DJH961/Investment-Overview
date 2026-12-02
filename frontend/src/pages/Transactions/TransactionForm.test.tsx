@@ -83,6 +83,23 @@ describe("TransactionForm", () => {
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ kind: "deposit", total: "1000.00", route_money_market: false });
   });
 
+  it("defaults money-market auto-fill on when reviewing a plan's estimate", () => {
+    const onSubmit = vi.fn();
+    render(
+      <TransactionForm
+        row={{ account_id: 1, kind: "deposit", date: "2026-01-02", net_native: "1000.00000000", gross_native: null, is_estimate: true } as never}
+        accounts={ACCOUNTS}
+        busy={false}
+        serverError={null}
+        onSubmit={onSubmit}
+        onCancel={() => undefined}
+        reviewing
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ kind: "deposit", route_money_market: true });
+  });
+
   it("trims trade figures on edit", () => {
     render(
       <TransactionForm
@@ -97,5 +114,25 @@ describe("TransactionForm", () => {
     expect(screen.getByLabelText("Quantity")).toHaveValue("2.5");
     expect(screen.getByLabelText("Price")).toHaveValue("100.00");
     expect(screen.getByLabelText("Total (native)")).toHaveValue("250.00");
+  });
+
+  it("under review shows one decision: Skip, Cancel and Confirm, with no Save and no Delete", () => {
+    render(
+      <TransactionForm
+        row={null}
+        accounts={ACCOUNTS}
+        busy={false}
+        serverError={null}
+        reviewing
+        skip={<button type="button">Skip</button>}
+        onDelete={() => undefined}
+        onSubmit={() => undefined}
+        onCancel={() => undefined}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Skip" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
   });
 });

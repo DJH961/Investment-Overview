@@ -1058,3 +1058,130 @@
     font-size: var(--font-size-sm);
   }
 }
+
+// Health > Extended-hours data (7.5.0 probe): one row per symbol, one cell per session phase.
+// Yes / No always carry an icon and a word (never colour alone); yes is the blue gain colour.
+.extended {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+
+  &__lead {
+    margin: 0;
+    font-size: var(--font-size-md);
+  }
+
+  &__muted {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  // Real table elements (for assistive tech) laid out as a grid; the classes carry the display.
+  &__table,
+  &__group {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: minmax(6.5rem, 1.1fr) repeat(6, minmax(0, 1fr));
+    gap: var(--space-2);
+    align-items: start;
+    padding: var(--space-2) 0;
+    border-top: var(--border-width) solid var(--color-border);
+    min-width: 0;
+
+    &--head {
+      border-top: 0;
+      color: var(--color-muted);
+      font-size: var(--font-size-xs);
+
+      @include m.phone {
+        display: none;
+      }
+    }
+
+    @include m.phone {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  &__symbol {
+    display: flex;
+    text-align: left;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: var(--font-weight-regular);
+
+    @include m.phone {
+      flex-flow: row wrap;
+      align-items: baseline;
+      grid-column: 1 / -1;
+    }
+  }
+
+  &__tag {
+    color: var(--color-muted);
+    font-size: var(--font-size-2xs);
+  }
+
+  &__note {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--color-muted);
+    font-size: var(--font-size-xs);
+
+    &--error {
+      color: var(--color-neg);
+    }
+  }
+
+  &__cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-align: left;
+    min-width: 0;
+    font-size: var(--font-size-sm);
+
+    &--yes {
+      color: var(--color-pos);
+    }
+
+    // Yes is the blue gain colour, No plain text (fg vs pos is already in the CVD list);
+    // the icon and the word carry the meaning.
+    &--no {
+      color: var(--color-fg);
+    }
+  }
+
+  &__cell-phase {
+    display: none;
+    color: var(--color-muted);
+    font-size: var(--font-size-2xs);
+
+    @include m.phone {
+      display: block;
+    }
+  }
+
+  &__cell-state {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-weight: var(--font-weight-medium);
+  }
+
+  &__cell-detail {
+    color: var(--color-fg);
+    font-size: var(--font-size-2xs);
+    overflow-wrap: anywhere;
+  }
+}

@@ -15,7 +15,14 @@
 > The technical companion, with build notes per push, is
 > [`v7_implementation_notes.md`](v7_implementation_notes.md).
 >
-> **Status (2026-11-26): 7.4.0 is released.** It brings money-maths consistency on the
+> **Status (2026-12-02): 7.5.0 is released (7.4.1 shipped earlier the same day).**
+> 7.4.1 was the fix round (desktop receipts and more). 7.5.0 brings the 23/5 session model, direction
+> filters, the recurring plan page with skip and buy time, and an extended-hours probe in
+> Health (plan: [`v7_235_plan.md`](v7_235_plan.md)), plus the Review flow with the +/- sheet, the
+> Overview review strip, conversion cost columns and dollars kept in the USD account. Tax moved to 7.6 and the finish to 7.7;
+> the overnight value layer is planned for 7.7.
+>
+> Earlier status (2026-11-26): 7.4.0 released. It brings money-maths consistency on the
 > Currency page (deposit carry counted as currency, one range meaning, EUR | USD side by
 > side, an honest "Mixed", your regular amount instead of €1,000), market open and close
 > end to end, and the dev tools (`npm run shots`, fixture URL switches incl. `?at=` and
@@ -23,7 +30,7 @@
 > **Next: push 8 (7.4, "Follow your dollars"), planned 2026-11-25 in
 > [`v7_4_plan.md`](v7_4_plan.md), which supersedes push 8 below where they differ.** It covers
 > the whole journey, from conversion to cash-out back to euros, and pulls P8 recaps and P10
-> real return forward from 7.6. 7.5 waits until after the owner's break. Loose ends that
+> real return forward from 7.6. 7.5 was held back until after the owner's break and is now in flight as 7.5.0. Loose ends that
 > came with 7.4:
 > - Transactions' EUR column and per-holding EUR cost still use ECB rates (7.4 scope).
 > - One UI sentence on how the Overview currency card relates to Impact (7.4).
@@ -89,11 +96,11 @@ has, in the right currency for that question?
 | What happened while I was away, and was it the market or the dollar? | EUR | Daily Brief (7.0), Currency tab (7.0 Today, 7.2 the rest) |
 | What is this holding doing, and what did I pay for it? | both | Holding page (7.0), deep-dive (7.1) |
 | What did converting cost me, and which euros paid for which dollars? | EUR | Conversions (7.3, 7.4) |
-| What would I owe if I sold, and what has this year produced for the IRS? | USD | Tranches (7.1), US tax pack (7.5) |
+| What would I owe if I sold, and what has this year produced for the IRS? | USD | Tranches (7.1), US tax pack (7.6) |
 | Can I trust the numbers? | — | Fix rounds (§7a) |
-| Explain it to me. | — | Written summary, assistant, news (7.7 to 7.9) |
+| Explain it to me. | — | Written summary, assistant, news (7.8 to 7.10) |
 
-v7 is complete at release 7.6 (§8). The model features (written summary,
+v7 is complete at release 7.7 (§8). The model features (written summary,
 news, perhaps an assistant) are a separate push after that cut.
 
 It is built in four themes:
@@ -217,7 +224,7 @@ stored anywhere in the app, so this is a provider field, a column and a
 migration, not a display decision. And milestones or new highs, which need a
 full-history scan the read path is explicitly built to avoid.
 
-### 3.2 The written summary (v7.7)
+### 3.2 The written summary (v7.8)
 
 The Daily Brief computes everything itself. The model's only job is to turn
 those figures into two or three sentences of English. **Numbers from the
@@ -311,7 +318,7 @@ own retention is opt-in, and the provider-training setting is governed
 separately from it — the docs are explicit that opting out of provider training
 "has no bearing on OpenRouter's own policies."
 
-### 4.2 The assistant (v7.9, maybe later, not committed)
+### 4.2 The assistant (v7.10, maybe later, not committed)
 
 The v6 plan specified a tool-calling chat assistant. I previously said that
 design could not satisfy your privacy constraint and should be downgraded to a
@@ -337,7 +344,7 @@ in the market carries this disclaimer and every one of them means it. The
 system prompt forbids recommendation language, and the UI says so once, plainly,
 rather than nagging.
 
-### 4.3 The news tab (v7.8)
+### 4.3 The news tab (v7.9)
 
 **Source the articles from a news API; use the model for synthesis, not
 search.** The research is clear on this and it saves both money and
@@ -510,7 +517,7 @@ currency?"** The heart of the tab. One range picker (1W, 1M, 3M, YTD, 1Y,
 - **Exposure:** share of the portfolio by trading currency (also added as an
   allocation dimension). The page says plainly that a world fund priced in
   dollars is not purely dollar exposure; the look-through version waits for
-  fund country data (7.6).
+  fund country data (7.7).
 
 **5. Conversions: "what did converting cost me, and was my timing any
 good?"** Arrives with 7.3 and 7.4, specified in §5.1:
@@ -960,7 +967,7 @@ the price feed is back-adjusted, which the positions service compensates for
 with a cumulative split factor. Each lot's historical price needs the same
 treatment or every per-lot gain across a split is wrong by the split ratio.
 
-### 6.2 The US tax pack (v7.5)
+### 6.2 The US tax pack (v7.6)
 
 Three features that follow once tranches exist:
 
@@ -1223,12 +1230,12 @@ afterwards, planned in detail when v7 is done.
 | 6 | **7.2** | **Currency tab, the rest** (§5): Effect, Rate, What if, and the constant-currency chart on Today; currency as an allocation dimension; the Projection rate band (P5); the currency effect trend (P11). | 2 | Daily parts sum to every period; lifetime reconciles to the Overview card by the gap identity |
 | 7 | **7.3** | **Conversions** (§5.1): clear matching, pinning, costs and timing, currency-generic naming (C1), the Conversions section of the Currency page, recurring buys and conversions with estimated rows (P14), smart import matching (P15) and, as a bonus, "Invest a lump sum" (P6). Settled 2026-11-21 in §5.1. | 2–3 | Every USD deposit declares how it was paid for; cost golden values match the hand calculation |
 | 8 | **7.4** | **One rate everywhere** (§5.1): first stop writing the frozen currency legs (P19), then the cash pool, holding EUR cost from the pool rate, the tranche EUR column, dollars back to euros, realised versus unrealised, currency effect on cash and idle dollars, and uninvested brokerage cash in the Overview total (P18, moved from 7.1). | 2 | Holdings plus pool equal EUR invested on the real ledger; realised plus unrealised equals the lifetime effect |
-| 9 | **7.5** | **Tax information** (§6.2, P1–P3): realised gains by holding period, wash sales, sell planner, the loss list, the tax year page, the 1099 check, the withholding column. | 2 | Short/long-term totals match a hand-worked ledger, including a reinvested-dividend wash sale |
-| 10 | **7.6** | **The finish:** month and year recaps with the real euro return (P8, P10), one channel for facts (P9), instrument metadata from the price provider with sector and country allocation, the hand-written risk explanations (§4.5). | 1–2 | A recap's figures equal the Periods page; an alert fires in a test and is off by default |
+| 9 | **7.6** | **Tax information** (§6.2, P1–P3): realised gains by holding period, wash sales, sell planner, the loss list, the tax year page, the 1099 check, the withholding column. | 2 | Short/long-term totals match a hand-worked ledger, including a reinvested-dividend wash sale |
+| 10 | **7.7** | **The finish:** month and year recaps with the real euro return (P8, P10), one channel for facts (P9), instrument metadata from the price provider with sector and country allocation, the hand-written risk explanations (§4.5). | 1–2 | A recap's figures equal the Periods page; an alert fires in a test and is off by default |
 | | | **— the cut: v7 is complete here —** | | |
-| 11 | 7.7 | AI foundation and the Brief's written summary (§3.2, §4.1); AI-assisted metadata fill (§4.4). | later | planned when v7 is done |
-| 12 | 7.8 | News, as its own page (§4.3). Licences read first. | later | |
-| — | 7.9 | Assistant (§4.2). Maybe later; not committed. | — | |
+| 11 | 7.8 | AI foundation and the Brief's written summary (§3.2, §4.1); AI-assisted metadata fill (§4.4). | later | planned when v7 is done |
+| 12 | 7.9 | News, as its own page (§4.3). Licences read first. | later | |
+| — | 7.10 | Assistant (§4.2). Maybe later; not committed. | — | |
 
 **Count:** ten pushes to a complete v7, about 16 to 19 full sessions. The
 first three are fixes on v6 (shipped as 6.13.1, 6.14.0 and 6.15.0, then
@@ -1267,14 +1274,14 @@ that push. The P numbers are labels other notes refer to.
 - Then the cash pool, holding EUR cost from the pool rate, the tranche EUR column, dollars back to euros, realised versus unrealised, the currency effect on cash and idle dollars.
 - **The Overview counts uninvested brokerage cash** (P18, moved here from 7.1 by the owner on 2026-11-21). Since #413 the Risk curve counts cash sitting in a brokerage account outside a money-market fund (B-017); the Overview total does not yet. Every brokerage the owner uses sweeps into a settlement fund, so for him the amount is zero today. Why it moved: built in 7.1 it shifted the Overview total, day move, XIRR/TWR, the graphs and the stored snapshots, broke 48 tests, and a ledger imported without its deposits has *negative* ledger cash, which would lower the total; the cash pool in this push is the natural home for cash rules. Settle first: clamp negative cash at zero or flag it in Data Health. A draft exists from 7.1 (one shared `ledger_cash_balances` rule), kept locally, not in git, at `.claude/p18_draft.patch` in the main checkout; if it is gone, rebuild from this note. Money maths: golden tests and a list of figures that move.
 
-**Push 9 — 7.5, tax information** (§6.2, shown as decided in C3, §9a)
+**Push 9 — 7.6, tax information** (§6.2, shown as decided in C3, §9a)
 
 - Realised gains by holding period, wash sales, the sell planner, the withholding column.
 - The loss list (P3, second half): tranches with an unrealised loss, short or long, with the wash-sale window marked.
 - **Tax year page (USD)** (P1). Per calendar year, collected from the ledger: dividends, money-market and interest income, capital-gain distributions, realised short- and long-term gains, wash-sale adjustments, withholding paid, fees. Year to date for the running year. EUR-native instruments translated at each transaction's own date. CSV export. Headed "information from your ledger, not tax advice; your broker's 1099 is what counts".
 - **1099 check** (P2). You type in the totals from the broker's 1099; the page shows where the ledger differs.
 
-**Push 10 — 7.6, the finish**
+**Push 10 — 7.7, the finish**
 
 - **Month and year recaps** (P8). The Brief's deterministic maths over a month or a year: contributed, market effect, currency effect, dividends, conversion cost. A card on the first visit of a new month or year, and always available on Periods.
 - **Real euro return** (P10). Periods and the recaps show the EUR return after euro-area inflation, from the public HICP series.
@@ -1290,7 +1297,7 @@ that push. The P numbers are labels other notes refer to.
   so withdrawals sit next to deposits with their onward conversion; (d) recurring/planned
   cash-outs if the owner wants them. Golden values by hand for the euros realized.
   Owner on the 7.4 Cash out page: "super weird and odd within our journey and
-  conversions"; leave it in 7.4, but in 7.6 refine it and give it a proper place in the
+  conversions"; leave it in 7.4, but in 7.7 refine it and give it a proper place in the
   journey (likely the last step after Conversions, not a separate island).
 - **7.4 clean-up** (owner, 2026-11-26; details in `docs/v7_4_progress.md` › open issues):
   - Middle widths (640-767 px): Conversions, Activity and Transactions still show their old
@@ -1331,6 +1338,21 @@ that push. The P numbers are labels other notes refer to.
   fees" choice for the sent total that 7.4 added for EUR → USD. Importers and all cost,
   rate and cash-pool read models follow the fee's own currency, converted at that
   conversion's own rate when reported in the other currency.
+- **Sort by any column, desktop and phone** (owner, 2026-12-02). Every list and table (Holdings, Transactions, Activity, Conversions, deposits, plan runs) can be sorted by any of its columns or categories, not just by date.
+  - **Desktop:** click a column header to sort by it, and click again to reverse the order. An arrow marks the active column. Every page uses the same table header.
+  - **Phone:** there is no header row, so this needs its own design. Starting idea: a "Sort" chip next to Filters opens a sheet listing the same fields the desktop columns have, each with ascending and descending. The chip shows the active sort ("Sort: Cost ↓"). When the sort is not by date, the list stops grouping by month and year. Mock this and get the owner's OK before building.
+  - Each list remembers its sort, and the server does the sorting wherever a list is paged.
+- **Major dependency upgrades** (owner, 2026-12-02: part of the 7.7 cleanup). Dependabot's
+  major bumps (#436 Docker, #440 frontend) are validated and landed here, one PR per area so
+  a break is easy to trace. Minor and patch Dependabot PRs are merged as they come, outside
+  this push.
+  - **Python** 3.12 → the newest version SQLCipher, pandas, numpy and scipy all have wheels
+    for (3.15 if they do). Checked by the CI `image` job on a real SQLCipher database.
+  - **Node** 22 → 24 (the long-term-support line; Dependabot proposes 25, which is
+    short-lived), in the Dockerfile and CI.
+  - **TypeScript** 5.9 → 7 (the new compiler): fix whatever new type errors it reports.
+  - **react-router** 7 → 8, with jsdom 31, jest-dom 8 and @types/node: check every link,
+    `?open=` / `?trail=` link and redirect, with shots of each page.
 
 **Already shipped:** ledger completeness checks (P7, 6.15.0 and 7.0), the market
 clock (P13, 7.0), the USD-view currency figure (P12, 7.0) and the day rule (D1,
@@ -1343,7 +1365,7 @@ owner holds none.
 Pushes 5 (7.1), 6 (7.2) and 7 (7.3) do not depend on each other and can start
 together as separate PRs; P19 can run beside them. If 7.2 and 7.3 run together,
 one adds the empty Currency sub-tab shell first so the other merges cleanly.
-Then: push 8 (7.4) needs push 7 and P19; push 9 (7.5) needs push 5's tax lots;
+Then: push 8 (7.4) needs push 7 and P19; push 9 (7.6) needs push 5's tax lots;
 push 10's recaps need pushes 6 and 7 (its metadata and risk-explanation half
 can run any time).
 
@@ -1529,7 +1551,7 @@ get settled before the release that needs them.
 | 14 | Fix first (§7a) | Yes: five fix rounds before any v7 feature |
 | 15 | Release order (§8) | Renumbered in shipping order; 7.0 is the cutover; deep-dive, currency and tax before AI |
 | 17 | Currency tab (§5) | It extends the currency-effect cards: effect per period and over time, and inside versus outside market hours for any period; not only rate charts |
-| 18 | Size of v7 (§8) | Ten pushes, releases 7.0 to 7.6; the model features are a separate push after the cut; the assistant is "maybe later" |
+| 18 | Size of v7 (§8) | Ten pushes, releases 7.0 to 7.7; the model features are a separate push after the cut; the assistant is "maybe later" |
 | 19 | News (§4.3) | Its own page when it ships, not folded into the deep-dive |
 | 20 | Additions (§8, per push; changes in §9a) | P1–P3 and P5–P10 accepted, P4 dropped; C1 and C4 yes, C2 no, C3 as a middle ground: tax figures calculated in USD; USD view shows dollars only, EUR view shows their euro worth where it makes sense |
 | 21 | Currency tab stats (§5) | A KPI strip that is always visible, plus a strip per sub-tab, as well as the panels |

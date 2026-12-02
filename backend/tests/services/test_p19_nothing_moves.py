@@ -76,8 +76,16 @@ MOVED: dict[str, tuple[str, str]] = {
 #: Fields 7.4 added that the pre-7.4 code did not have (new, not moved): every path
 #: ending in one of these is expected at this value. The seed converts nothing back,
 #: so the Deposits and Periods cashed-out figures are 0.
-# 7.4.1 adds the Auto badge to deposit rows (False for hand-entered rows).
-ADDED_SUFFIXES: dict[str, object] = {".cashed_out_eur": "0.0000", ".is_auto": False}
+# 7.4.1 adds the Auto badge to deposit rows (False for hand-entered rows); 7.5.0 adds
+# plan_run_open (False: no estimated plan run in the seed).
+ADDED_SUFFIXES: dict[str, object] = {
+    ".cashed_out_eur": "0.0000",
+    ".is_auto": False,
+    ".plan_run_open": False,
+}
+
+#: 7.5.0 Activity reference: the ECB rate of the deposit's day (not a money figure; nothing reads it).
+ADDED_REFERENCE_SUFFIXES = (".ecb_rate", ".ecb_rate_date")
 
 MOVED_POOL: dict[str, tuple[str, str]] = {
     "transactions.rows[2024-02-05 buy -800].net_eur": ("-640.0000", "-680.0000"),
@@ -225,7 +233,7 @@ def _expected() -> dict[str, Any]:
 
 def test_nothing_moves_but_the_matched_deposit_eur(session: Session) -> None:
     seed(session)
-    got = figures(session)
+    got = {k: v for k, v in figures(session).items() if not k.endswith(ADDED_REFERENCE_SUFFIXES)}
     expected = _expected()
     for path in set(got) - set(expected):
         for suffix, value in ADDED_SUFFIXES.items():

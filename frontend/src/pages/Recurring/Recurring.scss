@@ -44,8 +44,10 @@
     display: flex;
     align-items: flex-start;
     gap: var(--space-3);
+    flex-wrap: wrap;
 
     @include m.desktop {
+      flex-wrap: nowrap;
       align-self: stretch;
     }
   }
@@ -68,17 +70,58 @@
 
   &__plan-text {
     display: grid;
-    flex: 1 1 auto;
+    flex: 1 1 0;
     gap: var(--space-1);
     min-width: 0;
   }
 
   // The standard card-title type: sentence case, medium weight; the rest is muted meta.
   &__plan-title {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    align-self: start;
     overflow-wrap: anywhere;
     font-size: var(--font-size-md);
     font-weight: var(--font-weight-medium);
     color: var(--color-fg);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  // The "open this plan" cue: a quiet chevron after the title.
+  &__plan-chevron {
+    flex: none;
+    width: var(--space-4);
+    height: var(--space-4);
+    color: var(--color-muted);
+  }
+
+  // "N to confirm" and the status, side by side and never wrapping apart.
+  &__plan-chips {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-1) var(--space-2);
+    // Padding, not margin: a full-width row plus a margin ran 44px past the card.
+    padding-left: calc(var(--space-7) + var(--space-3));
+
+    @include m.desktop {
+      padding-left: 0;
+      flex: none;
+      justify-content: flex-end;
+      align-self: center;
+      margin-left: 0;
+    }
+  }
+
+  &__plan-confirm {
+    text-decoration: none;
   }
 
   // The account is a quiet second line: one line, ellipsis for long names.

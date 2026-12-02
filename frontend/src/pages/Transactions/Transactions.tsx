@@ -1,4 +1,4 @@
-import { ArrowDownUp, Pencil, Plus, Search, SlidersHorizontal, Tag, Upload } from "lucide-react";
+import { ArrowDownUp, Check, Pencil, Plus, Search, SlidersHorizontal, Tag, Upload } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Button } from "../../components/Button";
@@ -34,11 +34,14 @@ import { depositsById } from "../CurrencyConversions/matching";
 import { RateChip, RateSheet, TrailChip, TrailSheet } from "./RateChip";
 import type { TrailKind } from "../../lib/journey-types";
 import { AutoBadge, EstChip, useEstimateQueue } from "./EstChip";
+import { ToConfirmChip } from "../CurrencyConversions/AutoBadge";
 import { ReminderCard } from "../../components/ReminderCard";
 import { SettleSheet } from "../../components/SettleSheet";
+import { ConfirmEstimate } from "../../components/ConfirmEstimate";
+import { EstimateBanner, ReviewSkipButton, useConfirmReviewed } from "../../components/EstimateBanner";
 import { useShellStatus } from "../../lib/shell";
 import { useDebouncedValue } from "../../lib/useDebouncedValue";
-import { useIsPhone } from "../../lib/useMediaQuery";
+import { useIsPhoneList } from "../../lib/useMediaQuery";
 import { usePersistentState } from "../../lib/usePersistentState";
 import { formatPrice, formatQuantity, num } from "./numbers";
 import { PhoneTransactions } from "./PhoneTransactions";
@@ -162,7 +165,7 @@ function NetCell({ row, currency }: { row: TransactionOut; currency: "EUR" | "US
 }
 
 export function Transactions() {
-  const isPhone = useIsPhone();
+  const isPhone = useIsPhoneList();
   const { toast } = useToast();
   const { currency } = usePrefs();
   const [f, setF] = usePersistentState<FilterState>("transactions.filters", DEFAULT_FILTERS, isFilterState);
@@ -225,6 +228,14 @@ export function Transactions() {
   const fxPool = useFxPool();
   const fxConversions = useFxConversions();
   const est = useEstimateQueue();
+  const reviewer = useConfirmReviewed();
+  const reviewing = (r: TransactionOut) => r.plan_run_open || r.is_estimate;
+  // Owner 2026-12-02: Review opens the +/- sheet; a row the sheet does not take (a deposit) opens the form.
+  const review = (r: TransactionOut) => {
+    if (!(reviewing(r) && est.open(r.id))) setEditing(r);
+  };
+  // Saving an edit of an estimate does not confirm it: offer that once, with the saved figures.
+  const [offerConfirm, setOfferConfirm] = useState<number | null>(null);
   const depositMap = useMemo(() => depositsById(fxPool.data?.deposits ?? []), [fxPool.data]);
   const [rateFor, setRateFor] = useState<DepositMatch | null>(null);
   // `?trail=buy-123` opens that row's trail (links from the Holding page, Data Health, the cash-out flow).
@@ -269,7 +280,7 @@ export function Transactions() {
   const editingId = editing && editing !== "new" ? editing.id : null;
   useEffect(() => {
     if (editingId === null || editSeen === null || String(editingId) !== editSeen) return;
-    document.querySelector(`[aria-label="Edit transaction ${editingId}"]`)?.scrollIntoView?.({ block: "center" });
+    document.querySelector(`[data-row-action="${editingId}"]`)?.scrollIntoView?.({ block: "center" });
   }, [editingId, editSeen]);
 
   const closeForm = () => {
@@ -286,7 +297,15 @@ export function Transactions() {
     if (editing === "new") {
       create.mutate(body, { onSuccess: (r) => done("Saved", r.warnings) });
     } else if (editing) {
-      update.mutate({ id: editing.id, body }, { onSuccess: (r) => done("Updated", r.warnings) });
+      const reviewing = editing.plan_run_open || editing.is_estimate;
+      const editedId = editing.id;
+      update.mutate(
+        { id: editedId, body },
+        {
+          // Under review, Confirm saves the edited figures and then confirms them: one decision.
+          onSuccess: (r) => (reviewing ? reviewer.confirm("transaction", editedId, closeForm) : done("Updated", r.warnings)),
+        },
+      );
     }
   };
 
@@ -318,12 +337,14 @@ export function Transactions() {
       cell: (r) => {
         const match = depositMap.get(r.id);
         return (
-          <span className="transactions-page__kind-cell">
+          <span className={reviewing(r) ? "transactions-page__kind-cell transactions-page__kind-cell--review" : "transactions-page__kind-cell"}>
             <span className={`transactions-page__kind transactions-page__kind--${r.kind}`}>{KIND_LABEL[r.kind] ?? r.kind}</span>
-            {match && <RateChip match={match} onOpen={setRateFor} />}
-            {!match && trailKindOf(r) && <TrailChip kind={trailKindOf(r)!} onOpen={() => setTrailFor({ kind: trailKindOf(r)!, id: r.id })} />}
-            {r.is_auto && <AutoBadge planName={r.plan_name} />}
+            {/* An unreviewed estimate leads with its chip and leaves the rate, trail and Auto chips out: one line. */}
             {r.is_estimate && <EstChip onOpen={() => est.open(r.id)} />}
+            {r.plan_run_open && !r.is_estimate && <ToConfirmChip />}
+            {!reviewing(r) && match && <RateChip match={match} onOpen={setRateFor} />}
+            {!reviewing(r) && !match && trailKindOf(r) && <TrailChip kind={trailKindOf(r)!} onOpen={() => setTrailFor({ kind: trailKindOf(r)!, id: r.id })} />}
+            {r.is_auto && !reviewing(r) && <AutoBadge planName={r.plan_name} />}
           </span>
         );
       },
@@ -360,7 +381,13 @@ export function Transactions() {
               <Tag aria-hidden />
             </Link>
           )}
-          <IconButton label={`Edit transaction ${r.id}`} size="sm" icon={<Pencil aria-hidden />} onClick={() => setEditing(r)} />
+          <IconButton
+            label={reviewing(r) ? "Review" : `Edit transaction ${r.id}`}
+            data-row-action={r.id}
+            size="sm"
+            icon={r.plan_run_open || r.is_estimate ? <Check aria-hidden /> : <Pencil aria-hidden />}
+            onClick={() => review(r)}
+          />
         </span>
       ),
     },
@@ -380,11 +407,18 @@ export function Transactions() {
       key={editing === "new" ? "new" : editing.id}
       row={editing === "new" ? null : editing}
       accounts={accounts}
-      busy={create.isPending || update.isPending}
+      busy={create.isPending || update.isPending || reviewer.pending}
       serverError={editing === "new" ? create.error : update.error}
       onSubmit={save}
       onCancel={closeForm}
       onDelete={editing === "new" ? undefined : () => setDeleting(editing)}
+      reviewing={editing !== "new" && (editing.plan_run_open || editing.is_estimate)}
+      banner={editing !== "new" && (editing.plan_run_open || editing.is_estimate) ? <EstimateBanner planName={editing.plan_name} importTo="/import" /> : undefined}
+      skip={
+        editing !== "new" && (editing.plan_run_open || editing.is_estimate) ? (
+          <ReviewSkipButton planId={editing.plan_id ?? null} dueDate={editing.plan_due_date ?? null} onDone={closeForm} />
+        ) : undefined
+      }
     />
   );
   const formTitle = editing === "new" ? "Add transaction" : "Edit transaction";
@@ -478,10 +512,9 @@ export function Transactions() {
         kindLabel={(k) => KIND_LABEL[k] ?? k}
         monthLabel={monthLabel}
         trailKindOf={trailKindOf}
-        onEdit={setEditing}
+        onEdit={review}
         onOpenRate={setRateFor}
         onOpenTrail={(kind, id) => setTrailFor({ kind, id })}
-        onOpenEst={est.open}
       />
     );
   } else if (f.sort === "date") {
@@ -610,6 +643,8 @@ export function Transactions() {
             {form}
           </Dialog>
         ))}
+
+      <ConfirmEstimate target={offerConfirm === null ? null : { rowType: "transaction", id: offerConfirm }} onClose={() => setOfferConfirm(null)} />
 
       <TrailSheet target={trailFor} onClose={() => setTrailFor(null)} />
 

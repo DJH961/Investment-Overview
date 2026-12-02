@@ -10,6 +10,7 @@ import { formatMoney } from "../../lib/format";
 import { useAccounts } from "../../lib/queries/accounts";
 import { useInstruments } from "../../lib/queries/instruments";
 import { useSavePlan, type PlanKind, type RecurringPlanInput } from "../../lib/queries/recurring";
+import { formatEtTime } from "./planFormat";
 
 export const KIND_LABEL: Record<PlanKind, string> = {
   conversion: "Currency conversion (EUR to USD)",
@@ -57,6 +58,8 @@ export interface PlanFormProps {
   /** The surrounding wizard renders the buttons (a footer that stays visible) and submits this form by id. */
   hideActions?: boolean;
   formId?: string;
+  /** Edit: the time learned from confirmed fills ("HH:MM", New York), named in the buy-time hint. */
+  learnedBuyTime?: string | null;
   saveLabel?: string;
   skipLabel?: string;
   /** The deposit these buys are paid from (dollars): shows "Total $X of $Y" under the holdings. */
@@ -72,7 +75,7 @@ export interface PlanFormProps {
 }
 
 /** One form for the three plan kinds (the setup flow and the edit sheet both use it). */
-export function PlanForm({ kind, id, initial, hideKind, hideActions, formId, depositTotal, onCadenceChange, onTotalChange, onDirty, saveLabel = "Save plan", skipLabel, onSaved, onSkip }: PlanFormProps) {
+export function PlanForm({ kind, id, initial, hideKind, hideActions, formId, learnedBuyTime, depositTotal, onCadenceChange, onTotalChange, onDirty, saveLabel = "Save plan", skipLabel, onSaved, onSkip }: PlanFormProps) {
   const accounts = useAccounts();
   const instruments = useInstruments();
   const save = useSavePlan();
@@ -96,6 +99,9 @@ export function PlanForm({ kind, id, initial, hideKind, hideActions, formId, dep
   const [currency, setCurrency] = useState<"EUR" | "USD">(initial?.currency === "USD" ? "USD" : "EUR");
   const [provider, setProvider] = useState<string>(initial?.provider ?? "revolut");
   const [fee, setFee] = useState(plain(initial?.expected_fee));
+  // Owner 2026-12-02: nearly every conversion keeps some dollars in the USD account.
+  const [kept, setKept] = useState(plain(initial?.expected_kept_usd));
+  const [buyTime, setBuyTime] = useState(initial?.buy_time ?? "");
   const [error, setError] = useState<string | null>(null);
   /** Any holding edit: tells the setup flow the user has taken over this form. */
   const editLegs = (next: LegDraft[]) => {
@@ -156,6 +162,8 @@ export function PlanForm({ kind, id, initial, hideKind, hideActions, formId, dep
       currency: kind === "conversion" ? currency : null,
       provider: kind === "conversion" ? (provider as RecurringPlanInput["provider"]) : null,
       expected_fee: kind === "conversion" && fee !== "" ? fee : null,
+      expected_kept_usd: kind === "conversion" && kept !== "" ? kept : null,
+      buy_time: kind === "buy" && buyTime !== "" ? buyTime : null,
     };
     save.mutate(
       { id, body },
@@ -209,6 +217,9 @@ export function PlanForm({ kind, id, initial, hideKind, hideActions, formId, dep
           </Field>
           <Field label="Expected fee (EUR)" hint="Leave empty to use your last conversion's fee with this provider.">
             {(c) => <Input id={c.id} inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} />}
+          </Field>
+          <Field label="Kept in your USD account (USD)" hint="Dollars each run keeps in the USD account instead of sending them on to the broker. Leave empty for none.">
+            {(c) => <Input id={c.id} inputMode="decimal" value={kept} onChange={(e) => setKept(e.target.value)} />}
           </Field>
         </>
       )}
@@ -309,6 +320,18 @@ export function PlanForm({ kind, id, initial, hideKind, hideActions, formId, dep
       {unit === "months" && (
         <Field label="Day of month" hint="Clamped to the month's last day (31 gives 30 April).">
           {(c) => <Input id={c.id} type="number" min={1} max={31} value={anchor} onChange={(e) => setAnchor(e.target.value)} />}
+        </Field>
+      )}
+      {kind === "buy" && (
+        <Field
+          label="Usually executes around (New York time)"
+          hint={
+            learnedBuyTime
+              ? `Estimates use the price at this time. Empty: ${formatEtTime(learnedBuyTime)}, learned from your confirmed buys.`
+              : "Estimates use the price at this time. Empty: the day's close (learned from your confirmed buys once there are three)."
+          }
+        >
+          {(c) => <Input id={c.id} type="time" min="09:30" max="15:59" value={buyTime} onChange={(e) => setBuyTime(e.target.value)} />}
         </Field>
       )}
       <div className="recurring-page__form-row">

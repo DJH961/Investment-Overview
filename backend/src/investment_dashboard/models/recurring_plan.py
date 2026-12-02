@@ -19,6 +19,7 @@ from sqlalchemy import (
     Integer,
     Numeric,
     String,
+    UniqueConstraint,
     func,
     text,
 )
@@ -66,6 +67,31 @@ class RecurringPlan(Base):
     currency: Mapped[str | None] = mapped_column(String(3))
     provider: Mapped[str | None] = mapped_column(String(16))
     expected_fee: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    #: 7.5.0 conversion plans: USD each run keeps in the USD account (``NULL`` = none).
+    expected_kept_usd: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    #: 7.5.0 buy plans: the time of day (ET, ``HH:MM``) the broker usually executes, typed by
+    #: the owner; wins over ``learned_buy_time``. ``NULL`` = price at the close.
+    buy_time: Mapped[str | None] = mapped_column(String(5))
+    #: Learned from confirmed fills against 1-minute bars (>= 3 fills); ``NULL`` until then.
+    learned_buy_time: Mapped[str | None] = mapped_column(String(5))
+    #: How many confirmed fills the last learning attempt saw (a retry waits for more).
+    learned_fills: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=False), server_default=func.current_timestamp(), nullable=False
+    )
+
+
+class RecurringSkip(Base):
+    """A run the owner marked as not happened (7.5.0): the generator never writes that due date."""
+
+    __tablename__ = "recurring_skips"
+    __table_args__ = (UniqueConstraint("plan_id", "due_date", name="uq_recurring_skips_plan_due"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    plan_id: Mapped[int] = mapped_column(
+        ForeignKey("recurring_plans.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    due_date: Mapped[date] = mapped_column(Date, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=False), server_default=func.current_timestamp(), nullable=False
     )
