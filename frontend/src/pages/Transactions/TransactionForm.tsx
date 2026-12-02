@@ -72,7 +72,7 @@ function initial(row: TransactionOut | null, accounts: SelectOption[]): FormStat
     description: row?.description ?? "",
     // A new cash move, or a plan's estimate under review (owner 2026-12-02), defaults to booking
     // the fund leg; the server adds one only where none exists. A plain edit leaves legs alone.
-    route: !row || row.is_estimate === true,
+    route: !row || row.is_estimate === true || row.plan_run_open === true,
   };
 }
 

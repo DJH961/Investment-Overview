@@ -1,6 +1,7 @@
-import { Ban, Clock } from "lucide-react";
+import { Ban, Clock, Upload } from "lucide-react";
+import type { To } from "react-router";
 import { useSettle, type EstimateRow } from "../../lib/queries/recurring";
-import { Button } from "../Button";
+import { Button, LinkButton } from "../Button";
 import { useSkipWithUndo } from "../SkipRun/useSkipWithUndo";
 import { useToast } from "../Toast";
 import "./EstimateBanner.scss";
@@ -8,6 +9,9 @@ import "./EstimateBanner.scss";
 export interface EstimateBannerProps {
   /** The plan's label ("Buy plan, every month"): the one line names it. */
   planName?: string | null;
+  /** Where the broker's file is imported: shows an import button on the banner. */
+  importTo?: To;
+  importLabel?: string;
 }
 
 /** "Your monthly buy plan" as the banner sentence. */
@@ -21,11 +25,18 @@ export function estimatedBy(planName: string | null | undefined): string {
  * The top of an entry opened for review: one line saying who added it and to check the figures.
  * The decision sits in the form's footer: Skip on the left, Cancel and Confirm on the right.
  */
-export function EstimateBanner({ planName }: EstimateBannerProps) {
+export function EstimateBanner({ planName, importTo, importLabel = "Import file" }: EstimateBannerProps) {
   return (
-    <p className="estimate-banner">
-      <Clock aria-hidden /> {estimatedBy(planName)}
-    </p>
+    <div className="estimate-banner">
+      <Clock aria-hidden />
+      <p className="estimate-banner__text">{estimatedBy(planName)}</p>
+      {/* Owner 2026-12-02: the real figures are often in the broker's file, one tap away. */}
+      {importTo && (
+        <LinkButton size="sm" variant="secondary" className="estimate-banner__import" to={importTo} leftIcon={<Upload aria-hidden />}>
+          {importLabel}
+        </LinkButton>
+      )}
+    </div>
   );
 }
 

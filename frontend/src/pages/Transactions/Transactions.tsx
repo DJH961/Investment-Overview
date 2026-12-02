@@ -409,7 +409,7 @@ export function Transactions() {
       onCancel={closeForm}
       onDelete={editing === "new" ? undefined : () => setDeleting(editing)}
       reviewing={editing !== "new" && (editing.plan_run_open || editing.is_estimate)}
-      banner={editing !== "new" && (editing.plan_run_open || editing.is_estimate) ? <EstimateBanner planName={editing.plan_name} /> : undefined}
+      banner={editing !== "new" && (editing.plan_run_open || editing.is_estimate) ? <EstimateBanner planName={editing.plan_name} importTo="/import" /> : undefined}
       skip={
         editing !== "new" && (editing.plan_run_open || editing.is_estimate) ? (
           <ReviewSkipButton planId={editing.plan_id ?? null} dueDate={editing.plan_due_date ?? null} onDone={closeForm} />

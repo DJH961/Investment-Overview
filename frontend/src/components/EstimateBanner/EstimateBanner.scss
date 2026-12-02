@@ -17,6 +17,16 @@
     height: var(--space-4);
   }
 
+  &__text {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+
+  &__import {
+    flex: none;
+  }
+
   // The footer's Skip sits on the left, away from Cancel / Confirm.
   // Its icon matches the other row/footer icons, never louder than Confirm.
   &__skip {

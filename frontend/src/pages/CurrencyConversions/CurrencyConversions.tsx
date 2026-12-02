@@ -332,7 +332,9 @@ export function ConversionDialog({ open, onOpenChange, editing, prefill }: Conve
       }
     >
       <form id="conversion-form" className="conversion-form" onSubmit={submit} noValidate>
-        {editing?.is_estimate && <EstimateBanner planName={editing.plan_name} />}
+        {editing?.is_estimate && (
+          <EstimateBanner planName={editing.plan_name} importTo={{ pathname: "/import", hash: "#wise-statement" }} importLabel="Import statement" />
+        )}
         {!editing && (
           <div className="conversion-form__mode">
             <span className="conversion-form__mode-label">Direction</span>
