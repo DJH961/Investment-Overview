@@ -39,6 +39,11 @@ async def startup(app: FastAPI) -> None:
         scheduler = Scheduler()
         state.scheduler = scheduler
         state.scheduler_task = asyncio.create_task(scheduler.run(), name="inv-scheduler")
+        from investment_dashboard.services import extended_hours_probe_service  # noqa: PLC0415
+
+        state.probe_task = asyncio.create_task(
+            extended_hours_probe_service.run_loop(), name="inv-extended-probe"
+        )
     state.server_runtime_started = True
 
 
@@ -47,7 +52,10 @@ async def shutdown(app: FastAPI) -> None:
     task = getattr(state, "scheduler_task", None)
     state.scheduler_task = None
     state.server_runtime_started = False
-    if task is not None:
-        task.cancel()
-        with contextlib.suppress(asyncio.CancelledError, Exception):
-            await task
+    probe_task = getattr(state, "probe_task", None)
+    state.probe_task = None
+    for running in (task, probe_task):
+        if running is not None:
+            running.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await running

@@ -13,6 +13,7 @@ from investment_dashboard.api.schemas.diagnostics import (
     DiagnosticsOut,
     DiagnosticsStatusOut,
     DismissOut,
+    ExtendedHoursProbeOut,
     ShareCountsIn,
     ShareCountsOut,
 )
@@ -20,6 +21,7 @@ from investment_dashboard.readmodels import diagnostics as diagnostics_rm
 from investment_dashboard.services import (
     broker_share_counts_service,
     diagnostics_service,
+    extended_hours_probe_service,
     runtime_status,
     support_bundle,
 )
@@ -82,3 +84,20 @@ def put_share_counts(body: ShareCountsIn, session: SessionDep) -> dict[str, Any]
     """Replace the typed share counts; Data Health compares them with the ledger."""
     entries = [(c.account_id, c.instrument_id, Decimal(c.shares)) for c in body.counts]
     return _share_counts_out(broker_share_counts_service.replace(session, entries))
+
+
+@router.get("/extended-hours", response_model=ExtendedHoursProbeOut)
+def get_extended_hours(session: SessionDep) -> dict[str, Any]:
+    """What Yahoo serves outside the regular session: latest run + per-phase matrix."""
+    return extended_hours_probe_service.view(session)
+
+
+@router.post(
+    "/extended-hours/run",
+    response_model=ExtendedHoursProbeOut,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+def run_extended_hours(session: SessionDep) -> dict[str, Any]:
+    """Start a probe run now (background; at most once a minute); poll the GET."""
+    extended_hours_probe_service.start_manual_run()
+    return extended_hours_probe_service.view(session)

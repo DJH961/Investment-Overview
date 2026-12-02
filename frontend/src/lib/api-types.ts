@@ -562,6 +562,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/diagnostics/extended-hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Extended Hours
+         * @description What Yahoo serves outside the regular session: latest run + per-phase matrix.
+         */
+        get: operations["get_extended_hours_api_diagnostics_extended_hours_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/diagnostics/extended-hours/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Extended Hours
+         * @description Start a probe run now (background; at most once a minute); poll the GET.
+         */
+        post: operations["run_extended_hours_api_diagnostics_extended_hours_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/diagnostics/problems/dismiss-all": {
         parameters: {
             query?: never;
@@ -4867,6 +4907,108 @@ export interface components {
             groups: components["schemas"]["ReminderGroupOut"][];
             /** Rows */
             rows: components["schemas"]["EstimateOut"][];
+        };
+        /**
+         * ExtendedCell
+         * @description What Yahoo gave for one symbol in one session phase (last 8 days).
+         */
+        ExtendedCell: {
+            /**
+             * Bars Latest
+             * @description Bars of this phase in the latest run's 2-day window.
+             */
+            bars_latest: number;
+            /** Last Time */
+            last_time: string | null;
+            /** Price */
+            price: string | null;
+            /** Seen */
+            seen: boolean;
+            /**
+             * Source
+             * @description bar (a 5-minute bar) or quote (an info field).
+             */
+            source: string | null;
+        };
+        /**
+         * ExtendedHoursProbeOut
+         * @description Latest probe run plus the per-symbol x per-phase matrix.
+         */
+        ExtendedHoursProbeOut: {
+            /** Current Phase */
+            current_phase: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Interval Minutes */
+            interval_minutes: number;
+            /** Keep Days */
+            keep_days: number;
+            /** Last Run At */
+            last_run_at: string | null;
+            /** Last Run Ms */
+            last_run_ms: number | null;
+            /** Last Run Phase */
+            last_run_phase: string | null;
+            /** Last Run Trigger */
+            last_run_trigger: string | null;
+            /** Phases */
+            phases: string[];
+            /** Rows */
+            rows: components["schemas"]["ExtendedSymbolRow"][];
+            /** Running */
+            running: boolean;
+            /** Summary */
+            summary: {
+                [key: string]: components["schemas"]["ExtendedPhaseTally"];
+            };
+        };
+        /** ExtendedNewestBar */
+        ExtendedNewestBar: {
+            /** Close */
+            close: string;
+            /** Phase */
+            phase: string;
+            /** Time */
+            time: string;
+        };
+        /** ExtendedPhaseTally */
+        ExtendedPhaseTally: {
+            /** Probed */
+            probed: number;
+            /** Seen */
+            seen: number;
+        };
+        /** ExtendedSymbolRow */
+        ExtendedSymbolRow: {
+            /** Cells */
+            cells: {
+                [key: string]: components["schemas"]["ExtendedCell"];
+            };
+            /** Daily After Today */
+            daily_after_today: boolean | null;
+            /** Error */
+            error: string | null;
+            /** Fast Price */
+            fast_price: string | null;
+            /** Info */
+            info: {
+                [key: string]: string;
+            };
+            newest_bar: components["schemas"]["ExtendedNewestBar"] | null;
+            /** Newest Daily */
+            newest_daily: string | null;
+            /**
+             * Skipped
+             * @description "skipped: ..." when Yahoo has no extended hours.
+             */
+            skipped: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "held" | "extra" | "reference";
+            /** Symbol */
+            symbol: string;
         };
         /**
          * Freshness
@@ -11830,6 +11972,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiagnosticsOut"];
+                };
+            };
+        };
+    };
+    get_extended_hours_api_diagnostics_extended_hours_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtendedHoursProbeOut"];
+                };
+            };
+        };
+    };
+    run_extended_hours_api_diagnostics_extended_hours_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtendedHoursProbeOut"];
                 };
             };
         };

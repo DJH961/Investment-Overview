@@ -321,6 +321,43 @@ DEFS: tuple[SettingDef, ...] = (
         choices=("auto", "1m", "2m", "5m"),
     ),
     SettingDef(
+        "diagnostics.extended_probe_enabled",
+        SettingType.BOOL,
+        True,
+        "data_refresh",
+        "Extended-hours data probe",
+        help=(
+            "Checks on weekdays and Sunday evening which pre-market, after-hours and "
+            "overnight data Yahoo really serves for your holdings; the result is on the "
+            "Health tab. Diagnostics only: no price from it is ever used in your figures."
+        ),
+        since="7.5",
+    ),
+    SettingDef(
+        "diagnostics.extended_probe_minutes",
+        SettingType.INT,
+        15,
+        "data_refresh",
+        "Extended-hours probe: run every",
+        help="How often the probe asks Yahoo (minutes). SPY and QQQ are always included.",
+        min=_D(5),
+        max=_D(240),
+        unit="min",
+        since="7.5",
+    ),
+    SettingDef(
+        "diagnostics.extended_probe_symbols",
+        SettingType.SYMBOL_LIST,
+        (),
+        "data_refresh",
+        "Extended-hours probe: extra tickers",
+        help=(
+            "Tickers to probe on top of what you hold, comma-separated "
+            "(for example other funds you are considering)."
+        ),
+        since="7.5",
+    ),
+    SettingDef(
         "live_graphs_grid",
         SettingType.ENUM,
         "30m",
