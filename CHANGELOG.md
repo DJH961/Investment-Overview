@@ -57,6 +57,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The details chevron on wide conversion rows was squeezed to a sliver.
 - Confirming an estimated conversion with typed figures no longer wipes its kept dollars,
   its dollar fee or its currency pair.
+- Phone plan rows on Recurring no longer run 44 px past the card, and the conversion table
+  fits at 1280 px with the sidebar open (the ECB day drops the year the fold already shows).
 - Dev tooling only: fixture server `?show=` / `?hide=` / `?clean=1` switches for the brief,
   recap, tour, setup card and "to review" card; the shots tool is clean by default and gains
   `--show`, `--hide` and `--scroll-to`.
