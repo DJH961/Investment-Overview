@@ -95,7 +95,7 @@ def test_market_chip_countdown_is_a_visible_display_setting(
     schema = {f["key"]: f for f in api_client.get("/api/settings/schema").json()["fields"]}
     field = schema["display.market_chip_countdown"]
     assert (field["section"], field["level"], field["default"]) == ("display", "user", "hour")
-    assert field["choices"] == ["hour", "quarter", "countdown", "times"]
+    assert field["choices"] == ["hour", "quarter", "countdown", "times", "simple"]
     values = api_client.get("/api/settings/values").json()["values"]
     assert values["display.market_chip_countdown"]["value"] == "hour"
     for choice in field["choices"]:

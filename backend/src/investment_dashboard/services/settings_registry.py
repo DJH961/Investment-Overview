@@ -199,13 +199,14 @@ DEFS: tuple[SettingDef, ...] = (
         SettingType.ENUM,
         "hour",
         "display",
-        "Market chip countdown",
+        "Market status wording",
         help=(
-            "When the market chip, the top bar status line and the clock head count down "
-            '("Closes in 42 min") instead of naming a time ("Open until 4 PM"): '
-            "the last hour before a bell (default), the last 15 minutes, always, or never."
+            "How the market chip, the top bar status line and the clock head describe the "
+            'market. They count down ("Closed for 42 min") instead of naming a time '
+            '("Open until 4 PM") in the last hour before a bell (default), the last 15 '
+            'minutes, always or never; "Simple" says only Open or Closed.'
         ),
-        choices=("hour", "quarter", "countdown", "times"),
+        choices=("hour", "quarter", "countdown", "times", "simple"),
         since="7.4",
     ),
     SettingDef(

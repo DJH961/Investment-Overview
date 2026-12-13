@@ -1,12 +1,13 @@
 /**
  * The "Market chip countdown" display setting (`display.market_chip_countdown`): when the
- * market chip, the top bar status line and the clock head count down to a bell ("Closes in
- * 42 min") instead of naming a time ("Open until 4 PM"). Module level like the format prefs,
+ * market chip, the top bar status line and the clock head count down to a bell ("Closed for
+ * 42 min") instead of naming a time ("Open until 4 PM"), or ("simple") only say "Open" / "Closed".
+ * Module level like the format prefs,
  * so plain functions read it; `lib/displayPrefs.tsx` feeds it.
  */
-export type CountdownMode = "hour" | "quarter" | "countdown" | "times";
+export type CountdownMode = "hour" | "quarter" | "countdown" | "times" | "simple";
 
-export const COUNTDOWN_MODES: readonly CountdownMode[] = ["hour", "quarter", "countdown", "times"];
+export const COUNTDOWN_MODES: readonly CountdownMode[] = ["hour", "quarter", "countdown", "times", "simple"];
 
 const MINUTE = 60_000;
 
@@ -16,6 +17,7 @@ export const COUNTDOWN_WINDOWS: Record<CountdownMode, number> = {
   quarter: 15 * MINUTE,
   countdown: Number.POSITIVE_INFINITY,
   times: 0,
+  simple: 0,
 };
 
 let MODE: CountdownMode = "hour";

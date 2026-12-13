@@ -1,5 +1,5 @@
 import { formatTime, parseInstant } from "../../lib/format";
-import { countdownWindow } from "../../lib/countdownPref";
+import { countdownWindow, getCountdownMode } from "../../lib/countdownPref";
 import type { MarketPhase } from "../../lib/marketPhase";
 
 const MINUTE = 60_000;
@@ -34,8 +34,10 @@ function spanWord(ms: number): string {
  * - `brief`: the fallback when even "until" does not fit ("Closed · Mon"), the only
  *   variant with a "·";
  * - `word`: the state alone ("Open").
- * Under an hour to a bell it counts live ("Closes in 42 min" / "Opens in 42 min"); from the
- * bell until the server settles the close it says "Closing" (or "Opening").
+ * Every variant starts with the state, so the first word says where the market stands. Under
+ * an hour to a bell it counts live ("Open for 42 min" / "Closed for 42 min"); from the bell
+ * until the server settles the close it says "Closing" (or "Opening"). The "simple" setting
+ * says only "Open" or "Closed".
  */
 export interface StateWording {
   full: string;
@@ -55,20 +57,26 @@ export interface WordingInput {
   target: string | null;
   now: Date;
   timeZone?: string;
-  /** Counts down within this long of the bell (default: the "Market chip countdown" setting). */
+  /** Counts down within this long of the bell (default: the "Market status wording" setting). */
   countdownMs?: number;
+  /** Only "Open" / "Closed" (default: the setting's "simple" choice). */
+  simple?: boolean;
   /** The extended session running now (from the server's phases); the chip names it instead of "Closed". */
   extended?: { label: string; endsAt: string } | null;
 }
 
 export function stateWording(o: WordingInput): StateWording {
   const all = (text: string): StateWording => ({ full: text, short: text, brief: text, word: text });
+  if (o.simple ?? getCountdownMode() === "simple") {
+    return all(o.phase === "opening" || (o.open && o.phase !== "closing") ? "Open" : "Closed");
+  }
   if (o.phase === "closing") return all("Closing");
   if (o.phase === "opening") return all("Opening");
   const at = o.target ? parseInstant(o.target).getTime() : Number.NaN;
   if (o.remaining == null || Number.isNaN(at)) return all(o.state);
   if (o.remaining <= (o.countdownMs ?? countdownWindow())) {
-    const text = `${o.open ? "Closes" : "Opens"} in ${spanWord(o.remaining)}`;
+    // State first (owner 2026-12-13): "Opens in" read as open at a glance.
+    const text = `${o.open ? "Open" : "Closed"} for ${spanWord(o.remaining)}`;
     return { full: text, short: text, brief: text, word: o.state };
   }
   if (o.extended && !o.open && o.state !== "Holiday") {

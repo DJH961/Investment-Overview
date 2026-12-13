@@ -312,7 +312,7 @@ function dayKey(ms: number, timeZone?: string): string {
  * - a bell just rang: "The closing bell has rung" / "Bell! Closing time";
  * - still settling the close / waiting for the first tick;
  * - open: "Until the closing bell";
- * - closed: under an hour "Until the opening bell", the next morning "Opens in 17 h",
+ * - closed: under an hour "Until the opening bell", the next morning "Closed until 9:30 AM",
  *   further off (a weekend, a holiday) "See you Mon 15:30" (the owner's zone).
  */
 export function clockLabel(o: {
