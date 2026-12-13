@@ -52,4 +52,4 @@ def get_many(session: Session, keys: list[str]) -> dict[str, str | None]:
     if not keys:
         return {}
     rows = session.execute(select(AppConfig.key, AppConfig.value).where(AppConfig.key.in_(keys)))
-    return dict(rows.tuples().all())
+    return {key: value for key, value in rows}

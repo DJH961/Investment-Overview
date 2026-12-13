@@ -188,6 +188,12 @@ def _freeze_clock() -> Callable[[], None]:
         def today(cls) -> _dt.date:  # type: ignore[override]
             return FROZEN_NOW.date()
 
+        # FastAPI >= 0.16x builds response models lazily, after the clock is frozen, so a
+        # schema module's ``date`` annotation resolves to this class: validate it as a date.
+        @classmethod
+        def __get_pydantic_core_schema__(cls, _source: Any, handler: Any) -> Any:
+            return handler.generate_schema(_REAL_DATE)
+
     class FrozenDatetime(_REAL_DATETIME, metaclass=_DatetimeMeta):
         @classmethod
         def now(cls, tz: _dt.tzinfo | None = None) -> _dt.datetime:  # type: ignore[override]
@@ -202,6 +208,10 @@ def _freeze_clock() -> Callable[[], None]:
         @classmethod
         def today(cls) -> _dt.datetime:  # type: ignore[override]
             return FROZEN_NOW.replace(tzinfo=None)
+
+        @classmethod
+        def __get_pydantic_core_schema__(cls, _source: Any, handler: Any) -> Any:
+            return handler.generate_schema(_REAL_DATETIME)
 
     patched: list[tuple[Any, str, Any]] = []
     for name, module in list(sys.modules.items()):
@@ -555,7 +565,8 @@ def seed_full(session: Any) -> None:
     def legs(day: _dt.date, native: Decimal, currency: str) -> dict[str, Decimal]:
         # P19: only the native amount is stored; EUR/USD are derived when read.
         del day, currency
-        return {"net_native": native}
+        # A sub-cent buy is 0, never -0 (a float -0.0 prints "-0.000000" on newer SQLCipher).
+        return {"net_native": native.copy_abs() if native == 0 else native}
 
     rows: list[Transaction] = []
 

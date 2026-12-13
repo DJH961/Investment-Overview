@@ -99,14 +99,14 @@ def upsert(
     session: Session,
     instrument_id: int,
     *,
-    category: str | None | _Sentinel = ...,  # type: ignore[assignment]
+    category: str | _Sentinel | None = ...,  # type: ignore[assignment]
     active: bool | _Sentinel = ...,  # type: ignore[assignment]
-    name_override: str | None | _Sentinel = ...,  # type: ignore[assignment]
-    asset_class_override: str | None | _Sentinel = ...,  # type: ignore[assignment]
-    expense_ratio_override: Decimal | None | _Sentinel = ...,  # type: ignore[assignment]
-    provider_symbol: str | None | _Sentinel = ...,  # type: ignore[assignment]
-    pricing_mode: str | None | _Sentinel = ...,  # type: ignore[assignment]
-    intraday_twin: str | None | _Sentinel = ...,  # type: ignore[assignment]
+    name_override: str | _Sentinel | None = ...,  # type: ignore[assignment]
+    asset_class_override: str | _Sentinel | None = ...,  # type: ignore[assignment]
+    expense_ratio_override: Decimal | _Sentinel | None = ...,  # type: ignore[assignment]
+    provider_symbol: str | _Sentinel | None = ...,  # type: ignore[assignment]
+    pricing_mode: str | _Sentinel | None = ...,  # type: ignore[assignment]
+    intraday_twin: str | _Sentinel | None = ...,  # type: ignore[assignment]
 ) -> InstrumentOverride:
     """Insert-or-update the override for ``instrument_id``.
 
