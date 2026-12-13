@@ -328,7 +328,11 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    padding-bottom: var(--space-1);
+    // Even rhythm: the same space above the title, between the title row and the
+    // status line, and below the status line (it used to hug the top edge).
+    row-gap: var(--space-2);
+    padding-top: calc(var(--safe-top) + var(--space-2));
+    padding-bottom: var(--space-2);
 
     .top-bar__actions {
       grid-column: 2;
