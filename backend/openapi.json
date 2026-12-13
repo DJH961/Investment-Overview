@@ -30136,13 +30136,13 @@
         "operationId": "get_logs_api_maintenance_logs_get",
         "parameters": [
           {
-            "description": "'main' or an activity subject.",
+            "description": "'main', 'warnings' or an activity subject.",
             "in": "query",
             "name": "source",
             "required": false,
             "schema": {
               "default": "main",
-              "description": "'main' or an activity subject.",
+              "description": "'main', 'warnings' or an activity subject.",
               "title": "Source",
               "type": "string"
             }

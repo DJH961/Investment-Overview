@@ -136,6 +136,34 @@ cd /opt/investments && docker compose exec app tail -n 50 /data/logs/activity/au
 
 Failed logins only: `docker compose exec app grep FAILED /data/logs/activity/auth.log`.
 
+### Main and warnings logs
+
+Two more files sit in `/data/logs/`. Where to look for a problem from days or weeks
+ago: **`warnings.log` first**, then the activity file for its subject.
+
+| File | What is in it | Kept |
+| --- | --- | --- |
+| `dashboard.log` | everything at the current log level (Settings → System → Log detail), from every part of the app | rolls over at 10 MB; the last 10 rolled files are kept gzipped as `dashboard.log.1.gz` (newest) .. `dashboard.log.10.gz`. Weeks at INFO, fewer days at DEBUG |
+| `warnings.log` | every WARNING and ERROR from every part of the app, including modules that have no activity file | rolls over at midnight UTC as `warnings.log.YYYY-MM-DD.gz`; **90 days**. At most 2 MB a day: in a warning storm one line notes the cut and the rest of that day is only in `dashboard.log` |
+
+**Disk budget** (defaults): `dashboard.log` about 10 MB active + 10 × 1.5 MB gzipped
+= about 25 MB; `warnings.log` normally a few MB, at most about 35 MB (90 capped days,
+gzipped). Together at most about **60 MB**, plus the activity files above (plain
+text, 90 days). Health & Repair → Logs shows both files (choose **Warnings and
+errors**); right after a rollover it also reads the newest rolled file.
+
+Gzipped files are read with `zcat`/`zgrep`:
+
+```bash
+cd /opt/investments && docker compose exec app sh -c 'zgrep -h "ERROR" /data/logs/warnings.log.*.gz | tail -n 50'
+```
+
+The sizes are set with `INV_DASHBOARD_LOG_MAX_BYTES`, `INV_DASHBOARD_LOG_BACKUP_COUNT`,
+`INV_DASHBOARD_WARNINGS_LOG_RETENTION_DAYS` and
+`INV_DASHBOARD_WARNINGS_LOG_MAX_BYTES_PER_DAY` in `app.env` (see
+`backend/.env.example`); the defaults need no entry. Plain `dashboard.log.1` ..
+`.5` files from before 7.5.1 are gzipped once at the first start.
+
 ## Restart
 
 - **Normal restart:** `ssh daniel@hetzner-djh-v1 'sudo reboot'`, or **Power → Reboot**

@@ -16,6 +16,12 @@ import { usePersistentState } from "../../lib/usePersistentState";
 
 const LEVELS: LogQuery["level"][] = ["DEBUG", "INFO", "WARNING", "ERROR"];
 
+function sourceLabel(source: string): string {
+  if (source === "main") return "Main server log";
+  if (source === "warnings") return "Warnings and errors (all modules)";
+  return source.replace(/_/g, " ");
+}
+
 export function LogsTab() {
   const [source, setSource] = usePersistentState<string>("diagnostics.logs.source", "main");
   const [level, setLevel] = usePersistentState<LogQuery["level"]>("diagnostics.logs.level", "INFO");
@@ -42,7 +48,7 @@ export function LogsTab() {
             {(c) => (
               <Select
                 id={c.id}
-                options={sources.map((s) => ({ value: s, label: s === "main" ? "Main server log" : s.replace(/_/g, " ") }))}
+                options={sources.map((s) => ({ value: s, label: sourceLabel(s) }))}
                 value={source}
                 onValueChange={setSource}
               />
