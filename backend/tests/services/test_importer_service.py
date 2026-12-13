@@ -206,6 +206,23 @@ class TestRowLevelReporting:
         assert len(result.errors) == 1
         assert result.errors[0].line is not None
 
+    def test_row_problems_are_logged_without_row_text(
+        self,
+        session: Session,
+        usd_account: int,
+        fx_seeded: None,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        content = _FIDELITY_HEADER + (
+            "01/06/2024,MERGER OF SOMETHING,FOO,Some merger,Cash,,,,,,0,0,01/06/2024\n"
+        )
+        import_csv(session, broker=Broker.FIDELITY, account_id=usd_account, content=content)
+        lines = [r for r in caplog.records if "import finished with problems" in r.getMessage()]
+        assert len(lines) == 1
+        assert lines[0].levelname == "WARNING"
+        assert "MERGER OF SOMETHING" in lines[0].getMessage()
+        assert "Some merger" not in lines[0].getMessage()  # raw row text stays out
+
     def test_eu_locale_amount_reported(
         self, session: Session, usd_account: int, fx_seeded: None
     ) -> None:

@@ -97,6 +97,18 @@ _QUIET_LOGGERS: dict[str, int] = {
     "bs4": logging.ERROR,
     "bs4.dammit": logging.ERROR,
     "charset_normalizer": logging.WARNING,
+    # HTTP client internals (connection, TLS, header and body-chunk DEBUG lines for
+    # every provider call) filled dashboard.log whenever the log level was DEBUG
+    # (the Settings log-level switch is persisted), rotating the file at 2 MB every
+    # 3-4 days and pushing out the real warnings. Nothing relies on them: the
+    # provider traffic the owner needs is narrated by ``adapters.pull_log`` and
+    # ``provider_status`` (symbols, provider, outcome) in market_data.log, and these
+    # loggers are not routed into any activity file. httpx's INFO "HTTP Request:"
+    # line is dropped too, it repeated what the pull log already says per call.
+    "httpcore": logging.WARNING,
+    "httpx": logging.WARNING,
+    "urllib3": logging.WARNING,
+    "hpack": logging.WARNING,
 }
 
 

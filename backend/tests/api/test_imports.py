@@ -112,6 +112,22 @@ def test_discard(api_client: TestClient, account_id: int) -> None:
     assert _count(api_client) == 0
 
 
+def test_rejected_upload_is_logged_with_its_reason(
+    api_client: TestClient, account_id: int, caplog: pytest.LogCaptureFixture
+) -> None:
+    res = api_client.post(
+        "/api/imports",
+        files={"file": ("secret-name.pdf", b"abc", "application/pdf")},
+        data={"account_id": "1"},
+    )
+    assert res.status_code == 422
+    lines = [r for r in caplog.records if r.getMessage().startswith("import upload rejected")]
+    assert len(lines) == 1
+    assert lines[0].name == "activity.imports"
+    assert "secret-name" not in lines[0].getMessage()
+    assert "pdf" in lines[0].getMessage()
+
+
 def test_bad_uploads_are_rejected(api_client: TestClient, account_id: int) -> None:
     # Account on "Detect from file": the Fidelity file finds the Fidelity account.
     no_account = _upload(api_client)

@@ -17,6 +17,7 @@ disagree with the figures the rest of the app shows.
 
 from __future__ import annotations
 
+import logging
 import time
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
@@ -1153,6 +1154,82 @@ def _check_memory() -> HealthItem | None:
     )
 
 
+#: Data Health item key (prefix) -> activity-log subject its change line goes to.
+_HEALTH_SUBJECTS: tuple[tuple[str, str], ...] = (
+    ("prices_", "market_data"),
+    ("fx_", "market_data"),
+    ("providers", "market_data"),
+    ("price_feed", "market_data"),
+    ("intraday_graph", "market_data"),
+    ("holding_intraday_graph", "market_data"),
+    ("position_value", "market_data"),
+    ("eod_steps", "market_data"),
+    ("missing_splits", "market_data"),
+    ("unmatched_ledger_splits", "market_data"),
+    ("backup", "backups"),
+    ("import_", "imports"),
+    ("share_counts", "imports"),
+)
+#: Last logged ``(severity, count, examples)`` per item key: a condition is logged when
+#: it appears or changes, not on every render/pull (the report is rebuilt on each
+#: page view, every 5 minutes for the nav badge).
+_logged_health: dict[str, tuple[str, int, tuple[str, ...]]] = {}
+
+
+def _health_subject(key: str) -> str:
+    for prefix, subject in _HEALTH_SUBJECTS:
+        if key.startswith(prefix):
+            return subject
+    return "system"
+
+
+def log_health_changes(items: list[HealthItem]) -> None:
+    """One log line when a Data Health item appears, changes or clears.
+
+    Everything the Data Health page shows as a problem must also be in the logs, or
+    the logs cannot be used to diagnose it (a money-market fund once showed as "no
+    price" with no log line anywhere). WARNING for a warning card, ERROR for an error
+    card; INFO when it clears. Records opt out of the in-app tracker (they would only
+    duplicate the card). Never raises: logging must not break a health read.
+    """
+    try:
+        for item in items:
+            state = (item.severity, item.count, item.examples)
+            before = _logged_health.get(item.key)
+            if item.ok:
+                if before is not None:
+                    del _logged_health[item.key]
+                    activity(_health_subject(item.key)).info(
+                        "Data Health cleared: %s (%s)",
+                        item.title,
+                        item.key,
+                        extra={"runtime_status_skip": True},
+                    )
+                continue
+            if before == state:
+                continue
+            _logged_health[item.key] = state
+            log = activity(_health_subject(item.key))
+            level = logging.ERROR if item.severity == "error" else logging.WARNING
+            log.log(
+                level,
+                "Data Health %s: %s (%s) count=%d examples=%s — %s",
+                item.severity,
+                item.title,
+                item.key,
+                item.count,
+                ", ".join(item.examples) or "-",
+                _first_sentence(item.detail),
+                extra={"runtime_status_skip": True},
+            )
+    except Exception:  # pragma: no cover - never break a health read
+        logging.getLogger(__name__).debug("health change logging failed", exc_info=True)
+
+
+def _first_sentence(text: str) -> str:
+    return text.split(". ", maxsplit=1)[0].rstrip(".") + "."
+
+
 def check_health(session: Session) -> HealthReport:
     """Run every read-only data-health probe and return one aggregate report.
 
@@ -1189,6 +1266,7 @@ def check_health(session: Session) -> HealthReport:
     memory = _check_memory()
     if memory is not None:
         items.append(memory)
+    log_health_changes(items)
     return HealthReport(items=tuple(items))
 
 
@@ -1205,6 +1283,7 @@ def quick_status(session: Session) -> tuple[str, int]:
         *_check_prices(session),
         _check_providers(),
     ]
+    log_health_changes(items)
     report = HealthReport(items=tuple(items))
     return report.worst_severity, report.problem_count
 
