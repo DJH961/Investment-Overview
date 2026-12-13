@@ -74,6 +74,9 @@ NAV_COOLDOWN_OFF_WINDOW = timedelta(minutes=30)
 #: Hard backstop on canary probes per Eastern day, so even an all-evening primary
 #: outage can't drip-spend more than this.
 NAV_MAX_PROBES_PER_DAY = 8
+#: The NAV wait reason once :data:`NAV_MAX_PROBES_PER_DAY` is spent. The missing-
+#: close log (:mod:`missing_close`) treats it as "the NAV window passed with no NAV".
+CANARY_CAP_REASON = "daily canary cap reached"
 
 
 #: Retry backoff after consecutive failed Tiingo calls for one symbol/probe key:
@@ -348,7 +351,7 @@ def _decide_nav_canary(
     if not manual and now_et.time() < first_probe_time(earliest_habit):
         return NavDecision(NavAction.WAIT, (), "before first-probe time")
     if canary_count_today >= NAV_MAX_PROBES_PER_DAY:
-        return NavDecision(NavAction.WAIT, (), "daily canary cap reached")
+        return NavDecision(NavAction.WAIT, (), CANARY_CAP_REASON)
     if not manual:
         cooldown = nav_cooldown_for(now_et.time())
         if last_canary_at is not None and (now_utc - last_canary_at) < cooldown:
