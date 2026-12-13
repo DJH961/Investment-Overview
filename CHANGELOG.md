@@ -69,7 +69,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   backups; together about 60 MB of disk.
 - The extended-hours probe now sees overnight prices: it asks Yahoo for its overnight quote
   (`overnightPrice=true`, which yfinance never sends) and, with a Tiingo key, Tiingo's
-  around-the-clock feed (own cap: 6 an hour, 100 a day, within the free plan). Overnight it
+  around-the-clock feed (its own cap of 6 an hour and 100 a day, and every request counts
+  against the shared Tiingo budget shown on the Tiingo usage card). Overnight it
   samples Yahoo every 5 minutes and records a test overnight line, checked against Tiingo's
   bars once a night. The Health card shows which source delivered, and every run writes each
   provider's prices per symbol to the market_data log, plus a summary after each night.

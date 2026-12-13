@@ -262,6 +262,36 @@ def test_tiingo_is_not_asked_without_a_token_or_in_the_regular_session(
     assert feed.calls == []
 
 
+def test_probe_calls_count_against_the_shared_tiingo_budget(
+    api_client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The account allowance is real, whoever spends it (owner 2026-12-13)."""
+    from investment_dashboard.services import tiingo_usage_service
+
+    with ledger_session_scope() as s:
+        seed_ledger(s)
+    now = et(9, 2, 20)
+    before = tiingo_usage_service.usage(now=now)["hour_used"]
+    feed = FakeTiingo(et(9, 2, 14))
+    svc.run_once(fetch=_night_fetch(et(9, 2, 15)), now=now, tiingo_fetch=feed, resolve_token=_token)
+    assert len(feed.calls) == 1
+    assert tiingo_usage_service.usage(now=now)["hour_used"] == before + 1
+
+    # Shared budget spent elsewhere: the probe stops asking Tiingo and says why, once.
+    left = tiingo_usage_service.usage(now=now)["remaining"]
+    granted, _ = tiingo_usage_service.reserve(left, now=now)
+    assert granted
+    later = et(9, 2, 50)
+    with caplog.at_level("INFO"):
+        svc.run_once(
+            fetch=_night_fetch(et(9, 2, 45)), now=later, tiingo_fetch=feed, resolve_token=_token
+        )
+    assert len(feed.calls) == 1
+    stops = [r.getMessage() for r in caplog.records if "Tiingo check stopped" in r.getMessage()]
+    assert len(stops) == 1
+    assert "shared Tiingo budget used up" in stops[0]
+
+
 def test_the_tiingo_cap_stops_the_check_and_is_logged_once(
     api_client: TestClient, caplog: pytest.LogCaptureFixture
 ) -> None:

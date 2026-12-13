@@ -60908,6 +60908,10 @@
     "title": "Graph gap fill"
    },
    {
+    "detail": "Diagnostics outside regular hours: one batched quote request at most every 15 minutes and one bars request a night, within its own cap (Settings, default 100 a day, 6 an hour). Every request counts against this budget.",
+    "title": "Extended-hours probe"
+   },
+   {
     "detail": "Repair > Providers > Re-pull prices from Tiingo: checks every holding against Tiingo once, skipping those that already have the newest price.",
     "title": "Manual price re-pull"
    }
@@ -62468,7 +62472,7 @@
     "default": 100,
     "env_bound": null,
     "env_var": null,
-    "help": "When a Tiingo key is set, the probe also asks Tiingo's around-the-clock feed outside the regular session (at most 6 requests an hour). This is its own limit, separate from the Tiingo backup's; 0 switches the Tiingo check off.",
+    "help": "When a Tiingo key is set, the probe also asks Tiingo's around-the-clock feed outside the regular session (at most 6 requests an hour). This is the probe's own cap on top: every request also counts against the shared Tiingo budget; 0 switches the Tiingo check off.",
     "key": "diagnostics.extended_probe_tiingo_daily_cap",
     "label": "Extended-hours probe: Tiingo requests per day",
     "level": "user",

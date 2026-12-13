@@ -385,8 +385,8 @@ DEFS: tuple[SettingDef, ...] = (
         "Extended-hours probe: Tiingo requests per day",
         help=(
             "When a Tiingo key is set, the probe also asks Tiingo's around-the-clock feed "
-            "outside the regular session (at most 6 requests an hour). This is its own "
-            "limit, separate from the Tiingo backup's; 0 switches the Tiingo check off."
+            "outside the regular session (at most 6 requests an hour). This is the probe's own "
+            "cap on top: every request also counts against the shared Tiingo budget; 0 switches the Tiingo check off."
         ),
         min=_D(0),
         max=_D(500),

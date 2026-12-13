@@ -73,17 +73,14 @@ WORKERS = 4
 #: Sunday evening (ET hour) from which the probe starts to run.
 _SUNDAY_FROM_HOUR = 18
 
-# -- Tiingo budget (free Starter plan: 50 requests/hour, 1,000/day, shared with the
-# price fallback). The probe keeps to its own small slice and never charges the
-# fallback's Settings caps, so the fallback is never starved.
+# -- Tiingo budget. Every probe call is charged to the one shared Tiingo budget (the
+# Settings caps the price fallback, FX and repairs also draw on, shown on the Tiingo
+# usage card): the account allowance is real, whoever spends it (owner 2026-12-13).
+# On top, the probe keeps to its own small slice so it never eats the whole budget.
 #: The probe's own Tiingo requests per clock hour.
 TIINGO_HOURLY_CAP = 6
 #: Default of the daily-cap setting (0 switches the Tiingo checks off).
 DEFAULT_TIINGO_DAILY_CAP = 100
-#: Tiingo's documented free-plan account limits; the probe stays clear of them
-#: together with what the fallback has used.
-TIINGO_ACCOUNT_HOURLY = 50
-TIINGO_ACCOUNT_DAILY = 1000
 #: Least time between two consolidated-quote requests (Tiingo is sampled less
 #: often than Yahoo's 5-minute overnight sampling): 4 an hour at most.
 TIINGO_MIN_GAP = timedelta(minutes=15) - timedelta(seconds=30)
@@ -338,6 +335,17 @@ def _shared_usage(now: datetime) -> tuple[int, int, bool]:
         return 0, 0, False
 
 
+def _charge_shared(calls: int, now: datetime) -> tuple[bool, int]:
+    """Charge ``calls`` to the shared Tiingo budget; ``(granted, left_before)``."""
+    from investment_dashboard.services import tiingo_usage_service  # noqa: PLC0415
+
+    try:
+        return tiingo_usage_service.reserve(calls, now=now)
+    except Exception:  # a budget we cannot read is a budget we must not spend
+        log.warning("could not charge the shared Tiingo budget; probe skips Tiingo", exc_info=True)
+        return False, 0
+
+
 def _budget(store: dict[str, Any], now: datetime) -> dict[str, Any]:
     """The probe's own Tiingo counters, reset on a new clock hour / New York day."""
     budget: dict[str, Any] = store.setdefault("tiingo_budget", {})
@@ -359,14 +367,13 @@ def _reserve(calls: int, store: dict[str, Any], *, now: datetime, daily_cap: int
     elif budget["hour_used"] + calls > TIINGO_HOURLY_CAP:
         reason = f"probe cap reached ({budget['hour_used']}/{TIINGO_HOURLY_CAP} this hour)"
     else:
-        hour_used, day_used, limited = _shared_usage(now)
+        _hour_used, _day_used, limited = _shared_usage(now)
         if limited:
             reason = "Tiingo rate limit hit this hour"
-        elif (
-            hour_used + budget["hour_used"] + calls > TIINGO_ACCOUNT_HOURLY
-            or day_used + budget["day_used"] + calls > TIINGO_ACCOUNT_DAILY
-        ):
-            reason = "Tiingo account allowance nearly used"
+        else:
+            granted, left = _charge_shared(calls, now)
+            if not granted:
+                reason = f"shared Tiingo budget used up ({left} left)"
     if reason is not None:
         key = reason.split(" (")[0]
         if key not in budget["cap_logged"]:  # log once per day per kind of stop
