@@ -753,7 +753,11 @@ def _check_estimated_rows(session: Session) -> HealthItem:
 
 def _check_prices(session: Session) -> list[HealthItem]:
     """Missing, stale, and corrupt (non-positive) price coverage."""
-    actives = _active_instruments(session)
+    # Money-market funds are valued at par and never fetched (no cached close is
+    # expected, and an old one is meaningless); manual / delisted instruments keep
+    # their last close by design. The pricing code owns this set, so reuse it.
+    par_ids = prices_service.money_market_ids(session)
+    actives = [i for i in _active_instruments(session) if i.id not in par_ids]
     active_ids = [i.id for i in actives]
 
     missing: list[str] = []
@@ -795,7 +799,7 @@ def _check_prices(session: Session) -> list[HealthItem]:
 
     # Manual / delisted instruments are never fetched: their last close is the
     # intended value, so an old date is not a fault to flag.
-    have_price = set(have_price_ids) - instrument_overrides_repo.not_fetched_ids(session)
+    have_price = set(have_price_ids) - prices_service.not_fetched_ids(session)
     stale = sorted(
         instr.symbol
         for instr in actives

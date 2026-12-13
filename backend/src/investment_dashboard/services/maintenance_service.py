@@ -97,6 +97,10 @@ def _redownload_prices(params: dict[str, Any]) -> dict[str, Any]:
     with ledger_session_scope() as session:
         if instruments_repo.get_instrument(session, iid) is None:
             raise NotFoundError(f"instrument {iid} not found")
+        if iid in prices_service.money_market_ids(session):
+            raise ValidationError(
+                "This money-market fund is priced at par ($1.00); there is nothing to download."
+            )
         removed = prices_service.invalidate_instrument_prices(session, iid, keep_manual=True)
     boot._refresh_prices()
     boot._refresh_splits()
