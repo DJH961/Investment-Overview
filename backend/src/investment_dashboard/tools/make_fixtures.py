@@ -565,7 +565,8 @@ def seed_full(session: Any) -> None:
     def legs(day: _dt.date, native: Decimal, currency: str) -> dict[str, Decimal]:
         # P19: only the native amount is stored; EUR/USD are derived when read.
         del day, currency
-        return {"net_native": native}
+        # A sub-cent buy is 0, never -0 (a float -0.0 prints "-0.000000" on newer SQLCipher).
+        return {"net_native": native.copy_abs() if native == 0 else native}
 
     rows: list[Transaction] = []
 
@@ -1307,8 +1308,6 @@ def seed_nice(session: Any) -> None:
     def add(day: _dt.date, kind: str, native: str, **extra: object) -> None:
         extra.setdefault("created_at", _dt.datetime.combine(day, _dt.time(12, 0)))
         amount = D(native)
-        if amount == 0:
-            amount = amount.copy_abs()  # sub-cent buy: 0, never -0
         rows.append(
             Transaction(
                 account_id=account.id,
