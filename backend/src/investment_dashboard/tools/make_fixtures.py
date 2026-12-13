@@ -61,6 +61,11 @@ FX_LIVE_NOW = D("1.1641")
 #: The live rate when the owner last looked (the Brief's "since" rate): the euro
 #: has gained since, so the Brief shows a currency effect in both views.
 FX_LAST_VISIT = D("1.1590")
+#: The risk-free rate (the ^IRX 13-week T-bill yield, 3.732 % as Yahoo's float32 close,
+#: divided by 100), stored as freshly fetched at FROZEN_NOW so the app never asks Yahoo
+#: for it. The committed fixtures were recorded with exactly this value, so Sharpe,
+#: Sortino and alpha keep their numbers.
+RISK_FREE_RATE = "0.037320001125335693"
 #: Today's moves per instrument (fraction of yesterday's close): blue and orange both show.
 DAY_MOVES = {
     "FAKEL": D("0.0085"),
@@ -236,6 +241,11 @@ def _freeze_clock() -> Callable[[], None]:
 
 #: Every non-loopback connection attempt seen during a build (must stay empty).
 NETWORK_ATTEMPTS: list[str] = []
+#: Every Yahoo (curl_cffi) request the app made during a build. None is sent: each one
+#: fails in-process as an offline Yahoo would, which is what the real Yahoo answers for
+#: the ``FAKE*`` symbols too (the 1W graph asks for twin bars, for example), so the output
+#: never depends on the host's network. Kept for inspection; not an error.
+YAHOO_REFUSED: list[str] = []
 
 
 def _is_loopback(host: object) -> bool:
@@ -281,6 +291,32 @@ def _no_network() -> Iterator[None]:
             _deny("connect", address)
         return real_create(address, *args, **kwargs)
 
+    # yfinance talks HTTP through curl_cffi, whose libcurl opens its own C sockets and
+    # never passes the Python socket patches above (so earlier builds really asked Yahoo,
+    # e.g. for ^IRX). Refuse its requests at the session: none leaves the process.
+    def _refuse_yahoo(method: Any, url: Any) -> None:
+        YAHOO_REFUSED.append(f"{method} {url}")
+        raise OSError(f"make_fixtures is hermetic: {method} {url} not sent")
+
+    curl_patched: list[tuple[Any, Any]] = []
+    with contextlib.suppress(ImportError):
+        from curl_cffi import requests as curl_requests
+
+        def _curl_request(self: Any, method: Any, url: Any, *args: Any, **kwargs: Any) -> Any:
+            _refuse_yahoo(method, url)
+
+        async def _curl_request_async(
+            self: Any, method: Any, url: Any, *args: Any, **kwargs: Any
+        ) -> Any:
+            _refuse_yahoo(method, url)
+
+        for cls, fake in (
+            (curl_requests.Session, _curl_request),
+            (curl_requests.AsyncSession, _curl_request_async),
+        ):
+            curl_patched.append((cls, cls.request))
+            setattr(cls, "request", fake)  # noqa: B010 - patching a class method
+
     socket.socket.connect = connect  # type: ignore[method-assign,assignment]
     socket.socket.connect_ex = connect_ex  # type: ignore[method-assign,assignment]
     socket.getaddrinfo = getaddrinfo  # type: ignore[assignment]
@@ -288,6 +324,8 @@ def _no_network() -> Iterator[None]:
     try:
         yield
     finally:
+        for cls, real in curl_patched:
+            setattr(cls, "request", real)  # noqa: B010 - restoring it
         socket.socket.connect = real_connect  # type: ignore[method-assign]
         socket.socket.connect_ex = real_connect_ex  # type: ignore[method-assign]
         socket.getaddrinfo = real_getaddrinfo
@@ -381,10 +419,14 @@ def _reset_process_state() -> None:
 
 
 def _seed_provider_state(session: Any) -> None:
-    """Pin the provider budget and last-call status to fixed values (no real call ran)."""
+    """Pin the provider budget, last-call status and risk-free rate (no real call ran)."""
     from investment_dashboard.adapters import provider_status
     from investment_dashboard.repositories import tiingo_state_repo
+    from investment_dashboard.services import app_config_service, risk_free_service
 
+    # A fresh cached rate: get_risk_free_rate() then never calls yfinance for ^IRX.
+    app_config_service.set_value(session, risk_free_service.KEY_VALUE, RISK_FREE_RATE)
+    app_config_service.set_value(session, risk_free_service.KEY_FETCHED_AT, FROZEN_NOW.isoformat())
     now = FROZEN_NOW.replace(tzinfo=None)
     state = tiingo_state_repo.TiingoDesktopState(
         hour_stamp=now, hour_used=3, day_stamp=now, day_used=41
@@ -1508,6 +1550,7 @@ def _build(dataset: str, workdir: Path, only: tuple[str, ...] | None = None) -> 
     earlier build in the same process: calling this twice gives identical output.
     """
     NETWORK_ATTEMPTS.clear()
+    YAHOO_REFUSED.clear()
     with _clean_environment(), _pinned_host(), _no_network():
         out = _build_inner(dataset, workdir, only)
     if NETWORK_ATTEMPTS:

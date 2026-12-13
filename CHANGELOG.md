@@ -76,6 +76,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   provider's prices per symbol to the market_data log, plus a summary after each night.
 - The test-data generator never writes a negative zero amount (the fixtures check failed
   on Linux).
+- tests: the fixtures generator is hermetic again and its test is lean. yfinance's curl_cffi requests skipped the socket guard, so every build asked Yahoo for ^IRX and the twins' bars. When Yahoo had a bad moment, Sharpe, Sortino and alpha came out null. The risk-free rate is now pinned in the seed, and Yahoo requests are refused in-process. `test_make_fixtures` builds `full` and `empty` once each, in one process, and compares them with the committed files. It used to run six generator subprocesses plus two extra builds. Local `pytest` now uses 4 workers instead of `-n auto` (16 on a 16-core laptop); CI keeps its own flag. A local run of the test took about 98 s and peaked at 0.7 GB, against more than 1.9 GB after 7.5 minutes with only half the first pass done.
 
 ## [7.5.0] — 2026-12-02
 

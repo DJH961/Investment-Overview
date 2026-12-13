@@ -247,7 +247,7 @@ test file while iterating. They never run whole suites (`uv run pytest` without 
 `npm run test`, `npm run test:overflow`). The main session runs the full suites
 **once**, at the end of a release, just before the PR; CI runs them again on every push.
 
-`uv run pytest` runs in parallel by default (`-n auto --dist loadfile` in
+`uv run pytest` runs in parallel by default (`-n 4 --dist loadfile` in
 `backend/pyproject.toml`); add `-n0` only to debug one test with `pdb` or `-s`. Run
 the tests for what you touched, from `backend/` (or the npm folder):
 
