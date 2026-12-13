@@ -21,7 +21,7 @@
 > Health (plan: [`v7_235_plan.md`](v7_235_plan.md)), plus the Review flow with the +/- sheet, the
 > Overview review strip, conversion cost columns and dollars kept in the USD account. Tax moved to 7.6 and the finish to 7.7;
 > the overnight value layer is planned for 7.7.
-> **2026-12-13, 7.5.1 in progress:** first-week 23/5 findings (Yahoo has an overnight
+> **2026-12-13, 7.5.1 shipped** (status wording and the Market sessions setting, trustworthy logs, the overnight-aware probe): first-week 23/5 findings (Yahoo has an overnight
 > quote behind `overnightPrice=true` but no overnight bars; Tiingo's consolidated feed is a
 > free second source; proposal for a 24-hour value with self-recorded overnight line) are in
 > [`v7_235_plan.md`](v7_235_plan.md) §7.
