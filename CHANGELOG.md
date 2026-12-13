@@ -17,8 +17,51 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [7.5.1] — 2026-12-13
+
 ### Added
+- Settings → Market status wording has a Simple choice: the chip just says Open or Closed.
+- Health & Repair → Logs has a "Warnings and errors (all modules)" source.
 - docs: the 7.6 tax plan (`docs/v7_6_plan.md`). It covers the Taxes page, the broker cost-basis methods (including Vanguard MinTax), the explainers, golden ledgers and the open tax questions, settled against IRS sources. `v7_plan.md` points to it and lists a 7.7 candidate: importing the broker's lot detail.
+
+### Changed
+- The market countdown starts with the state: "Closed for 42 min" and "Open for 42 min"
+  replace "Opens in" and "Closes in", so the first word says where the market stands.
+- After a long absence (a minute or more away, offline, or a cold start from an old cache)
+  the app reloads in stages: the top bar, the headline numbers and the market status first,
+  then charts and lists, then background prefetching. Stale values stay on screen meanwhile.
+- `httpx`, `httpcore`, `urllib3` and `hpack` are held at WARNING, so debug logging no
+  longer floods `dashboard.log`.
+- docs: the 23/5 first-week findings (Yahoo has an overnight quote but no overnight bars;
+  Tiingo's consolidated feed as a free second source) and the 7.7 direction, in
+  `docs/v7_235_plan.md` §7. AGENTS.md: probes and diagnostics must write their findings to
+  the logs.
+- Dependencies: the monthly minor and patch updates (SQLAlchemy 2.1 and others).
+
+### Fixed
+- Phone top bar: the title, the portfolio value and the status line sit as one evenly
+  spaced block (the status line used to sit far below the value).
+- Data Health no longer flags par-valued money-market funds (SPAXX, VMFXX) as missing or
+  stale prices, and Re-download refuses them with a clear message: they are valued at
+  $1 and never fetched.
+- Mutual funds without a NAV yet at the 4 PM pull log at INFO, not as a warning.
+- Every Data Health problem is written to the server logs when it appears, changes and
+  clears, and a daily end-of-day sweep makes sure that happens without a browser open.
+  Provider problems (Yahoo, Tiingo, Frankfurter) are logged once when they start, naming
+  missing symbols, and once on recovery. Import rejections and row problems are logged
+  with the reason, never the file name or row text; an FX-history gap on import is a
+  warning. A slow live-stream client falling behind is logged once.
+- A price a pull asks for but gets nothing back for (a bad mapping, a delisted ticker, a
+  provider that dropped it) now leaves one warning the first time, naming the symbol, the
+  session, what yfinance and Tiingo returned and the last close, plus one line when the
+  close arrives. Mutual-fund NAVs warn only once their posting window has passed.
+- Server logs keep a longer memory: a new `warnings.log` keeps every warning and error for
+  90 days (at most 2 MB a day), and `dashboard.log` rolls at 10 MB with 10 gzipped
+  backups; together about 60 MB of disk.
+- The extended-hours probe writes a readable verdict to the market_data log on every run
+  (phase, which symbols had a fresh price and when).
+- The test-data generator never writes a negative zero amount (the fixtures check failed
+  on Linux).
 
 ## [7.5.0] — 2026-12-02
 
