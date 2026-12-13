@@ -61,8 +61,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Server logs keep a longer memory: a new `warnings.log` keeps every warning and error for
   90 days (at most 2 MB a day), and `dashboard.log` rolls at 10 MB with 10 gzipped
   backups; together about 60 MB of disk.
-- The extended-hours probe writes a readable verdict to the market_data log on every run
-  (phase, which symbols had a fresh price and when).
+- The extended-hours probe now sees overnight prices: it asks Yahoo for its overnight quote
+  (`overnightPrice=true`, which yfinance never sends) and, with a Tiingo key, Tiingo's
+  around-the-clock feed (own cap: 6 an hour, 100 a day, within the free plan). Overnight it
+  samples Yahoo every 5 minutes and records a test overnight line, checked against Tiingo's
+  bars once a night. The Health card shows which source delivered, and every run writes each
+  provider's prices per symbol to the market_data log, plus a summary after each night.
 - The test-data generator never writes a negative zero amount (the fixtures check failed
   on Linux).
 
