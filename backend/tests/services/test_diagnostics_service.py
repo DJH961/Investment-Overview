@@ -7,6 +7,7 @@ structured :class:`HealthItem` rows with the right severity.
 
 from __future__ import annotations
 
+import logging
 from datetime import date
 from decimal import Decimal
 
@@ -36,6 +37,11 @@ def _reset_provider_status() -> None:
 
 
 @pytest.fixture(autouse=True)
+def _reset_logged_health() -> None:
+    diagnostics_service._logged_health.clear()
+
+
+@pytest.fixture(autouse=True)
 def _live_fx_ok(monkeypatch: pytest.MonkeyPatch) -> None:
     """The live EUR/USD check depends on the wall clock (currencies trading or not)
     and on process-wide live state; it has its own tests (``test_fx_live_health``),
@@ -57,6 +63,33 @@ def _account(session: Session, native: str = "USD") -> int:
         native_currency=native,
         account_type="brokerage",
     ).id
+
+
+class TestHealthChangeLogging:
+    def test_problem_is_logged_once_then_on_change_then_cleared(
+        self, session: Session, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        caplog.set_level(logging.INFO)
+        instruments_repo.get_or_create(session, symbol="VTI", asset_class="etf")
+        session.commit()
+
+        diagnostics_service.check_health(session)
+        diagnostics_service.check_health(session)  # unchanged: no second line
+        lines = [r for r in caplog.records if "Data Health" in r.getMessage()]
+        assert len(lines) == 1
+        assert lines[0].levelno == logging.ERROR
+        assert lines[0].name == "activity.market_data"
+        assert "prices_missing" in lines[0].getMessage()
+        assert "VTI" in lines[0].getMessage()
+
+        instr = instruments_repo.get_or_create(session, symbol="VTI", asset_class="etf")
+        prices_repo.upsert_closes(session, instr.id, {date.today(): Decimal("100")})
+        session.commit()
+        caplog.clear()
+        diagnostics_service.check_health(session)
+        cleared = [r for r in caplog.records if "Data Health cleared" in r.getMessage()]
+        assert len(cleared) == 1
+        assert cleared[0].levelno == logging.INFO
 
 
 class TestHealthReportAggregation:

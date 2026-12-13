@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import threading
 
 import pytest
@@ -79,3 +80,23 @@ def test_record_is_thread_safe() -> None:
     assert len(log) == 50
     # Latest must still be set.
     assert provider_status.get_status("yfinance") is not None
+
+
+def test_problem_is_logged_once_per_change_and_recovery_once(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.INFO)
+    provider_status.record("tiingo", "error", "Tiingo FX 404 for EUR/USD")
+    provider_status.record("tiingo", "error", "Tiingo FX 404 for EUR/USD")  # repeat: silent
+    provider_status.record("tiingo", "partial", "1/2 symbol(s) returned data; missing: ['X']")
+    provider_status.record("tiingo", "ok", "fine")
+    provider_status.record("tiingo", "ok", "fine again")  # no second recovery line
+
+    lines = [
+        (r.levelno, r.getMessage()) for r in caplog.records if r.name.endswith("provider_status")
+    ]
+    assert lines == [
+        (logging.WARNING, "tiingo call failed: Tiingo FX 404 for EUR/USD"),
+        (logging.WARNING, "tiingo partial result: 1/2 symbol(s) returned data; missing: ['X']"),
+        (logging.INFO, "tiingo recovered: fine"),
+    ]

@@ -496,12 +496,27 @@ def import_csv(  # noqa: PLR0912, PLR0915
         intraday_snapshots_service.clear_week_samples(session, from_date=min(inserted_dates))
 
     if fx_missing:
-        log.info(
+        log.warning(
             "FX-history gap on import: %d transaction(s) on %d date(s) written with NULL legs "
             "for later backfill (%s)",
             fx_missing_rows,
             len(fx_missing),
             ", ".join(d.isoformat() for d in sorted(fx_missing)),
+        )
+
+    if report.errors or report.unknown_actions or unresolved:
+        # What the import report shows as problems; row text (``raw``) is never logged,
+        # it carries account data. Messages only, capped.
+        log.warning(
+            "import finished with problems: %d row error(s) [%s], unknown action(s) [%s], "
+            "unresolved symbol(s) [%s]; %d row(s) inserted",
+            len(report.errors),
+            "; ".join(
+                f"line {e.line}: {e.message}" if e.line else e.message for e in report.errors[:5]
+            ),
+            ", ".join(sorted(set(report.unknown_actions))[:10]),
+            ", ".join(sorted(unresolved)[:10]),
+            inserted,
         )
 
     return ImportResult(

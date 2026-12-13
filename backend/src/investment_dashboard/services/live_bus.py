@@ -15,6 +15,7 @@ import threading
 from datetime import datetime
 from typing import Any
 
+from investment_dashboard.activity_log import activity
 from investment_dashboard.domain import clock, market_hours
 from investment_dashboard.services import read_cache
 
@@ -50,6 +51,14 @@ class Subscription:
             with contextlib.suppress(asyncio.QueueEmpty):
                 self.queue.get_nowait()
                 self.dropped += 1
+            if self.dropped == 1:
+                # Once per subscriber: a slow or stalled live-stream client lost its
+                # oldest events (it catches up on its next refetch).
+                activity("system").warning(
+                    "live stream subscriber is falling behind (queue of %d full): "
+                    "dropping its oldest events",
+                    self.queue.maxsize,
+                )
         with contextlib.suppress(asyncio.QueueFull):
             self.queue.put_nowait(event)
 
