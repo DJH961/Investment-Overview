@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
@@ -17,6 +18,7 @@ from investment_dashboard.adapters.yfinance_client import (
     fetch_market_times,
     fetch_splits,
 )
+from investment_dashboard.domain import missing_close
 from investment_dashboard.domain.instruments import (
     NAV_ASSET_CLASSES,
     SYNTHETIC_ASSET_CLASSES,
@@ -36,10 +38,11 @@ from investment_dashboard.repositories import (
     prices_repo,
     splits_repo,
 )
-from investment_dashboard.services import fetch_report, pull_log
+from investment_dashboard.services import fetch_report, missing_close_service, pull_log
 
 if TYPE_CHECKING:
     from investment_dashboard.models import Instrument
+    from investment_dashboard.services.tiingo_fallback_runner import FallbackOutcome
 
 log = logging.getLogger(__name__)
 
@@ -887,6 +890,8 @@ def refresh_due_prices(  # noqa: PLR0912, PLR0915 - one cohesive pull round, nar
         due = instruments_due_for_refresh(session, cache, now=now)
         if not due:
             round_.note("no instruments due for refresh (all within their TTL)")
+            # A symbol warned about earlier may have recovered via a manual pull.
+            _report_missing_closes(cache, round_, due=(), now_utc=now_utc)
             return {}
 
         symbols_to_fetch: list[str] = []
@@ -916,6 +921,7 @@ def refresh_due_prices(  # noqa: PLR0912, PLR0915 - one cohesive pull round, nar
         # The chart answers carry each price's market time: collected here so only
         # symbols without one cost a separate quote request below.
         bar_times: dict[str, datetime] = {}
+        primary_failed = False
         try:
             closes_by_symbol = fetch_closes(
                 symbols_to_fetch,
@@ -931,6 +937,7 @@ def refresh_due_prices(  # noqa: PLR0912, PLR0915 - one cohesive pull round, nar
             # due symbol counts as a primary failure for the gates.
             round_.provider_failed("yfinance", f"{exc}; attempting Tiingo fallback")
             closes_by_symbol = {}
+            primary_failed = True
         else:
             # Note which tickers we just asked yfinance for, so Settings can report it.
             fetch_report.record("yfinance", symbols_to_fetch)
@@ -1008,7 +1015,7 @@ def refresh_due_prices(  # noqa: PLR0912, PLR0915 - one cohesive pull round, nar
         # a later step in this tick fails. See the Nov 2026 "Scheduled live
         # refresh: PendingRollbackError" postmortem.
         cache.commit()
-        _maybe_run_tiingo_fallback(
+        tiingo = _maybe_run_tiingo_fallback(
             session,
             cache,
             due=due,
@@ -1025,6 +1032,16 @@ def refresh_due_prices(  # noqa: PLR0912, PLR0915 - one cohesive pull round, nar
                 if fetch_sym[i.id] in closes_by_symbol
             },
             result=result,
+        )
+        _report_missing_closes(
+            cache,
+            round_,
+            due=due,
+            now_utc=now_utc,
+            fetch_sym=fetch_sym,
+            primary=closes_by_symbol,
+            primary_failed=primary_failed,
+            tiingo=tiingo,
         )
         # A NAV the Tiingo fallback recovered is a late close too: fold its dates in.
         changed_from = _earliest_change(
@@ -1043,6 +1060,94 @@ def refresh_due_prices(  # noqa: PLR0912, PLR0915 - one cohesive pull round, nar
     finally:
         if owns_round:
             pull_log.end(round_)
+
+
+@dataclass(frozen=True)
+class _TiingoTry:
+    """What the Tiingo fallback did this pull, for the missing-close log."""
+
+    #: "no token", "error" or "ran".
+    status: str
+    outcome: FallbackOutcome | None = None
+
+
+_TIINGO_NO_TOKEN = _TiingoTry("no token")
+
+
+def _yfinance_said(closes: Mapping[date, Decimal] | None, *, failed: bool) -> str:
+    if failed:
+        return "yfinance error"
+    if not closes:
+        return "yfinance empty"
+    return f"yfinance only up to {max(closes).isoformat()}"
+
+
+def _tiingo_said(tiingo: _TiingoTry, symbol: str, *, is_nav: bool) -> str:
+    if tiingo.status == "no token":
+        return "Tiingo not tried (no token)"
+    outcome = tiingo.outcome
+    if tiingo.status == "error" or outcome is None:
+        return "Tiingo error"
+    if symbol in outcome.asked:
+        closes = outcome.closes.get(symbol)
+        return f"Tiingo only up to {max(closes).isoformat()}" if closes else "Tiingo empty"
+    if is_nav and outcome.nav_wait:
+        return f"Tiingo not tried ({outcome.nav_wait})"
+    return "Tiingo not tried yet (waits for a repeat failure, its cooldown or budget)"
+
+
+def _report_missing_closes(
+    cache: Session,
+    round_: pull_log.PullRound,
+    *,
+    due: Sequence[Instrument],
+    now_utc: datetime,
+    fetch_sym: Mapping[int, str] | None = None,
+    primary: Mapping[str, Mapping[date, Decimal]] | None = None,
+    primary_failed: bool = False,
+    tiingo: _TiingoTry = _TIINGO_NO_TOKEN,
+) -> None:
+    """Log each due symbol still missing the close it should hold (once), and recoveries.
+
+    Uses only what this pull already learned plus one cached-dates read: no extra
+    provider call. Best-effort: a failure here never disturbs the refresh.
+    """
+    try:
+        ids = {i.id for i in due} | missing_close_service.warned_ids()
+        if not ids:
+            return
+        held = prices_repo.latest_price_dates(cache, sorted(ids))
+        nav_wait = tiingo.outcome.nav_wait if tiingo.outcome is not None else None
+        checks: list[missing_close.CloseCheck] = []
+        for instr in due:
+            is_nav = instr.asset_class in _NAV_ASSET_CLASSES
+            session_date = missing_close.expected_session(
+                now_utc, is_nav=is_nav, native_currency=instr.native_currency
+            )
+            asked_as = (fetch_sym or {}).get(instr.id, instr.symbol)
+            yfinance = _yfinance_said((primary or {}).get(asked_as), failed=primary_failed)
+            checks.append(
+                missing_close.CloseCheck(
+                    instrument_id=instr.id,
+                    label=instr.symbol
+                    if asked_as == instr.symbol
+                    else f"{instr.symbol} (asked as {asked_as})",
+                    is_nav=is_nav,
+                    session=session_date,
+                    held=held.get(instr.id),
+                    overdue=(
+                        missing_close.nav_overdue(session_date, now_utc, nav_wait=nav_wait)
+                        if is_nav
+                        else True
+                    ),
+                    providers=f"{yfinance}, {_tiingo_said(tiingo, instr.symbol, is_nav=is_nav)}",
+                )
+            )
+        missing_close_service.report(checks, held, round_)
+    except Exception:  # pragma: no cover - defensive: never break the refresh
+        log.warning(
+            "missing-close check failed", exc_info=True, extra={"runtime_status_skip": True}
+        )
 
 
 def _earliest_change(
@@ -1190,16 +1295,17 @@ def _maybe_run_tiingo_fallback(
     today: date,
     primary_closes: dict[str, dict[date, Decimal]],
     result: dict[str, int],
-) -> None:
+) -> _TiingoTry:
     """Cover any still-stale symbols via Tiingo when a token is configured.
 
-    Folds the recovered row counts into ``result``. Fully isolated: a missing
+    Folds the recovered row counts into ``result`` and says what it did (for the
+    missing-close log). Fully isolated: a missing
     token disables it, and any fallback error is logged and swallowed so the
     primary refresh result always stands.
     """
     token = _resolve_tiingo_token()
     if not token:
-        return
+        return _TIINGO_NO_TOKEN
     # Imported lazily to avoid a module-load import cycle: the services package
     # __init__ eagerly imports prices_service, while the wiring chain
     # (wiring -> runner -> tiingo_state_repo -> services.tiingo_fallback) imports
@@ -1207,7 +1313,7 @@ def _maybe_run_tiingo_fallback(
     from investment_dashboard.services import tiingo_fallback_wiring  # noqa: PLC0415
 
     try:
-        recovered, _outcome = tiingo_fallback_wiring.apply_desktop_fallback(
+        recovered, outcome = tiingo_fallback_wiring.apply_desktop_fallback(
             session,
             cache,
             due=due,
@@ -1268,9 +1374,10 @@ def _maybe_run_tiingo_fallback(
             exc_info=True,
             extra={"runtime_status_skip": True},
         )
-        return
+        return _TiingoTry("error")
     for symbol, rows in recovered.items():
         result[symbol] = result.get(symbol, 0) + rows
+    return _TiingoTry("ran", outcome)
 
 
 class TiingoNotConfiguredError(RuntimeError):

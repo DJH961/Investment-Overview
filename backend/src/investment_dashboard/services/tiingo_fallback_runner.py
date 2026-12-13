@@ -55,6 +55,11 @@ class FallbackOutcome:
     closes: dict[str, dict[date, Decimal]] = field(default_factory=dict)
     used_symbols: list[str] = field(default_factory=list)
     reasons: list[str] = field(default_factory=list)
+    #: Every symbol Tiingo was actually asked for this cycle (data or not), so the
+    #: missing-close log can tell "Tiingo empty" from "Tiingo not tried".
+    asked: list[str] = field(default_factory=list)
+    #: Why the NAV path waited instead of calling Tiingo (``None``: it did not wait).
+    nav_wait: str | None = None
 
     @property
     def switched(self) -> bool:
@@ -155,6 +160,7 @@ def _run_market(
     # starts the cooldown (see ``record_market_attempt``).
     for sym in selected:
         state_repo.record_market_attempt(state, sym, now_utc)
+    outcome.asked.extend(selected)
     fetched = _call(state, selected, now_utc, fetch_closes)
     for sym in _merge(outcome, fetched):
         state_repo.clear_stale(state, sym)
@@ -188,6 +194,7 @@ def _run_nav(
         manual=manual,
     )
     if decision.action is NavAction.WAIT:
+        outcome.nav_wait = decision.reason
         outcome.reasons.append(f"NAV wait: {decision.reason}")
         return
 
@@ -196,8 +203,10 @@ def _run_nav(
             s for s in decision.symbols if manual or not state_repo.in_backoff(state, s, now_utc)
         ]
         if not laggards:
+            outcome.nav_wait = "within failure backoff"
             outcome.reasons.append("NAV wait: within failure backoff")
             return
+        outcome.asked.extend(laggards)
         fetched = _call(state, laggards, now_utc, fetch_closes)
         for sym in _merge(outcome, fetched):
             state_repo.clear_stale(state, sym)
@@ -207,8 +216,10 @@ def _run_nav(
     # CANARY: probe one fund; on a fresh NAV, promote to the remaining laggards.
     canary = decision.symbols[0]
     if not manual and state_repo.in_backoff(state, canary, now_utc):
+        outcome.nav_wait = f"canary {canary} within failure backoff"
         outcome.reasons.append(f"NAV wait: canary {canary} within failure backoff")
         return
+    outcome.asked.append(canary)
     fetched = _call(state, (canary,), now_utc, fetch_closes, probe=True)
     canary_fresh = _latest(fetched.get(canary, {})) == expected_nav_date
     if not canary_fresh:
@@ -226,6 +237,7 @@ def _run_nav(
         state.budget(),
     )
     if rest:
+        outcome.asked.extend(rest)
         more = _call(state, rest, now_utc, fetch_closes)
         for sym in _merge(outcome, more):
             state_repo.clear_stale(state, sym)
