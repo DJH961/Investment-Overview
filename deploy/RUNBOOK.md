@@ -198,6 +198,56 @@ docker compose exec app inv-dashboard-settings reset <key>     # or: reset --all
 The running app picks the change up within a minute; the reset is logged in
 `changes.log`.
 
+## Recovery kit (what to keep off the server and off the laptop)
+
+The goal: a dead laptop **and** a dead server still leave you able to rebuild
+everything from a fresh laptop. Account logins (Hetzner, GitHub, Tailscale, Backblaze,
+Porkbun) with their 2FA recovery codes live in your password manager as usual; this
+list is the developer secrets on top of that.
+
+**Tier 1: cannot be replaced.** Without these the database and every backup are
+unreadable by design.
+
+| Secret | Lives in |
+| --- | --- |
+| `INV_DASHBOARD_DB_PASSPHRASE` | `/opt/investments/app.env` |
+| `INV_DASHBOARD_BACKUP_PASSPHRASE` (if unset, the DB passphrase is used) | `/opt/investments/app.env` |
+
+**Tier 2: save them; replacing them is a chore.**
+
+| Secret | Lives in | If lost |
+| --- | --- | --- |
+| `daniel` console password | server (`/etc/shadow`) | over SSH: `sudo passwd daniel` |
+| Laptop SSH key passphrase | your head | new key, added through SSH or the Hetzner console |
+| Laptop SSH private key `~\.ssh\id_ed25519` | laptop; keep a copy as a password-manager **attachment** (it is encrypted by its passphrase) | as above |
+| Phone SSH key passphrase (Termius) | phone | new key on the phone |
+| App login password | database (hashed) | `docker compose exec app inv-dashboard-set-password` |
+| B2 application key ID + key | `~/b2.env`, `/opt/investments/rclone.conf` | Backblaze -> Application Keys |
+| Tiingo token (optional) | `app.env` | Tiingo account |
+
+**Tier 3: do not bother saving.** Make new ones with the steps under "Secrets": the GHCR
+token (C), the Tailscale OAuth client (A), the deploy key and `DEPLOY_KNOWN_HOSTS` (B).
+Passkeys sync with your phone and laptop; re-register them on the Settings page.
+
+**Making Tier 1 survive.** The passphrases already exist in a few places while the
+server lives: `app.env` itself (`sudo cat /opt/investments/app.env`) and every Hetzner
+server backup (a whole-disk image, so it includes `app.env`). Off the server, keep
+**two full copies in two places that cannot fail together**: the password manager, and
+a printed sheet in a sealed envelope somewhere other than your home desk (a safe, or
+with family). Check both copies once a year with the restore drill under "Restore".
+
+**Writing the sheet.** `deploy/recovery_sheet.ps1` asks for each secret above with
+hidden input (Tier 1 twice, to catch typos) and writes one plain-text sheet to print:
+
+```powershell
+.\deploy\recovery_sheet.ps1 -OutFile C:\Temp\recovery-sheet.txt
+.\deploy\recovery_sheet.ps1 -Destroy C:\Temp\recovery-sheet.txt
+```
+
+It refuses paths inside OneDrive or Dropbox and never writes the sheet into the repo.
+Print it, copy the values where they belong, then run the `-Destroy` line. If you
+pasted values, clear the clipboard history too (**Win+V -> Clear all**).
+
 ## Rebuild from scratch (about 30 minutes)
 
 Use this when the server is broken beyond repair or you want a clean start. The
