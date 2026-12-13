@@ -187,7 +187,7 @@ def pause_scheduler(body: SchedulerPause, request: Request, _actor: SessionActor
 @router.get("/logs", response_model=LogsDto)
 async def get_logs(
     request: Request,
-    source: str = Query("main", description="'main' or an activity subject."),
+    source: str = Query("main", description="'main', 'warnings' or an activity subject."),
     level: str = Query("INFO", pattern="^(DEBUG|INFO|WARNING|ERROR)$"),
     limit: int = Query(200, ge=1, le=1000),
     contains: str | None = Query(None, max_length=100),

@@ -89,6 +89,7 @@ class PullRound:
     _providers: dict[str, _ProviderTally] = field(default_factory=dict)
     _suspect: list[str] = field(default_factory=list)
     _backoffs: int = 0
+    _missing: int = 0
     _finished: bool = False
 
     # -- internals ---------------------------------------------------------
@@ -133,6 +134,8 @@ class PullRound:
             parts.append(f"failed: {', '.join(sorted(failed))}")
         if self._backoffs:
             parts.append(f"backoff x{self._backoffs}")
+        if self._missing:
+            parts.append(f"{self._missing} newly missing a close")
         parts.append(f"{elapsed:.2f}s")
 
         level = logging.WARNING if (failed or self._suspect) else logging.INFO
@@ -243,6 +246,19 @@ class PullRound:
                 f"{day_remaining}/{daily_cap} today"
             )
         )
+
+    def missing_close(self, line: str) -> None:
+        """Record a requested symbol that is missing the close it should hold (WARNING).
+
+        The caller deduplicates (one line per symbol per session date), so this
+        line, and the toast it raises, appears once, the first time it happens.
+        """
+        self._missing += 1
+        log.warning(self._tag(line), extra={"runtime_status_source": "Missing price"})
+
+    def close_recovered(self, line: str) -> None:
+        """Record that a symbol warned about earlier now holds its close (INFO)."""
+        log.info(self._tag(line))
 
     def note(self, message: str) -> None:
         """Record a free-form, low-priority step (logged at INFO)."""

@@ -136,6 +136,34 @@ cd /opt/investments && docker compose exec app tail -n 50 /data/logs/activity/au
 
 Failed logins only: `docker compose exec app grep FAILED /data/logs/activity/auth.log`.
 
+### Main and warnings logs
+
+Two more files sit in `/data/logs/`. Where to look for a problem from days or weeks
+ago: **`warnings.log` first**, then the activity file for its subject.
+
+| File | What is in it | Kept |
+| --- | --- | --- |
+| `dashboard.log` | everything at the current log level (Settings → System → Log detail), from every part of the app | rolls over at 10 MB; the last 10 rolled files are kept gzipped as `dashboard.log.1.gz` (newest) .. `dashboard.log.10.gz`. Weeks at INFO, fewer days at DEBUG |
+| `warnings.log` | every WARNING and ERROR from every part of the app, including modules that have no activity file | rolls over at midnight UTC as `warnings.log.YYYY-MM-DD.gz`; **90 days**. At most 2 MB a day: in a warning storm one line notes the cut and the rest of that day is only in `dashboard.log` |
+
+**Disk budget** (defaults): `dashboard.log` about 10 MB active + 10 × 1.5 MB gzipped
+= about 25 MB; `warnings.log` normally a few MB, at most about 35 MB (90 capped days,
+gzipped). Together at most about **60 MB**, plus the activity files above (plain
+text, 90 days). Health & Repair → Logs shows both files (choose **Warnings and
+errors**); right after a rollover it also reads the newest rolled file.
+
+Gzipped files are read with `zcat`/`zgrep`:
+
+```bash
+cd /opt/investments && docker compose exec app sh -c 'zgrep -h "ERROR" /data/logs/warnings.log.*.gz | tail -n 50'
+```
+
+The sizes are set with `INV_DASHBOARD_LOG_MAX_BYTES`, `INV_DASHBOARD_LOG_BACKUP_COUNT`,
+`INV_DASHBOARD_WARNINGS_LOG_RETENTION_DAYS` and
+`INV_DASHBOARD_WARNINGS_LOG_MAX_BYTES_PER_DAY` in `app.env` (see
+`backend/.env.example`); the defaults need no entry. Plain `dashboard.log.1` ..
+`.5` files from before 7.5.1 are gzipped once at the first start.
+
 ## Restart
 
 - **Normal restart:** `ssh daniel@hetzner-djh-v1 'sudo reboot'`, or **Power → Reboot**
@@ -169,6 +197,64 @@ docker compose exec app inv-dashboard-settings reset <key>     # or: reset --all
 
 The running app picks the change up within a minute; the reset is logged in
 `changes.log`.
+
+## Recovery kit (what to keep off the server and off the laptop)
+
+The goal: a dead laptop **and** a dead server still leave you able to rebuild
+everything from a fresh laptop. Account logins (Hetzner, GitHub, Tailscale, Backblaze,
+Porkbun) with their 2FA recovery codes live in your password manager as usual; this
+list is the developer secrets on top of that.
+
+**Tier 1: cannot be replaced.** Without these the database and every backup are
+unreadable by design.
+
+| Secret | Lives in |
+| --- | --- |
+| `INV_DASHBOARD_DB_PASSPHRASE` | `/opt/investments/app.env` |
+| `INV_DASHBOARD_BACKUP_PASSPHRASE` (if unset, the DB passphrase is used) | `/opt/investments/app.env` |
+
+**Tier 2: save them; replacing them is a chore.**
+
+| Secret | Lives in | If lost |
+| --- | --- | --- |
+| `daniel` console password | server (`/etc/shadow`) | over SSH: `sudo passwd daniel` |
+| Laptop SSH key passphrase | your head | new key, added through SSH or the Hetzner console |
+| Laptop SSH private key `~\.ssh\id_ed25519` | laptop; keep a copy as a password-manager **attachment** (it is encrypted by its passphrase) | as above |
+| Phone SSH key passphrase (Termius) | phone | new key on the phone |
+| App login password | database (hashed) | `docker compose exec app inv-dashboard-set-password` |
+| Tiingo token (optional) | `app.env` | Tiingo account |
+
+**Tier 3: do not bother saving.** Make new ones with the steps under "Secrets": the GHCR
+token (C), the Tailscale OAuth client (A), the deploy key and `DEPLOY_KNOWN_HOSTS` (B).
+Passkeys sync with your phone and laptop; re-register them on the Settings page.
+
+**The B2 application key is Tier 3 on purpose.** Never keep it next to the
+passphrases: together they let anyone download the backups and decrypt them. All you
+need to remember is your Backblaze login. To replace the key: Backblaze ->
+**Application Keys -> Add a New Application Key**, bucket `Investment-Overview` only,
+read and write. Put the key ID and key in `~/b2.env` and `/opt/investments/rclone.conf`
+(see "Backups", one-time setup), run `docker compose up -d`, check that a new snapshot
+reaches the bucket, then delete the old key. For a restore on a new server it is the
+same step (see "Rebuild from scratch", step 7).
+
+**Making Tier 1 survive.** The passphrases already exist in a few places while the
+server lives: `app.env` itself (`sudo cat /opt/investments/app.env`) and every Hetzner
+server backup (a whole-disk image, so it includes `app.env`). Off the server, keep
+**two full copies in two places that cannot fail together**: the password manager, and
+a printed sheet in a sealed envelope somewhere other than your home desk (a safe, or
+with family). Check both copies once a year with the restore drill under "Restore".
+
+**Writing the sheet.** `deploy/recovery_sheet.ps1` asks for each secret above with
+hidden input (Tier 1 twice, to catch typos) and writes one plain-text sheet to print:
+
+```powershell
+.\deploy\recovery_sheet.ps1 -OutFile C:\Temp\recovery-sheet.txt
+.\deploy\recovery_sheet.ps1 -Destroy C:\Temp\recovery-sheet.txt
+```
+
+It refuses paths inside OneDrive or Dropbox and never writes the sheet into the repo.
+Print it, copy the values where they belong, then run the `-Destroy` line. If you
+pasted values, clear the clipboard history too (**Win+V -> Clear all**).
 
 ## Rebuild from scratch (about 30 minutes)
 
@@ -641,10 +727,10 @@ are just part of the same file.
    uid 10001 and cannot read a file only `daniel` owns).
 2. In `app.env` add `INV_DASHBOARD_BACKUP_PASSPHRASE=<long random value>` (for example
    `openssl rand -base64 32`). If you leave it out, the database passphrase is used.
-3. **Store offline (password manager, plus a printout if you like):** the database
-   passphrase `INV_DASHBOARD_DB_PASSPHRASE`, the backup passphrase, and the B2
-   application key. A restore needs both passphrases; without them the backups are
-   unreadable by design.
+3. **Store offline (password manager, plus a printout; see "Recovery kit"):** the
+   database passphrase `INV_DASHBOARD_DB_PASSPHRASE` and the backup passphrase. A
+   restore needs both; without them the backups are unreadable by design. Keep the
+   B2 key away from them (you can always make a new one in Backblaze).
 4. `docker compose up -d` and check after a few minutes:
    `docker compose logs backup | tail` shows no errors, and the file appears in the
    bucket.
@@ -703,8 +789,9 @@ damaged: try the previous snapshot.
 **Drill checklist (do this once before relying on it, then every few months)**
 
 - [ ] `docker compose logs backup | tail` clean; newest object in B2 is minutes old.
-- [ ] On a scratch machine or a second compose project: fresh volume, `app.env` and
-      `rclone.conf` only from your password manager.
+- [ ] On a scratch machine or a second compose project: fresh volume, `app.env`
+      passphrases only from your password manager or the printed sheet, and
+      `rclone.conf` with a freshly made B2 key (see "Recovery kit").
 - [ ] `./restore.sh --list`, then `./restore.sh` (newest).
 - [ ] App starts, login works (passkey or password), totals match the live site.
 - [ ] Try `./restore.sh --at <older file>`, and confirm a wrong passphrase is refused.

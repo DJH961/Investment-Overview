@@ -386,7 +386,9 @@ def _download_window(
         try:
             close_series = frame[symbol]["Close"] if is_grouped else frame["Close"]
         except KeyError:
-            log.warning("yfinance returned no rows for symbol %s", symbol)
+            # A fund whose NAV posts hours after the close is routinely absent.
+            level = logging.INFO if symbol in expected_gaps else logging.WARNING
+            log.log(level, "yfinance returned no rows for symbol %s", symbol)
             continue
 
         for ts, value in close_series.dropna().items():

@@ -546,3 +546,27 @@ def test_coerce_market_time_parses_epoch_seconds() -> None:
     assert _coerce_market_time(1719259140) == datetime(2024, 6, 24, 19, 59)
     assert _coerce_market_time(None) is None
     assert _coerce_market_time("not-a-time") is None
+
+
+def test_missing_symbol_logs_info_when_expected_gap_else_warning(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    import logging
+
+    def fake_download(**_: Any) -> pd.DataFrame:
+        idx = pd.to_datetime(["2024-01-02"])
+        cols = pd.MultiIndex.from_tuples([("VTI", "Close")])
+        return pd.DataFrame([[240.10]], index=idx, columns=cols)
+
+    with caplog.at_level(logging.INFO):
+        fetch_closes(
+            ["VTI", "FXAIX", "NOPE"],
+            date(2024, 1, 2),
+            date(2024, 1, 5),
+            downloader=fake_download,
+            expected_gaps={"FXAIX"},
+        )
+    no_rows = [r for r in caplog.records if "no rows for symbol" in r.getMessage()]
+    by_symbol = {r.args[0]: r.levelno for r in no_rows if r.args}
+    assert by_symbol["FXAIX"] == logging.INFO
+    assert by_symbol["NOPE"] == logging.WARNING

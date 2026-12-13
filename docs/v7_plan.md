@@ -21,6 +21,10 @@
 > Health (plan: [`v7_235_plan.md`](v7_235_plan.md)), plus the Review flow with the +/- sheet, the
 > Overview review strip, conversion cost columns and dollars kept in the USD account. Tax moved to 7.6 and the finish to 7.7;
 > the overnight value layer is planned for 7.7.
+> **2026-12-13, 7.5.1 in progress:** first-week 23/5 findings (Yahoo has an overnight
+> quote behind `overnightPrice=true` but no overnight bars; Tiingo's consolidated feed is a
+> free second source; proposal for a 24-hour value with self-recorded overnight line) are in
+> [`v7_235_plan.md`](v7_235_plan.md) §7.
 > **7.6 (tax) is planned in detail in [`v7_6_plan.md`](v7_6_plan.md)** (2026-12-02, owner-approved,
 > built later). It supersedes push 9 below where they differ. Its open tax questions are settled
 > there against IRS sources (S1–S17), and it adds a 7.7 candidate: importing the broker's own lot detail.

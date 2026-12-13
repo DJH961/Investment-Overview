@@ -28,20 +28,38 @@ const label = (phase: string) => PHASE_LABEL[phase] ?? { head: phase, plain: pha
 
 const SOURCE_LABEL: Record<string, string> = { held: "held", extra: "extra", reference: "reference" };
 
-/** "Yahoo gave overnight prices for 3 of 12 symbols in the last 8 days (pre-market 11, after hours 9)." */
+/** Plain name per price source (7.5.1: the matrix keeps them apart). */
+const PROVIDER_LABEL: Record<string, string> = {
+  yahoo_bars: "Yahoo bars",
+  yahoo_quote: "Yahoo quote",
+  tiingo: "Tiingo",
+};
+const provider = (p: string) => PROVIDER_LABEL[p] ?? p;
+
+/** "Overnight prices for 4 of 8 symbols in the last 8 days (Yahoo bars 0, Yahoo quote 3, Tiingo 3). ..." */
 export function summaryLine(d: ExtendedHours): string {
   const probed = d.summary.overnight?.probed ?? 0;
   if (!d.last_run_at) return "No probe run yet.";
   if (probed === 0) return "No symbol to probe yet.";
   const n = (phase: string) => d.summary[phase]?.seen ?? 0;
+  const by = d.summary.overnight?.by_provider ?? {};
+  const sources = d.providers.map((p) => `${provider(p)} ${by[p] ?? 0}`).join(", ");
   return (
-    `Yahoo gave overnight prices for ${n("overnight")} of ${probed} symbols in the last ${d.keep_days} days ` +
-    `(pre-market ${n("pre")}, after hours ${n("post")}, the break ${n("break")}).`
+    `Overnight prices for ${n("overnight")} of ${probed} symbols in the last ${d.keep_days} days (${sources}). ` +
+    `Pre-market ${n("pre")}, after hours ${n("post")}, the break ${n("break")}.`
   );
 }
 
-function Cell({ phase, cell }: { phase: string; cell: ExtendedCell }) {
+/** "Tiingo: not asked (no Tiingo token)." from the latest run's status. */
+export function tiingoLine(status: string | null | undefined): string {
+  if (!status) return "";
+  if (status.startsWith("skipped: ")) return `Tiingo: not asked (${status.slice(9)}).`;
+  return `Tiingo: ${status}.`;
+}
+
+function Cell({ phase, cell, providers }: { phase: string; cell: ExtendedCell; providers: string[] }) {
   const price = toNum(cell.price ?? null);
+  const from = providers.filter((p) => cell.providers?.[p]).map(provider);
   return (
     <td className={`extended__cell extended__cell--${cell.seen ? "yes" : "no"}`}>
       <span className="extended__cell-phase">{label(phase).head}</span>
@@ -53,14 +71,14 @@ function Cell({ phase, cell }: { phase: string; cell: ExtendedCell }) {
         <span className="extended__cell-detail">
           {price === null ? "" : `${formatNumber(price, 2)} · `}
           {formatWeekdayTime(cell.last_time)}
-          {cell.source === "quote" ? " (quote)" : ""}
         </span>
       ) : null}
+      {from.length > 0 ? <span className="extended__cell-source">from {from.join(", ")}</span> : null}
     </td>
   );
 }
 
-function Row({ row, phases }: { row: ExtendedRow; phases: string[] }) {
+function Row({ row, phases, providers }: { row: ExtendedRow; phases: string[]; providers: string[] }) {
   return (
     <tr className="extended__row">
       <th className="extended__symbol" scope="row">
@@ -80,7 +98,7 @@ function Row({ row, phases }: { row: ExtendedRow; phases: string[] }) {
       </th>
       {row.skipped
         ? null
-        : phases.map((p) => row.cells[p] ? <Cell key={p} phase={p} cell={row.cells[p]} /> : null)}
+        : phases.map((p) => row.cells[p] ? <Cell key={p} phase={p} cell={row.cells[p]} providers={providers} /> : null)}
     </tr>
   );
 }
@@ -105,7 +123,7 @@ function Body({ d }: { d: ExtendedHours }) {
       </thead>
       <tbody className="extended__group">
         {d.rows.map((r) => (
-          <Row key={r.symbol} row={r} phases={d.phases} />
+          <Row key={r.symbol} row={r} phases={d.phases} providers={d.providers} />
         ))}
       </tbody>
     </table>
@@ -148,8 +166,11 @@ export function ExtendedHoursCard() {
               ? `Last run ${formatWeekdayTime(d.last_run_at)} (${label(d.last_run_phase ?? "").plain}). `
               : ""}
             Now: {label(d.current_phase).plain}.{" "}
-            {d.enabled ? `Runs every ${d.interval_minutes} minutes on weekdays and Sunday evening.` : "The probe is switched off in Settings."}{" "}
-            Diagnostics only: nothing here is used in your figures.
+            {d.enabled
+              ? `Runs every ${d.interval_minutes} minutes on weekdays and Sunday evening, ` +
+                `and reads Yahoo's overnight quote every ${d.overnight_minutes} minutes at night.`
+              : "The probe is switched off in Settings."}{" "}
+            {tiingoLine(d.tiingo_status)} Diagnostics only: nothing here is used in your figures.
           </p>
           <Body d={d} />
         </div>

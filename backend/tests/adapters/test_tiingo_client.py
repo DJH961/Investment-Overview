@@ -13,6 +13,8 @@ from investment_dashboard.adapters.tiingo_client import (
     TIINGO_ROOT,
     TiingoError,
     fetch_closes,
+    fetch_consolidated_intraday,
+    fetch_consolidated_quotes,
     fetch_fx_intraday,
     fetch_fx_rate,
     fetch_iex_intraday,
@@ -355,3 +357,66 @@ def test_fetch_iex_intraday_raises_on_server_error() -> None:
     respx.get(f"{TIINGO_ROOT}/iex/vti/prices").mock(return_value=httpx.Response(500, text="boom"))
     with pytest.raises(TiingoError):
         fetch_iex_intraday("VTI", date(2026, 11, 5), date(2026, 11, 5), token=_TOKEN)
+
+
+@respx.mock
+def test_consolidated_quotes_one_batched_request_in_the_overnight_window() -> None:
+    route = respx.get(f"{TIINGO_ROOT}/tiingo/equity/intraday/").mock(
+        return_value=httpx.Response(
+            200,
+            json=[
+                {
+                    "ticker": "spy",
+                    "timestamp": "2026-12-09T02:15:03.123-05:00",
+                    "tngoLast": 684.21,
+                    "lqRefPrice": 684.2,
+                    "prevClose": 683.0,
+                },
+                {
+                    "ticker": "qqq",
+                    "timestamp": "2026-12-09T02:14:00-05:00",
+                    "tngoLast": None,
+                    "lqRefPrice": 601.5,
+                    "prevClose": 600.0,
+                },
+            ],
+        )
+    )
+    quotes = fetch_consolidated_quotes(["SPY", "QQQ", "SPY"], token=_TOKEN)
+    assert route.call_count == 1
+    request = route.calls.last.request
+    assert request.url.params["tickers"] == "qqq,spy"
+    assert request.headers["Authorization"] == f"Token {_TOKEN}"
+    assert "token" not in str(request.url).lower()
+    assert quotes["SPY"].price == Decimal("684.21")
+    assert quotes["SPY"].as_of == datetime(2026, 12, 9, 7, 15, 3, 123000)
+    assert quotes["QQQ"].price == Decimal("601.5")  # lqRefPrice when tngoLast is missing
+
+
+@respx.mock
+def test_consolidated_quotes_make_one_attempt_by_default() -> None:
+    route = respx.get(f"{TIINGO_ROOT}/tiingo/equity/intraday/").mock(
+        return_value=httpx.Response(503, text="down")
+    )
+    with pytest.raises(TiingoError):
+        fetch_consolidated_quotes(["SPY"], token=_TOKEN)
+    assert route.call_count == 1
+
+
+@respx.mock
+def test_consolidated_intraday_asks_for_after_hours_bars() -> None:
+    route = respx.get(f"{TIINGO_ROOT}/tiingo/equity/intraday/spy/prices").mock(
+        return_value=httpx.Response(
+            200,
+            json=[
+                {"date": "2026-12-09T02:00:00.000Z", "close": 683.9},
+                {"date": "2026-12-09T07:00:00.000Z", "close": 684.2},
+            ],
+        )
+    )
+    bars = fetch_consolidated_intraday("SPY", date(2026, 12, 8), date(2026, 12, 9), token=_TOKEN)
+    params = route.calls.last.request.url.params
+    assert params["afterHours"] == "true"
+    assert params["resampleFreq"] == "5min"
+    assert params["startDate"] == "2026-12-08"
+    assert bars[datetime(2026, 12, 9, 7, 0)] == Decimal("684.2")

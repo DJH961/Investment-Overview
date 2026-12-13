@@ -1,4 +1,5 @@
 import { formatTime, parseInstant } from "../../lib/format";
+import { getSessionsMode } from "../../lib/countdownPref";
 
 /** One thin labeled stretch under the clock's track: a session phase between the last close and the next open. */
 export interface SessionBand {
@@ -38,6 +39,8 @@ type Span = { phase: string; starts_at: string; ends_at: string };
  * session is open): the track then says what it always did.
  */
 export function sessionBands(spans: readonly Span[] | null | undefined, nowMs: number): SessionBand[] {
+  // "Market sessions: Open and closed": no extended bands at all.
+  if (getSessionsMode() === "regular") return [];
   if (!spans || spans.length === 0 || !spans.some((s) => EXTENDED.has(s.phase))) return [];
   const from = parseInstant(spans[0].starts_at).getTime();
   const to = parseInstant(spans[spans.length - 1].ends_at).getTime();
@@ -68,6 +71,8 @@ export interface ExtendedNow {
 const NAMED_EXTENDED = new Set(["pre", "post", "overnight"]);
 
 export function extendedNow(spans: readonly Span[] | null | undefined, nowMs: number): ExtendedNow | null {
+  // "Market sessions: Open and closed": outside regular hours is plain Closed.
+  if (getSessionsMode() === "regular") return null;
   for (const s of spans ?? []) {
     if (!NAMED_EXTENDED.has(s.phase)) continue;
     if (nowMs >= parseInstant(s.starts_at).getTime() && nowMs < parseInstant(s.ends_at).getTime()) {

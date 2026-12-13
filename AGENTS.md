@@ -247,7 +247,7 @@ test file while iterating. They never run whole suites (`uv run pytest` without 
 `npm run test`, `npm run test:overflow`). The main session runs the full suites
 **once**, at the end of a release, just before the PR; CI runs them again on every push.
 
-`uv run pytest` runs in parallel by default (`-n auto --dist loadfile` in
+`uv run pytest` runs in parallel by default (`-n 4 --dist loadfile` in
 `backend/pyproject.toml`); add `-n0` only to debug one test with `pdb` or `-s`. Run
 the tests for what you touched, from `backend/` (or the npm folder):
 
@@ -405,6 +405,25 @@ make every figure on the page tell the same story at that moment.
   - `uv run pytest <targeted files>` (parallel by default)
   - `npm run typecheck` and `npm run test` inside `frontend/` and `web/`
 - **Keep in step with every feature** (check each one when you add or change behaviour):
+  - **Every provider call is budgeted; provider allowances are real.** Tiingo (the owner is
+    on the free Starter plan: 50 requests an hour, 1,000 a day, 500 unique symbols a month)
+    and any other rate-limited provider have ONE account allowance, whoever spends it.
+    Every new call path (feature, probe, diagnostic, repair, test hook on the server) must
+    charge the shared budget before calling (`tiingo_usage_service.reserve`, the same
+    counter the price fallback and FX use), stop cleanly and log once when it is refused,
+    be listed in `tiingo_usage_service.USES`, and state its worst-case calls per hour and
+    per day in its PR. A private sub-cap is allowed on top, never instead. Never assume a
+    "small" caller does not count. (Owner rule 2026-12-13, after the 7.5.1 probe drew on
+    Tiingo without charging the shared budget.)
+  - **Probes and diagnostics must report where they can be read.** Anything built to
+    collect evidence (a probe, a canary, a health check, a measurement) writes its
+    findings, not just "it ran", to its activity-log subject on every run or on
+    change: the verdict in one readable line (what was seen, when, at what value,
+    what was missing). Storing results only in a database value or a UI panel is not
+    enough: agents may not read the real config/ledger databases, so evidence kept
+    only there is evidence nobody can review. Server logs may name symbols; the repo
+    may not. (Owner rule 2026-12-13, after the 7.5.0 extended-hours probe logged only
+    counts.)
   - **Activity logs** (`activity_log.py`, `api/activity.py`, RUNBOOK "Activity logs"):
     every new server action (endpoint that writes or takes data off the server,
     scheduled job, provider call, CLI tool run on the server) must leave a line in the
@@ -428,3 +447,10 @@ make every figure on the page tell the same story at that moment.
   `test:`, `chore:`), subject ≤ 72 chars.
 - On completion, open/update the PR that contains the work; at the very end, check
   for conflicts with `main` and resolve them before handoff.
+- **Keep the owner's laptop `main` current.** After a PR merges (or a push to `main`),
+  fast-forward the main checkout (`git pull --ff-only` in the repo root) before handing
+  off. Never lose local work: if it cannot fast-forward, keep local commits on a
+  `backup/local-main-<date>` branch, move any untracked file that `main` now tracks aside
+  and put the owner's version back afterwards, and say what you kept where. Worktrees and
+  untracked folders (`.claude/`, `.codex/`) stay as they are. (Owner rule 2026-12-13, after
+  local `main` had drifted 601 commits behind.)

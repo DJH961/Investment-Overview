@@ -728,7 +728,25 @@ def _eod_steps() -> dict[str, Any] | None:
         # a step that returns nothing counts as ok.
         if step() is False:
             failed.append(step.__name__)
+    _log_data_health()
     return {EOD_FAILED_STEPS: failed} if failed else None
+
+
+def _log_data_health() -> None:
+    """Write any Data Health problem (or its clearing) to the activity logs.
+
+    The Data Health page and nav badge log changes only when somebody looks; this
+    daily sweep (after the closes settled) makes sure a condition the app would show
+    is on the record even if no browser was open. Logs only changes. Never raises.
+    """
+    try:
+        from investment_dashboard.db import ledger_session_scope  # noqa: PLC0415
+        from investment_dashboard.services import diagnostics_service  # noqa: PLC0415
+
+        with ledger_session_scope() as session:
+            diagnostics_service.check_health(session)
+    except Exception:
+        log.warning("end-of-day Data Health sweep failed", exc_info=True)
 
 
 #: ``app_config`` key: the last New York date the "settle yesterday" step settled.

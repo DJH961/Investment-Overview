@@ -542,7 +542,7 @@ export function v71Answer(url: URL, data: Obj): unknown | undefined {
 
 const COST_SCALE_KEY = "display.holding_chart_cost_scale";
 const COUNTDOWN_KEY = "display.market_chip_countdown";
-const COUNTDOWN_CHOICES = ["hour", "quarter", "countdown", "times"];
+const COUNTDOWN_CHOICES = ["hour", "quarter", "countdown", "times", "simple"];
 
 /** Adds the 7.1 fields to a recorded answer (only the endpoints the contract extends). */
 export function v71Extend(path: string, body: unknown, data: Obj): unknown {
@@ -565,9 +565,9 @@ export function v71Extend(path: string, body: unknown, data: Obj): unknown {
             default: "hour",
             env_bound: null,
             env_var: null,
-            help: "When the market chip, the top bar status line and the clock head count down (\"Closes in 42 min\") instead of naming a time (\"Open until 4 PM\"): the last hour before a bell (default), the last 15 minutes, always, or never.",
+            help: "How the market chip, the top bar status line and the clock head describe the market. They count down (\"Closed for 42 min\") instead of naming a time (\"Open until 4 PM\") in the last hour before a bell (default), the last 15 minutes, always or never; \"Simple\" says only Open or Closed.",
             key: COUNTDOWN_KEY,
-            label: "Market chip countdown",
+            label: "Market status wording",
             level: "user",
             max: null,
             min: null,

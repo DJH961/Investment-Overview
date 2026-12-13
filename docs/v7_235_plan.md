@@ -112,10 +112,82 @@ Showing overnight prices in the app's values (the indication layer, step 5) is p
 for **7.7**, after the probe tells us what Yahoo actually provides. Until then the app
 shows official-layer values only, and the Health probe collects the evidence.
 
-## 7. Open questions
+## 7. Findings after the first week (2026-12-13)
 
-- Does yfinance return overnight bars or an overnight price field? (probe)
+Sources: the 7.5.0 probe's Health matrix for 7-12 Dec (owner screenshot), the server
+logs, and two research passes (Yahoo; other providers). Raw notes were kept outside the
+repo.
+
+**What the 7.5.0 probe saw.** For every held ETF and SPY/QQQ: prices in `pre`, `regular`
+and `post` (Yahoo after-hours quotes up to 19:59 ET), nothing in `break` (expected),
+nothing in `overnight`, nothing at `weekend`. So the app can follow ETF prices about
+04:00-20:00 ET (10:00-02:00 CET) with Yahoo today. The gap is the night session,
+21:00-04:00 ET, which is the owner's morning in Europe (03:00-10:00 CET).
+
+**The overnight "No" was partly a blind spot of the probe.**
+- Yahoo has shown 24/5 quotes for all US-listed stocks and ETFs since 2025-06-26
+  (Blue Ocean ATS, 20:00-04:00 ET Sun-Thu; labeled "BOATS Real Time Price").
+- The quote API (`query1.finance.yahoo.com/v7/finance/quote`, also `quoteSummary`) adds
+  `overnightMarketPrice`, `overnightMarketTime`, `overnightMarketChange(Percent)` only when
+  the request carries `overnightPrice=true`, as finance.yahoo.com does. yfinance 1.4.0
+  never sends it (open issue ranaroussi/yfinance#2630), so `Ticker.info` cannot show it,
+  and the probe could not see it. Reports say the page shows the overnight quote only
+  from roughly midnight ET.
+- Chart bars (`v8/finance/chart`, `includePrePost`) really have no overnight bars: zero
+  bars between 20:00 and 04:00 over the whole first week, for every parameter variant.
+  `currentTradingPeriod` lists only pre, regular and post. So Yahoo can give a latest
+  overnight price, not an overnight chart.
+- New chart metadata: `fulldayPrice`, `fulldayChange(Percent)`.
+
+**Other providers** (read 2026-12-13; pricing and terms change):
+
+| Source | Overnight | Cost for the owner | Notes |
+|---|---|---|---|
+| Yahoo quote API + `overnightPrice=true` | latest price, no bars | free | Blue Ocean only; unofficial API |
+| Tiingo consolidated real-time (`/tiingo/equity/intraday`) | documented Sun 20:00 to Fri 20:00 ET, multi-venue | included on every plan (free: 50/h, 1,000/day, 500 symbols/month) | existing token; personal use; not yet proven to move in the 21:00-04:00 exchange session; bars endpoint may allow backfill |
+| Alpaca free, `feed=overnight` | real-time indicative quotes, Blue Ocean | free; owner creates a paper-only account | trades 15 min late; independent second source |
+| Massive (ex-Polygon) Starter | exchange session 21:00-04:00, explicit overnight status | about $29/month, 15 min delayed | paid fallback |
+| Tiingo BOATS add-on, Twelve Data, FMP, Databento | yes | paid / venue license / commercial | not needed now |
+| Finnhub, EODHD, Alpha Vantage, IBKR, Schwab | no or not usable here | | dropped |
+
+Overnight trades carry the Form T condition and do not update the consolidated last
+sale, so use a quote, reference price or overnight change field, not a plain last trade.
+Calendar quirk to check: Alpaca says the overnight session is closed on the evening
+before a full US holiday (differs from the holiday rule above).
+
+**Probe changes in 7.5.1.** The probe writes its verdict to the `market_data` activity
+log every run (AGENTS.md rule: probes report where they can be read). It now asks Yahoo
+with `overnightPrice=true` and records `marketState`; checks Tiingo's consolidated feed
+with the existing token (one batched call per run outside regular hours, own daily cap);
+checks once per night whether Tiingo's intraday bars cover the night session; and records
+its own overnight line from the sampled quotes (points, largest gap, whether the price
+moved), compared with Tiingo's bars where available.
+
+**Direction for 7.7 (to confirm with a few nights of probe evidence).**
+- The owner wants a 24-hour view of the portfolio value, not just an optional
+  indication. Proposal: a full-day indicated value from pre-market to the end of the
+  night session; ETFs from their own extended-hours price; mutual funds through their
+  ETF twin (already used before the NAV posts), changing the step-5 exclusion of mutual
+  funds; money market at par; EUR at the same instant's rate. Still never stored as a
+  close and never used in returns.
+- Overnight chart: Yahoo has no bars, so record our own line by sampling the overnight
+  quote (every 5 minutes overnight) into cache-tier storage, the same way the intraday
+  line is recorded today; fill gaps from Tiingo bars if the probe shows they cover the
+  night.
+- Source: Yahoo (free) first; Tiingo consolidated as second source on the existing token;
+  Alpaca only if both fail; a paid feed last.
+
+## 8. Open questions
+
+- ~~Does yfinance return overnight bars or an overnight price field?~~ Answered above:
+  no bars; an overnight quote exists but only with `overnightPrice=true`, which yfinance
+  does not send.
+- Does Tiingo's consolidated feed move during the new 21:00-04:00 exchange session, and do
+  its bars cover it? (probe, 7.5.1)
+- Does Yahoo's overnight quote cover the whole night or only after about midnight ET?
+  (probe, 7.5.1)
 - Does Yahoo's daily bar or `regularMarketTime` move outside 09:30-16:00 after 6 Dec?
+  (the probe records `daily rows dated after today`; 0 so far)
 - Half-day (24 Dec 2026) late and overnight hours: assume regular close at 13:00, no late
   session, overnight resumes 21:00 the evening before the next business day.
 - The holiday-evening rule comes from a secondary summary of the exchange FAQ; confirm

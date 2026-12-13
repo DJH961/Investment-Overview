@@ -38,6 +38,16 @@ async def test_overflow_drops_oldest() -> None:
     assert sub.dropped == 2
 
 
+async def test_first_overflow_is_logged_once(caplog: pytest.LogCaptureFixture) -> None:
+    bus = LiveBus(queue_size=1)
+    bus.subscribe()
+    for n in range(5):
+        bus.publish({"n": n})
+    await asyncio.sleep(0.05)
+    lines = [r for r in caplog.records if "falling behind" in r.getMessage()]
+    assert len(lines) == 1
+
+
 async def test_publish_from_worker_thread() -> None:
     bus = LiveBus()
     sub = bus.subscribe()

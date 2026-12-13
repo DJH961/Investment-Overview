@@ -1,6 +1,6 @@
 [project]
 name = "investment-dashboard"
-version = "7.5.0"
+version = "7.5.1"
 description = "Single-user, self-hosted investment tracking dashboard unifying Vanguard, Fidelity, and Savings Bank with XIRR/TWR/CAGR analytics in USD and EUR."
 requires-python = ">=3.12"
 authors = [{ name = "D. Henke" }]
@@ -151,15 +151,17 @@ warn_return_any = true
 [tool.pytest.ini_options]
 minversion = "8.0"
 testpaths = ["tests"]
-# Parallel by default: one worker per core, whole test files stay on one worker
-# (module fixtures and state behave as in a serial run). Debug one test with
-# ``-n0`` (no workers, so ``pdb``/``-s`` work); CI passes the same flags again.
+# Parallel by default on four workers; whole test files stay on one worker (module
+# fixtures and state behave as in a serial run). Not ``auto``: every worker loads the
+# app (about 85 MB each before any test runs), so 16 cores meant 16 workers and well
+# over a gigabyte even for a one-file run. Debug one test with ``-n0`` (no workers, so
+# ``pdb``/``-s`` work); CI passes its own ``-n auto`` (4-core runners), which wins.
 addopts = [
     "-ra",
     "--strict-markers",
     "--strict-config",
     "-n",
-    "auto",
+    "4",
     "--dist",
     "loadfile",
 ]

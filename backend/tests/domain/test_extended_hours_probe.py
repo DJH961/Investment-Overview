@@ -116,3 +116,75 @@ def test_merge_ignores_an_older_sighting_and_bad_records() -> None:
         old, {"pre": (kept - timedelta(hours=3), D(9), "bar")}, now=now, keep_days=8
     )
     assert out == {"pre": old["pre"]}
+
+
+# -- 7.5.1: providers kept apart, the self-recorded overnight line -------------------
+
+
+def test_a_750_record_is_split_into_providers() -> None:
+    old = {
+        "pre": {"time": et(2026, 12, 9, 5).isoformat(), "price": "1", "source": "bar"},
+        "post": {"time": et(2026, 12, 8, 17).isoformat(), "price": "2", "source": "quote"},
+        "junk": {"time": "x"},
+    }
+    split = eh.split_by_provider(old)
+    assert set(split) == {"yahoo_bars", "yahoo_quote"}
+    assert split["yahoo_bars"]["pre"]["source"] == "yahoo bars"
+    assert split["yahoo_quote"]["post"]["price"] == "2"
+    # A 7.5.1 record passes through unchanged.
+    assert eh.split_by_provider(split) == split
+
+
+def test_unchanged_quote_times_are_not_new_points() -> None:
+    points: list[eh.Point] = []
+    t1, t2 = et(2026, 12, 9, 1, 0), et(2026, 12, 9, 1, 5)
+    assert eh.add_point(points, t1, D("100"))
+    assert not eh.add_point(points, t1, D("100"))  # same quote time: only counted
+    assert eh.add_point(points, t2, D("100.5"))
+    assert [p[2] for p in points] == [2, 1]
+    stats = eh.line_stats(points)
+    assert stats.samples == 3
+    assert stats.distinct == 2
+
+
+def test_line_stats_find_the_largest_gap_and_the_range() -> None:
+    points: list[eh.Point] = []
+    for minute, price in ((0, "100"), (5, "100.2"), (40, "99.9"), (45, "100")):
+        eh.add_point(points, et(2026, 12, 9, 1, 0) + timedelta(minutes=minute), D(price))
+    stats = eh.line_stats(points)
+    assert stats.max_gap_minutes == 35
+    assert stats.first == et(2026, 12, 9, 1, 0)
+    assert stats.last == et(2026, 12, 9, 1, 45)
+    assert (stats.low, stats.high) == (D("99.9"), D("100.2"))
+    assert stats.moved
+    assert not eh.line_stats(points[:1]).moved
+    assert eh.line_stats([]).max_gap_minutes is None
+
+
+def test_night_of_and_pruning_keep_two_nights() -> None:
+    assert eh.night_of(et(2026, 12, 8, 22)) == et(2026, 12, 9, 2).astimezone(NY).date()
+    assert eh.night_of(et(2026, 12, 9, 2)) == et(2026, 12, 9, 2).astimezone(NY).date()
+    points: list[eh.Point] = []
+    for night_start in (et(2026, 12, 6, 22), et(2026, 12, 7, 22), et(2026, 12, 8, 22)):
+        eh.add_point(points, night_start, D("1"))
+    kept = eh.prune_points(points, now=et(2026, 12, 9, 2))  # during the Tue->Wed night
+    assert [datetime.fromisoformat(p[0]) for p in kept] == [
+        et(2026, 12, 7, 22),
+        et(2026, 12, 8, 22),
+    ]
+
+
+def test_match_bars_compares_by_five_minute_slot_within_tolerance() -> None:
+    points: list[eh.Point] = []
+    eh.add_point(points, et(2026, 12, 9, 1, 2), D("100.05"))  # slot 01:00, 0.05 % off
+    eh.add_point(points, et(2026, 12, 9, 1, 7), D("101"))  # slot 01:05, 1 % off
+    eh.add_point(points, et(2026, 12, 9, 2, 0), D("100"))  # no bar
+    bars = {et(2026, 12, 9, 1, 0): D("100"), et(2026, 12, 9, 1, 5): D("100")}
+    assert eh.match_bars(points, bars, tolerance=D("0.001")) == (1, 2)
+
+
+def test_count_bars_lists_every_phase() -> None:
+    counts = eh.count_bars([et(2026, 12, 9, 1), et(2026, 12, 9, 1, 5), et(2026, 12, 8, 20, 30)])
+    assert counts["overnight"] == 2
+    assert counts["break"] == 1
+    assert set(counts) == set(eh.PHASES)

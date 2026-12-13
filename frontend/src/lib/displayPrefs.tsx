@@ -11,7 +11,7 @@
  * (usePersistentState, never sent to the server) passed on to `lib/format.ts`.
  */
 import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { COUNTDOWN_MODES, setCountdownMode, type CountdownMode } from "./countdownPref";
+import { COUNTDOWN_MODES, SESSIONS_MODES, setCountdownMode, setSessionsMode, type CountdownMode, type SessionsMode } from "./countdownPref";
 import { DEFAULT_DATE_FORMAT, setFormatPrefs, type DateFormat, type Locale, type NumberFormat } from "./format";
 import type { SettingsValues } from "./queries/settings";
 import { readPersisted, writePersisted } from "./usePersistentState";
@@ -32,6 +32,8 @@ export interface DisplayPrefs {
   clockFormat: ClockFormat;
   /** When the market chip counts down instead of naming a time (`display.market_chip_countdown`). */
   marketCountdown: CountdownMode;
+  /** Which sessions the market status names (`display.market_sessions`). */
+  marketSessions: SessionsMode;
   /** For `Intl` `hour12`; `undefined` = the locale's default. */
   hour12: boolean | undefined;
   overviewRange: RangeKey;
@@ -56,6 +58,7 @@ export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = {
   timeZone: undefined,
   clockFormat: "auto",
   marketCountdown: "hour",
+  marketSessions: "detailed",
   hour12: undefined,
   overviewRange: "1m",
   holdingsRange: "1y",
@@ -105,6 +108,7 @@ export function prefsFromValues(values: SettingsValues | undefined, base: Displa
     timeZone: resolveTimeZone(timezone),
     clockFormat,
     marketCountdown: pick(COUNTDOWN_MODES, v("display.market_chip_countdown"), base.marketCountdown),
+    marketSessions: pick(SESSIONS_MODES, v("display.market_sessions"), base.marketSessions),
     hour12: clockFormat === "12h" ? true : clockFormat === "24h" ? false : undefined,
     overviewRange: pick(RANGES, v("display.overview_default_range"), base.overviewRange),
     holdingsRange: pick(RANGES, v("display.holdings_default_range"), base.holdingsRange),
@@ -136,6 +140,7 @@ let current: DisplayPrefs = DEFAULT_DISPLAY_PREFS;
 function apply(prefs: DisplayPrefs): void {
   current = prefs;
   setCountdownMode(prefs.marketCountdown);
+  setSessionsMode(prefs.marketSessions);
   setFormatPrefs({ locale: prefs.locale, dateFormat: prefs.dateFormat, numberFormat: prefs.numberFormat, timeZone: prefs.timeZone, hour12: prefs.hour12 });
 }
 
@@ -143,7 +148,7 @@ function apply(prefs: DisplayPrefs): void {
 if (typeof window !== "undefined") apply(readCachedPrefs());
 
 /** A string that changes whenever formatting output would change. */
-export const formatSignature = (p: DisplayPrefs) => `${p.locale}|${p.dateFormat}|${p.numberFormat}|${p.timeZone ?? ""}|${p.clockFormat}|${p.marketCountdown}`;
+export const formatSignature = (p: DisplayPrefs) => `${p.locale}|${p.dateFormat}|${p.numberFormat}|${p.timeZone ?? ""}|${p.clockFormat}|${p.marketCountdown}|${p.marketSessions}`;
 
 const DisplayPrefsContext = createContext<DisplayPrefs | null>(null);
 

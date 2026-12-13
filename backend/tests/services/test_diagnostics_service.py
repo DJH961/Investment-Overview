@@ -7,6 +7,7 @@ structured :class:`HealthItem` rows with the right severity.
 
 from __future__ import annotations
 
+import logging
 from datetime import date
 from decimal import Decimal
 
@@ -36,6 +37,11 @@ def _reset_provider_status() -> None:
 
 
 @pytest.fixture(autouse=True)
+def _reset_logged_health() -> None:
+    diagnostics_service._logged_health.clear()
+
+
+@pytest.fixture(autouse=True)
 def _live_fx_ok(monkeypatch: pytest.MonkeyPatch) -> None:
     """The live EUR/USD check depends on the wall clock (currencies trading or not)
     and on process-wide live state; it has its own tests (``test_fx_live_health``),
@@ -57,6 +63,33 @@ def _account(session: Session, native: str = "USD") -> int:
         native_currency=native,
         account_type="brokerage",
     ).id
+
+
+class TestHealthChangeLogging:
+    def test_problem_is_logged_once_then_on_change_then_cleared(
+        self, session: Session, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        caplog.set_level(logging.INFO)
+        instruments_repo.get_or_create(session, symbol="VTI", asset_class="etf")
+        session.commit()
+
+        diagnostics_service.check_health(session)
+        diagnostics_service.check_health(session)  # unchanged: no second line
+        lines = [r for r in caplog.records if "Data Health" in r.getMessage()]
+        assert len(lines) == 1
+        assert lines[0].levelno == logging.ERROR
+        assert lines[0].name == "activity.market_data"
+        assert "prices_missing" in lines[0].getMessage()
+        assert "VTI" in lines[0].getMessage()
+
+        instr = instruments_repo.get_or_create(session, symbol="VTI", asset_class="etf")
+        prices_repo.upsert_closes(session, instr.id, {date.today(): Decimal("100")})
+        session.commit()
+        caplog.clear()
+        diagnostics_service.check_health(session)
+        cleared = [r for r in caplog.records if "Data Health cleared" in r.getMessage()]
+        assert len(cleared) == 1
+        assert cleared[0].levelno == logging.INFO
 
 
 class TestHealthReportAggregation:
@@ -171,6 +204,35 @@ class TestHealthReportAggregation:
         # The equity is flagged; the mutual fund is given leeway.
         assert "VTI" in stale.examples
         assert "VTSAX" not in stale.examples
+
+    def test_money_market_funds_never_raise_price_cards(self, session: Session) -> None:
+        # Par-valued money-market funds are never fetched, so "no price" / "stale"
+        # for them are false alarms a re-download can never clear. Covers a built-in
+        # ticker with no rows, one with an old row, an extra-symbols entry and a
+        # name-detected fund; a normal instrument beside them is still flagged.
+        from investment_dashboard.services import settings_service
+
+        settings_service.set_many(
+            {"portfolio.money_market_symbols": ["MYMM"]}, actor="test", session=session
+        )
+        instruments_repo.get_or_create(session, symbol="SPAXX", asset_class="mutual_fund")
+        old = instruments_repo.get_or_create(session, symbol="VMFXX", asset_class="mutual_fund")
+        prices_repo.upsert_closes(session, old.id, {date(2020, 1, 6): Decimal("1")})
+        instruments_repo.get_or_create(session, symbol="MYMM", asset_class="mutual_fund")
+        named = instruments_repo.get_or_create(session, symbol="ZZCASH", asset_class="mutual_fund")
+        named.name = "Acme Government Money Market Fund"
+        instruments_repo.get_or_create(session, symbol="NOPRICE", asset_class="etf")
+        stale = instruments_repo.get_or_create(session, symbol="OLDETF", asset_class="etf")
+        prices_repo.upsert_closes(session, stale.id, {date(2020, 1, 6): Decimal("100")})
+        session.commit()
+
+        report = diagnostics_service.check_health(session)
+
+        missing = next(i for i in report.items if i.key == "prices_missing")
+        assert missing.severity == "error"
+        assert missing.examples == ("NOPRICE",)
+        flagged = next(i for i in report.items if i.key == "prices_stale")
+        assert flagged.examples == ("OLDETF",)
 
     def test_missing_fx_leg_is_flagged(self, session: Session) -> None:
         account_id = _account(session, native="USD")

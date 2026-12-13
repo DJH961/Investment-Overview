@@ -188,6 +188,16 @@ def _fresh_read_cache() -> Iterator[None]:
 
 
 @pytest.fixture(autouse=True)
+def _fresh_missing_close_log() -> Iterator[None]:
+    """The missing-close dedupe state is process-wide: never let one test see another's."""
+    from investment_dashboard.services import missing_close_service
+
+    missing_close_service.reset()
+    yield
+    missing_close_service.reset()
+
+
+@pytest.fixture(autouse=True)
 def _isolate_scheduler_state(monkeypatch: pytest.MonkeyPatch) -> None:
     """The scheduler's persisted ``last_eod_session`` must not leak between tests.
 

@@ -1184,4 +1184,11 @@
     font-size: var(--font-size-2xs);
     overflow-wrap: anywhere;
   }
+
+  // 7.5.1: which source delivered (Yahoo bars / Yahoo quote / Tiingo), in words only.
+  &__cell-source {
+    color: var(--color-muted);
+    font-size: var(--font-size-2xs);
+    overflow-wrap: anywhere;
+  }
 }

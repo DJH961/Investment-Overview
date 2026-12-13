@@ -1,42 +1,83 @@
-"""``make_fixtures``: deterministic, fake-only, covers the nasty cases."""
+"""``make_fixtures``: deterministic, hermetic, fake-only, covers the nasty cases.
+
+Each data set is built once, in this process, and compared byte for byte with the
+committed ``frontend/src/fixtures/data`` file. A match proves determinism across runs
+and machines (CI recorded those files on Linux) and hermeticity (nothing from the
+host or the network leaks into the output). ``full`` is built first and ``empty`` after
+it in the same process, through the command-line entry point, so leftover state from
+one build would show up as a diff in the next. ``nice`` is left to CI's fixtures drift
+guard, which regenerates all three sets; building it here as well would only repeat
+that work.
+"""
 
 from __future__ import annotations
 
 import json
-import subprocess
-import sys
+import socket
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 
+from investment_dashboard.tools import make_fixtures as mf
 
-def _run(out: Path) -> None:
-    result = subprocess.run(
-        [sys.executable, "-m", "investment_dashboard.tools.make_fixtures", str(out)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr[-2000:]
+COMMITTED = Path(__file__).resolve().parents[3] / "frontend" / "src" / "fixtures" / "data"
 
 
 @pytest.fixture(scope="module")
-def runs(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path]:
-    first = tmp_path_factory.mktemp("fixtures_a")
-    second = tmp_path_factory.mktemp("fixtures_b")
-    _run(first)
-    _run(second)
-    return first, second
+def built(tmp_path_factory: pytest.TempPathFactory) -> Iterator[dict[str, str]]:
+    """``{"full": text, "empty": text}``: each set built once, in this process."""
+    full_work = tmp_path_factory.mktemp("fixtures_full")
+    full = mf.render(mf._build("full", full_work))
+    assert mf.NETWORK_ATTEMPTS == []
+    yahoo_after_full = list(mf.YAHOO_REFUSED)
+
+    out = tmp_path_factory.mktemp("fixtures_out")
+    with pytest.MonkeyPatch.context() as mp:
+        # The command's skip-if-unchanged stamp must not touch the developer's cache.
+        mp.setattr(mf, "FINGERPRINT_PATH", out / "fingerprints.json")
+        assert mf.main([str(out), "--dataset", "empty", "--force"]) == 0
+    assert mf.NETWORK_ATTEMPTS == []
+    empty = (out / "empty.json").read_text(encoding="utf-8")
+    return {"full": full, "empty": empty, "_yahoo": json.dumps(yahoo_after_full)}
 
 
-def test_fixtures_regenerate_identically(runs: tuple[Path, Path]) -> None:
-    first, second = runs
-    for name in ("full.json", "empty.json"):
-        assert (first / name).read_bytes() == (second / name).read_bytes()
+def _committed(name: str) -> str:
+    # A Windows checkout may carry CRLF; the generator always writes LF.
+    return (COMMITTED / f"{name}.json").read_text(encoding="utf-8").replace("\r\n", "\n")
 
 
-def test_full_set_is_nasty_but_fake(runs: tuple[Path, Path]) -> None:
-    data = json.loads((runs[0] / "full.json").read_text(encoding="utf-8"))
+def _changed_keys(fresh: dict[str, Any], committed: dict[str, Any]) -> list[str]:
+    keys = sorted(set(fresh) | set(committed))
+    return [k for k in keys if fresh.get(k, "<missing>") != committed.get(k, "<missing>")]
+
+
+@pytest.mark.parametrize("name", ["full", "empty"])
+def test_fixtures_regenerate_identically(built: dict[str, str], name: str) -> None:
+    fresh = built[name]
+    committed = _committed(name)
+    if fresh != committed:
+        changed = _changed_keys(json.loads(fresh), json.loads(committed))
+        pytest.fail(
+            f"{name}.json differs from the committed fixtures in {len(changed)} answer(s), "
+            f"e.g. {changed[:5]}. If the API change is intended, regenerate them "
+            "(npm run gen:fixtures -- --force in frontend/) and commit the files."
+        )
+
+
+def test_risk_free_rate_is_pinned_not_fetched(built: dict[str, str]) -> None:
+    data = json.loads(built["full"])
+    usd = data["GET /api/analytics/both?lookback_days=365"]["USD"]
+    assert usd["risk_free_rate"] == "0.0373200011"
+    assert usd["sharpe"] is not None
+    assert usd["sortino"] is not None
+    # No request for the rate was even attempted (it would have been refused).
+    assert not any("IRX" in r for r in json.loads(built["_yahoo"]))
+
+
+def test_full_set_is_nasty_but_fake(built: dict[str, str]) -> None:
+    data = json.loads(built["full"])
     assert data["GET /api/auth/me"]["authenticated"] is True
     holdings = data["GET /api/holdings/both"]["USD"]["holdings"]
     symbols = {h["symbol"] for h in holdings}
@@ -49,13 +90,13 @@ def test_full_set_is_nasty_but_fake(runs: tuple[Path, Path]) -> None:
     assert not any("\\Users\\" in json.dumps(v) for v in data.values())
 
 
-def test_empty_set_has_no_holdings(runs: tuple[Path, Path]) -> None:
-    data = json.loads((runs[0] / "empty.json").read_text(encoding="utf-8"))
+def test_empty_set_has_no_holdings(built: dict[str, str]) -> None:
+    data = json.loads(built["empty"])
     assert data["GET /api/holdings/both"]["USD"]["holdings"] == []
 
 
-def test_provider_state_is_pinned(runs: tuple[Path, Path]) -> None:
-    data = json.loads((runs[0] / "full.json").read_text(encoding="utf-8"))
+def test_provider_state_is_pinned(built: dict[str, str]) -> None:
+    data = json.loads(built["full"])
     usage = data["GET /api/maintenance/tiingo"]
     assert usage["configured"] is False
     assert (usage["hour_used"], usage["day_used"]) == (3, 41)
@@ -64,25 +105,24 @@ def test_provider_state_is_pinned(runs: tuple[Path, Path]) -> None:
     assert usage["last_at"].startswith("2026-06-30T18:15:00")
 
 
-def test_generator_opens_no_socket_and_is_repeatable_in_one_process(tmp_path: Path) -> None:
-    import socket
+def test_network_guard_refuses_sockets_and_yahoo() -> None:
+    from curl_cffi import requests as curl_requests
 
-    from investment_dashboard.tools import make_fixtures as mf
-
-    # The guard itself: a name lookup and a connection to a public host are refused and logged.
+    real_request = curl_requests.Session.request
     mf.NETWORK_ATTEMPTS.clear()
+    mf.YAHOO_REFUSED.clear()
     with mf._no_network():
+        # A name lookup and a connection to a public host are refused and logged.
         with pytest.raises(OSError, match="hermetic"):
             socket.create_connection(("example.invalid", 80), timeout=1)
         with pytest.raises(OSError, match="hermetic"):
             socket.getaddrinfo("example.invalid", 80)
+        # yfinance's HTTP client (curl_cffi, its own C sockets) is refused before sending.
+        with pytest.raises(OSError, match="hermetic"):
+            curl_requests.Session().get("https://example.invalid/v8/finance/chart/%5EIRX")
     assert len(mf.NETWORK_ATTEMPTS) == 2
-
-    # Two builds in this process, each with a fresh database: no network, identical bytes.
-    renders = []
-    for n in (1, 2):
-        work = tmp_path / f"run{n}"
-        work.mkdir()
-        renders.append(mf.render(mf._build("full", work)))
-        assert mf.NETWORK_ATTEMPTS == []
-    assert renders[0] == renders[1]
+    assert mf.YAHOO_REFUSED == ["GET https://example.invalid/v8/finance/chart/%5EIRX"]
+    # Everything is restored afterwards.
+    assert curl_requests.Session.request is real_request
+    mf.NETWORK_ATTEMPTS.clear()
+    mf.YAHOO_REFUSED.clear()

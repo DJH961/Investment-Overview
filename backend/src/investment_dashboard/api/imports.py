@@ -9,6 +9,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.responses import JSONResponse
 
+from investment_dashboard.activity_log import activity
 from investment_dashboard.adapters.generic.parser import Layout, LayoutChoice
 from investment_dashboard.adapters.importer_types import RowIssue, action_key
 from investment_dashboard.adapters.tabular.columns import FIELDS
@@ -209,7 +210,16 @@ def upload_import(
         )
     except import_staging.ImportStagingError as exc:
         # A choice the page must ask for carries a code (``detail.code``) so it is
-        # shown as a prompt at the field, not as a failure.
+        # shown as a prompt at the field, not as a failure. A real rejection is logged
+        # with its reason (the request line alone only says 422); never the file name
+        # or content.
+        if not exc.code:
+            activity("imports").warning(
+                "import upload rejected (%s file, %d bytes): %s",
+                (file.filename or "").rsplit(".", 1)[-1].lower()[:8] or "?",
+                len(content),
+                exc,
+            )
         detail = {"code": exc.code, "message": str(exc)} if exc.code else str(exc)
         raise HTTPException(422, detail) from exc
     return _preview(staged)

@@ -199,14 +199,30 @@ DEFS: tuple[SettingDef, ...] = (
         SettingType.ENUM,
         "hour",
         "display",
-        "Market chip countdown",
+        "Market status wording",
         help=(
-            "When the market chip, the top bar status line and the clock head count down "
-            '("Closes in 42 min") instead of naming a time ("Open until 4 PM"): '
-            "the last hour before a bell (default), the last 15 minutes, always, or never."
+            "How the market chip, the top bar status line and the clock head describe the "
+            'market. They count down ("Closed for 42 min") instead of naming a time '
+            '("Open until 4 PM") in the last hour before a bell (default), the last 15 '
+            'minutes, always or never; "Simple" says only Open or Closed.'
         ),
-        choices=("hour", "quarter", "countdown", "times"),
+        choices=("hour", "quarter", "countdown", "times", "simple"),
         since="7.4",
+    ),
+    SettingDef(
+        "display.market_sessions",
+        SettingType.ENUM,
+        "detailed",
+        "display",
+        "Market sessions",
+        help=(
+            'Which sessions the market status names. "Detailed" names pre-market, after hours '
+            'and overnight and shows them as bands on the clock; "Open and closed" treats '
+            "everything outside regular hours as Closed. The countdown wording above applies "
+            "either way."
+        ),
+        choices=("detailed", "regular"),
+        since="7.5",
     ),
     SettingDef(
         "display.overview_default_range",
@@ -344,6 +360,37 @@ DEFS: tuple[SettingDef, ...] = (
         max=_D(240),
         unit="min",
         since="7.5",
+    ),
+    SettingDef(
+        "diagnostics.extended_probe_overnight_minutes",
+        SettingType.INT,
+        5,
+        "data_refresh",
+        "Extended-hours probe: overnight quote every",
+        help=(
+            "During the night session (21:00-04:00 New York time) the probe also reads "
+            "Yahoo's overnight quote this often, in one request for all tickers, to test "
+            "whether a usable overnight line can be recorded."
+        ),
+        min=_D(5),
+        max=_D(60),
+        unit="min",
+        since="7.5.1",
+    ),
+    SettingDef(
+        "diagnostics.extended_probe_tiingo_daily_cap",
+        SettingType.INT,
+        100,
+        "data_refresh",
+        "Extended-hours probe: Tiingo requests per day",
+        help=(
+            "When a Tiingo key is set, the probe also asks Tiingo's around-the-clock feed "
+            "outside the regular session (at most 6 requests an hour). This is the probe's own "
+            "cap on top: every request also counts against the shared Tiingo budget; 0 switches the Tiingo check off."
+        ),
+        min=_D(0),
+        max=_D(500),
+        since="7.5.1",
     ),
     SettingDef(
         "diagnostics.extended_probe_symbols",

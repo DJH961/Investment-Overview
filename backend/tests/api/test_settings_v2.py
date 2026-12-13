@@ -95,7 +95,7 @@ def test_market_chip_countdown_is_a_visible_display_setting(
     schema = {f["key"]: f for f in api_client.get("/api/settings/schema").json()["fields"]}
     field = schema["display.market_chip_countdown"]
     assert (field["section"], field["level"], field["default"]) == ("display", "user", "hour")
-    assert field["choices"] == ["hour", "quarter", "countdown", "times"]
+    assert field["choices"] == ["hour", "quarter", "countdown", "times", "simple"]
     values = api_client.get("/api/settings/values").json()["values"]
     assert values["display.market_chip_countdown"]["value"] == "hour"
     for choice in field["choices"]:
@@ -109,6 +109,21 @@ def test_market_chip_countdown_is_a_visible_display_setting(
         "/api/settings/values", json={"changes": {"display.market_chip_countdown": "soon"}}
     )
     assert bad.status_code == 422
+
+
+def test_market_sessions_is_its_own_display_setting(api_client: TestClient, as_token: None) -> None:
+    """Detailed sessions or plain open/closed, independent of the countdown (owner 2026-12-13)."""
+    schema = {f["key"]: f for f in api_client.get("/api/settings/schema").json()["fields"]}
+    field = schema["display.market_sessions"]
+    assert (field["section"], field["level"], field["default"]) == ("display", "user", "detailed")
+    assert field["choices"] == ["detailed", "regular"]
+    ok = api_client.patch(
+        "/api/settings/values", json={"changes": {"display.market_sessions": "regular"}}
+    )
+    assert ok.status_code == 200, ok.text
+    values = api_client.get("/api/settings/values").json()["values"]
+    assert values["display.market_sessions"]["value"] == "regular"
+    assert values["display.market_chip_countdown"]["value"] == "hour"
 
 
 def test_secrets_are_write_only_and_need_a_session(

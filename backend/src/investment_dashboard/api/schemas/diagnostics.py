@@ -115,14 +115,36 @@ class ExtendedNewestBar(ApiModel):
     close: DecStr
 
 
+class ExtendedSighting(ApiModel):
+    """The newest price one provider gave in one phase (last 8 days)."""
+
+    last_time: str
+    price: DecStr
+
+
 class ExtendedCell(ApiModel):
-    """What Yahoo gave for one symbol in one session phase (last 8 days)."""
+    """What the sources gave for one symbol in one session phase (last 8 days)."""
 
     seen: bool
     last_time: str | None
     price: DecStr | None
-    source: str | None = Field(description="bar (a 5-minute bar) or quote (an info field).")
+    source: str | None = Field(
+        description="Provider of the newest sighting: yahoo bars, yahoo quote or tiingo."
+    )
     bars_latest: int = Field(description="Bars of this phase in the latest run's 2-day window.")
+    providers: dict[str, ExtendedSighting | None] = Field(
+        description="Per provider (yahoo_bars, yahoo_quote, tiingo): its newest sighting."
+    )
+
+
+class ExtendedTiingoQuote(ApiModel):
+    """The latest run's Tiingo consolidated-feed answer for one symbol."""
+
+    price: DecStr
+    time: str
+    phase: str
+    moved: bool | None = Field(description="Price changed since the previous Tiingo answer.")
+    new_time: bool | None
 
 
 class ExtendedSymbolRow(ApiModel):
@@ -133,6 +155,8 @@ class ExtendedSymbolRow(ApiModel):
     newest_bar: ExtendedNewestBar | None
     fast_price: DecStr | None
     info: dict[str, str]
+    market_state: str | None = Field(default=None, description="Yahoo's marketState.")
+    tiingo: ExtendedTiingoQuote | None = None
     newest_daily: str | None
     daily_after_today: bool | None
     cells: dict[str, ExtendedCell]
@@ -141,6 +165,7 @@ class ExtendedSymbolRow(ApiModel):
 class ExtendedPhaseTally(ApiModel):
     seen: int
     probed: int
+    by_provider: dict[str, int] = Field(description="Symbols seen per provider.")
 
 
 class ExtendedHoursProbeOut(ApiModel):
@@ -148,9 +173,14 @@ class ExtendedHoursProbeOut(ApiModel):
 
     enabled: bool
     interval_minutes: int
+    overnight_minutes: int
     running: bool
     current_phase: str
     phases: list[str]
+    providers: list[str]
+    tiingo_status: str | None = Field(
+        description="What the latest run did with Tiingo (asked / skipped: why)."
+    )
     last_run_at: str | None
     last_run_phase: str | None
     last_run_trigger: str | None

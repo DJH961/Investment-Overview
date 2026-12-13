@@ -5002,7 +5002,7 @@ export interface components {
         };
         /**
          * ExtendedCell
-         * @description What Yahoo gave for one symbol in one session phase (last 8 days).
+         * @description What the sources gave for one symbol in one session phase (last 8 days).
          */
         ExtendedCell: {
             /**
@@ -5014,11 +5014,18 @@ export interface components {
             last_time: string | null;
             /** Price */
             price: string | null;
+            /**
+             * Providers
+             * @description Per provider (yahoo_bars, yahoo_quote, tiingo): its newest sighting.
+             */
+            providers: {
+                [key: string]: components["schemas"]["ExtendedSighting"] | null;
+            };
             /** Seen */
             seen: boolean;
             /**
              * Source
-             * @description bar (a 5-minute bar) or quote (an info field).
+             * @description Provider of the newest sighting: yahoo bars, yahoo quote or tiingo.
              */
             source: string | null;
         };
@@ -5043,8 +5050,12 @@ export interface components {
             last_run_phase: string | null;
             /** Last Run Trigger */
             last_run_trigger: string | null;
+            /** Overnight Minutes */
+            overnight_minutes: number;
             /** Phases */
             phases: string[];
+            /** Providers */
+            providers: string[];
             /** Rows */
             rows: components["schemas"]["ExtendedSymbolRow"][];
             /** Running */
@@ -5053,6 +5064,11 @@ export interface components {
             summary: {
                 [key: string]: components["schemas"]["ExtendedPhaseTally"];
             };
+            /**
+             * Tiingo Status
+             * @description What the latest run did with Tiingo (asked / skipped: why).
+             */
+            tiingo_status: string | null;
         };
         /** ExtendedNewestBar */
         ExtendedNewestBar: {
@@ -5065,10 +5081,27 @@ export interface components {
         };
         /** ExtendedPhaseTally */
         ExtendedPhaseTally: {
+            /**
+             * By Provider
+             * @description Symbols seen per provider.
+             */
+            by_provider: {
+                [key: string]: number;
+            };
             /** Probed */
             probed: number;
             /** Seen */
             seen: number;
+        };
+        /**
+         * ExtendedSighting
+         * @description The newest price one provider gave in one phase (last 8 days).
+         */
+        ExtendedSighting: {
+            /** Last Time */
+            last_time: string;
+            /** Price */
+            price: string;
         };
         /** ExtendedSymbolRow */
         ExtendedSymbolRow: {
@@ -5086,6 +5119,11 @@ export interface components {
             info: {
                 [key: string]: string;
             };
+            /**
+             * Market State
+             * @description Yahoo's marketState.
+             */
+            market_state?: string | null;
             newest_bar: components["schemas"]["ExtendedNewestBar"] | null;
             /** Newest Daily */
             newest_daily: string | null;
@@ -5101,6 +5139,26 @@ export interface components {
             source: "held" | "extra" | "reference";
             /** Symbol */
             symbol: string;
+            tiingo?: components["schemas"]["ExtendedTiingoQuote"] | null;
+        };
+        /**
+         * ExtendedTiingoQuote
+         * @description The latest run's Tiingo consolidated-feed answer for one symbol.
+         */
+        ExtendedTiingoQuote: {
+            /**
+             * Moved
+             * @description Price changed since the previous Tiingo answer.
+             */
+            moved: boolean | null;
+            /** New Time */
+            new_time: boolean | null;
+            /** Phase */
+            phase: string;
+            /** Price */
+            price: string;
+            /** Time */
+            time: string;
         };
         /**
          * Freshness
@@ -14033,7 +14091,7 @@ export interface operations {
     get_logs_api_maintenance_logs_get: {
         parameters: {
             query?: {
-                /** @description 'main' or an activity subject. */
+                /** @description 'main', 'warnings' or an activity subject. */
                 source?: string;
                 level?: string;
                 limit?: number;

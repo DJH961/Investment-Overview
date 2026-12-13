@@ -17,8 +17,66 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [7.5.1] — 2026-12-13
+
 ### Added
+- Settings → Market status wording has a Simple choice: the chip just says Open or Closed.
+- Settings → Market sessions: "Open and closed" drops the pre-market, after-hours and overnight
+  names and clock bands (everything outside regular hours reads Closed) while the countdown
+  wording stays as chosen; "Detailed" (default) keeps them.
+- Health & Repair → Logs has a "Warnings and errors (all modules)" source.
+- RUNBOOK "Recovery kit": which developer secrets to keep off the server and laptop,
+  in three tiers, and how to keep the two irreplaceable passphrases in two places.
+- `deploy/recovery_sheet.ps1`: writes a one-off printable sheet of those secrets
+  (hidden input, refuses OneDrive/Dropbox/repo paths) and destroys it afterwards.
+  The B2 key is left off on purpose: next to the passphrases it would open the
+  backups, and a new one takes two minutes in Backblaze.
 - docs: the 7.6 tax plan (`docs/v7_6_plan.md`). It covers the Taxes page, the broker cost-basis methods (including Vanguard MinTax), the explainers, golden ledgers and the open tax questions, settled against IRS sources. `v7_plan.md` points to it and lists a 7.7 candidate: importing the broker's lot detail.
+
+### Changed
+- The market countdown starts with the state: "Closed for 42 min" and "Open for 42 min"
+  replace "Opens in" and "Closes in", so the first word says where the market stands.
+- After a long absence (a minute or more away, offline, or a cold start from an old cache)
+  the app reloads in stages: the top bar, the headline numbers and the market status first,
+  then charts and lists, then background prefetching. Stale values stay on screen meanwhile.
+- `httpx`, `httpcore`, `urllib3` and `hpack` are held at WARNING, so debug logging no
+  longer floods `dashboard.log`.
+- docs: the 23/5 first-week findings (Yahoo has an overnight quote but no overnight bars;
+  Tiingo's consolidated feed as a free second source) and the 7.7 direction, in
+  `docs/v7_235_plan.md` §7. AGENTS.md: probes and diagnostics must write their findings to
+  the logs.
+- Dependencies: the monthly minor and patch updates (SQLAlchemy 2.1 and others).
+
+### Fixed
+- Phone top bar: the title, the portfolio value and the status line sit as one evenly
+  spaced block (the status line used to sit far below the value).
+- Data Health no longer flags par-valued money-market funds (SPAXX, VMFXX) as missing or
+  stale prices, and Re-download refuses them with a clear message: they are valued at
+  $1 and never fetched.
+- Mutual funds without a NAV yet at the 4 PM pull log at INFO, not as a warning.
+- Every Data Health problem is written to the server logs when it appears, changes and
+  clears, and a daily end-of-day sweep makes sure that happens without a browser open.
+  Provider problems (Yahoo, Tiingo, Frankfurter) are logged once when they start, naming
+  missing symbols, and once on recovery. Import rejections and row problems are logged
+  with the reason, never the file name or row text; an FX-history gap on import is a
+  warning. A slow live-stream client falling behind is logged once.
+- A price a pull asks for but gets nothing back for (a bad mapping, a delisted ticker, a
+  provider that dropped it) now leaves one warning the first time, naming the symbol, the
+  session, what yfinance and Tiingo returned and the last close, plus one line when the
+  close arrives. Mutual-fund NAVs warn only once their posting window has passed.
+- Server logs keep a longer memory: a new `warnings.log` keeps every warning and error for
+  90 days (at most 2 MB a day), and `dashboard.log` rolls at 10 MB with 10 gzipped
+  backups; together about 60 MB of disk.
+- The extended-hours probe now sees overnight prices: it asks Yahoo for its overnight quote
+  (`overnightPrice=true`, which yfinance never sends) and, with a Tiingo key, Tiingo's
+  around-the-clock feed (its own cap of 6 an hour and 100 a day, and every request counts
+  against the shared Tiingo budget shown on the Tiingo usage card). Overnight it
+  samples Yahoo every 5 minutes and records a test overnight line, checked against Tiingo's
+  bars once a night. The Health card shows which source delivered, and every run writes each
+  provider's prices per symbol to the market_data log, plus a summary after each night.
+- The test-data generator never writes a negative zero amount (the fixtures check failed
+  on Linux).
+- tests: the fixtures generator is hermetic again and its test is lean. yfinance's curl_cffi requests skipped the socket guard, so every build asked Yahoo for ^IRX and the twins' bars. When Yahoo had a bad moment, Sharpe, Sortino and alpha came out null. The risk-free rate is now pinned in the seed, and Yahoo requests are refused in-process. `test_make_fixtures` builds `full` and `empty` once each, in one process, and compares them with the committed files. It used to run six generator subprocesses plus two extra builds. Local `pytest` now uses 4 workers instead of `-n auto` (16 on a 16-core laptop); CI keeps its own flag. A local run of the test took about 98 s and peaked at 0.7 GB, against more than 1.9 GB after 7.5 minutes with only half the first pass done.
 
 ## [7.5.0] — 2026-12-02
 

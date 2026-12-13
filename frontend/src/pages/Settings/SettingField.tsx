@@ -29,6 +29,9 @@ const CHOICE_LABELS: Record<string, string> = {
   quarter: "Last 15 minutes",
   countdown: "Always (countdown instead of times)",
   times: "Never (always show times)",
+  simple: "Simple (just Open or Closed)",
+  detailed: "Detailed",
+  regular: "Open and closed",
 };
 const choiceLabel = (c: string) => CHOICE_LABELS[c] ?? (/^\d+[dwmy]$/.test(c) ? c.toUpperCase() : c);
 

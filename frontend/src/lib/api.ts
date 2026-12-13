@@ -8,6 +8,7 @@
  *   re-auth handler (default: /login?next=<current page>).
  */
 
+import { runInTier, tierForPath } from "./resumeGate";
 import { markReachable, markUnreachable } from "./network";
 import { isRidingOutOutage } from "./serverStatus";
 import { trackRead } from "./updateActivity";
@@ -208,6 +209,11 @@ export async function api<T = unknown>(path: string, inOptions: RequestOptions =
   const options: RequestOptions =
     inOptions.background === undefined && backgroundDepth > 0 ? { ...inOptions, background: true } : inOptions;
   if ((options.method ?? "GET") !== "GET" || options.rideOut === false) return request<T>(path, options);
+  // A staged resume (lib/resumeGate.ts) holds lower tiers back until the top of the screen has its data.
+  return runInTier(tierForPath(path), () => getWithRideOut<T>(path, options), options.signal);
+}
+
+async function getWithRideOut<T>(path: string, options: RequestOptions): Promise<T> {
   const settled = trackRead(options.background === true);
   try {
     for (let attempt = 0; ; attempt++) {

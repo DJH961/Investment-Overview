@@ -250,6 +250,75 @@ def fetch_quotes(
     return quotes
 
 
+#: Tiingo's consolidated real-time equity snapshot (multi-venue, Sunday 20:00 ET to
+#: Friday 20:00 ET, overnight included). A different product from ``/iex/``.
+_CONSOLIDATED_PATH = "/tiingo/equity/intraday/"
+
+
+def fetch_consolidated_quotes(
+    symbols: list[str],
+    *,
+    token: str,
+    client: httpx.Client | None = None,
+    timeout: float = DEFAULT_TIMEOUT_SECONDS,
+    attempts: int = 1,
+) -> dict[str, TiingoQuote]:
+    """Return ``{SYMBOL: TiingoQuote}`` from the consolidated real-time feed.
+
+    One request covers all ``symbols`` (``?tickers=a,b,c``), the same row shape as
+    IEX (``tngoLast``, ``prevClose``, ``timestamp``; ``lqRefPrice`` is used when
+    ``tngoLast`` is missing). ``attempts`` defaults to 1 so a budgeted caller pays for
+    exactly one request. Unknown symbols are simply absent. Used by the
+    extended-hours probe only (diagnostics, never a price source).
+    """
+    tickers = ",".join(sorted(dict.fromkeys(s.strip().lower() for s in symbols if s.strip())))
+    if not tickers:
+        return {}
+    url = f"{TIINGO_ROOT}{_CONSOLIDATED_PATH}"
+    owns_client = client is None
+    http = client or httpx.Client(timeout=timeout)
+    try:
+        response = _get_with_retry(
+            http,
+            url,
+            params={"tickers": tickers},
+            headers=_auth_headers(token),
+            attempts=attempts,
+        )
+    finally:
+        if owns_client:
+            http.close()
+    if response.status_code == 404:
+        return {}
+    if response.status_code != 200:
+        msg = f"Tiingo consolidated feed returned HTTP {response.status_code}"
+        _record_status("error", msg)
+        raise TiingoError(msg)
+    try:
+        rows: Any = response.json()
+    except ValueError as exc:
+        raise TiingoError(f"Malformed Tiingo consolidated payload: {exc}") from exc
+    if isinstance(rows, dict):
+        rows = [rows]
+    if not isinstance(rows, list):
+        raise TiingoError("Unexpected Tiingo consolidated payload (expected a list)")
+    quotes: dict[str, TiingoQuote] = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        priced = row
+        if row.get("tngoLast") is None and row.get("last") is None:
+            priced = {**row, "tngoLast": row.get("lqRefPrice")}
+        quote = _parse_iex_row(priced)
+        if quote is not None:
+            quotes[quote.symbol] = quote
+    _record_status(
+        "ok" if quotes else "error",
+        f"consolidated feed: {len(quotes)} of {len(tickers.split(','))} symbol(s)",
+    )
+    return quotes
+
+
 def _fetch_one_symbol_closes(
     http: httpx.Client,
     symbol: str,
@@ -614,6 +683,61 @@ def fetch_iex_intraday(
         raise TiingoError("Unexpected Tiingo IEX prices payload (expected a list)")
     bars = _parse_fx_price_rows(rows)
     _record_status("ok", f"IEX {symbol.upper()} {len(bars)} intraday bar(s) {start_day}..{end_day}")
+    return bars
+
+
+def fetch_consolidated_intraday(
+    symbol: str,
+    start_day: date,
+    end_day: date,
+    *,
+    interval: str = "5min",
+    token: str,
+    client: httpx.Client | None = None,
+    timeout: float = DEFAULT_TIMEOUT_SECONDS,
+    attempts: int = 1,
+) -> dict[datetime, Decimal]:
+    """Return ``{bar_time_utc: close}`` from the consolidated feed's historical bars.
+
+    Wraps ``/tiingo/equity/intraday/<ticker>/prices`` (one request, one ticker) with
+    ``afterHours=true`` so extended-hours bars are included when Tiingo has them.
+    Used by the extended-hours probe to learn whether the overnight session has bars.
+    ``{}`` for an unknown ticker (404); raises :class:`TiingoError` on other failures.
+    """
+    if end_day < start_day:
+        raise ValueError(f"end_day ({end_day}) precedes start_day ({start_day})")
+    url = f"{TIINGO_ROOT}/tiingo/equity/intraday/{symbol.strip().lower()}/prices"
+    params = {
+        "startDate": start_day.isoformat(),
+        "endDate": end_day.isoformat(),
+        "resampleFreq": _fx_resample_freq(interval),
+        "afterHours": "true",
+        "columns": "close",
+        "format": "json",
+    }
+    owns_client = client is None
+    http = client or httpx.Client(timeout=timeout)
+    try:
+        response = _get_with_retry(
+            http, url, params=params, headers=_auth_headers(token), attempts=attempts
+        )
+    finally:
+        if owns_client:
+            http.close()
+    if response.status_code == 404:
+        return {}
+    if response.status_code != 200:
+        msg = f"Tiingo consolidated bars returned HTTP {response.status_code} for {symbol}"
+        _record_status("error", msg)
+        raise TiingoError(msg)
+    try:
+        rows: Any = response.json()
+    except ValueError as exc:
+        raise TiingoError(f"Malformed Tiingo consolidated bars for {symbol}: {exc}") from exc
+    if not isinstance(rows, list):
+        raise TiingoError("Unexpected Tiingo consolidated bars payload (expected a list)")
+    bars = _parse_fx_price_rows(rows)
+    _record_status("ok", f"consolidated {symbol.upper()} {len(bars)} bar(s) {start_day}..{end_day}")
     return bars
 
 

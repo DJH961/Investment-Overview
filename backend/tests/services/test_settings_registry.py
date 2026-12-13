@@ -24,6 +24,7 @@ from investment_dashboard.services import (
     scheduler,
     tiingo_fallback_wiring,
 )
+from investment_dashboard.services import extended_hours_probe_service as ehp
 from investment_dashboard.services import intraday_snapshots_service as iss
 from investment_dashboard.services import settings_registry as reg
 
@@ -76,6 +77,9 @@ def test_defaults_match_code_constants() -> None:
     assert _default("tiingo.write_lookback_days") == tiingo_fallback_wiring._WRITE_LOOKBACK_DAYS
     assert _default("tiingo_hourly_cap") == DESKTOP_HOURLY_CAP
     assert _default("tiingo_daily_cap") == DESKTOP_DAILY_CAP
+    assert _default(ehp.SETTING_MINUTES) == ehp.DEFAULT_MINUTES
+    assert _default(ehp.SETTING_OVERNIGHT_MINUTES) == ehp.DEFAULT_OVERNIGHT_MINUTES
+    assert _default(ehp.SETTING_TIINGO_DAILY_CAP) == ehp.DEFAULT_TIINGO_DAILY_CAP
     assert _default("live_refresh_interval_seconds") == auto_refresh.DEFAULT_INTERVAL_SECONDS
     assert reg.BY_KEY["live_refresh_interval_seconds"].min == auto_refresh.MIN_INTERVAL_SECONDS
     assert _default("investing_power.amount_eur") == investing_power_service.DEFAULT_AMOUNT_EUR

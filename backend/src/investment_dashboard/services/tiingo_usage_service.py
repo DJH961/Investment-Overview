@@ -50,6 +50,12 @@ USES: tuple[tuple[str, str], ...] = (
         "frozen-feed stall ends, or from Repair > Providers > Fill graph gaps from Tiingo.",
     ),
     (
+        "Extended-hours probe",
+        "Diagnostics outside regular hours: one batched quote request at most every 15 "
+        "minutes and one bars request a night, within its own cap (Settings, default 100 "
+        "a day, 6 an hour). Every request counts against this budget.",
+    ),
+    (
         "Manual price re-pull",
         "Repair > Providers > Re-pull prices from Tiingo: checks every holding against "
         "Tiingo once, skipping those that already have the newest price.",

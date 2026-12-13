@@ -13,6 +13,7 @@ repopulate it within minutes.
 
 from __future__ import annotations
 
+import logging
 import threading
 from collections import deque
 from dataclasses import dataclass, field
@@ -22,6 +23,9 @@ from typing import Literal
 Status = Literal["ok", "partial", "error"]
 
 _MAX_LOG_ENTRIES = 50
+
+# Routed into market_data.log by the ``investment_dashboard.adapters`` prefix.
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -37,6 +41,8 @@ class StatusEvent:
 _lock = threading.Lock()
 _latest: dict[str, StatusEvent] = {}
 _log: deque[StatusEvent] = deque(maxlen=_MAX_LOG_ENTRIES)
+#: Last non-ok ``(status, message)`` already written to the log, per provider.
+_logged_problem: dict[str, tuple[str, str]] = {}
 
 
 def record(provider: str, status: Status, message: str) -> StatusEvent:
@@ -48,6 +54,29 @@ def record(provider: str, status: Status, message: str) -> StatusEvent:
     with _lock:
         _latest[provider] = event
         _log.append(event)
+        previous = _logged_problem.get(provider)
+        if status == "ok":
+            recovered = _logged_problem.pop(provider, None) is not None
+            repeat = False
+        else:
+            recovered = False
+            repeat = previous == (status, message)
+            _logged_problem[provider] = (status, message)
+    # The "Data providers" Data Health card is built from these events, so every
+    # problem shown there must have a log line (the adapters used to record the
+    # status without logging it). Logged when the problem appears or its text
+    # changes, not on every pull; one INFO line when the provider recovers.
+    # ``runtime_status_skip``: the card already shows it, no extra toast.
+    if recovered:
+        log.info("%s recovered: %s", provider, message, extra={"runtime_status_skip": True})
+    elif status != "ok" and not repeat:
+        log.warning(
+            "%s %s: %s",
+            provider,
+            "partial result" if status == "partial" else "call failed",
+            message,
+            extra={"runtime_status_skip": True},
+        )
     return event
 
 
@@ -78,3 +107,4 @@ def reset() -> None:
     with _lock:
         _latest.clear()
         _log.clear()
+        _logged_problem.clear()

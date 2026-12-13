@@ -63,16 +63,16 @@ describe("stateWording: state, 'until', the shortest anchor", () => {
 
   it("under an hour to a bell it counts live", () => {
     expect(wording({ state: "Open", now: "2026-11-24T20:18:00Z", target: "2026-11-24T21:00:00Z" })).toEqual({
-      full: "Closes in 42 min",
-      short: "Closes in 42 min",
-      brief: "Closes in 42 min",
+      full: "Open for 42 min",
+      short: "Open for 42 min",
+      brief: "Open for 42 min",
       word: "Open",
     });
-    expect(wording({ state: "Closed", now: "2026-11-25T13:48:00Z", target: "2026-11-25T14:30:00Z" }).full).toBe("Opens in 42 min");
+    expect(wording({ state: "Closed", now: "2026-11-25T13:48:00Z", target: "2026-11-25T14:30:00Z" }).full).toBe("Closed for 42 min");
     // Rounded up, never 0 before the bell.
-    expect(wording({ state: "Open", now: "2026-11-24T20:59:50Z", target: "2026-11-24T21:00:00Z" }).full).toBe("Closes in 1 min");
+    expect(wording({ state: "Open", now: "2026-11-24T20:59:50Z", target: "2026-11-24T21:00:00Z" }).full).toBe("Open for 1 min");
     // Exactly an hour out still counts.
-    expect(wording({ state: "Open", now: "2026-11-24T20:00:00Z", target: "2026-11-24T21:00:00Z" }).full).toBe("Closes in 1 h");
+    expect(wording({ state: "Open", now: "2026-11-24T20:00:00Z", target: "2026-11-24T21:00:00Z" }).full).toBe("Open for 1 h");
     expect(wording({ state: "Open", now: "2026-11-24T19:59:59Z", target: "2026-11-24T21:00:00Z" }).full).toBe("Open until 4 PM");
   });
 
@@ -132,18 +132,18 @@ describe("the Market chip countdown setting", () => {
   const NEAR = ["2026-11-24T20:50:00Z", "2026-11-24T21:00:00Z"] as const; // 10 min
 
   it("default: the last hour before a bell", () => {
-    expect([at(...FAR), at(...MID), at(...NEAR)]).toEqual(["Open until 4 PM", "Closes in 30 min", "Closes in 10 min"]);
+    expect([at(...FAR), at(...MID), at(...NEAR)]).toEqual(["Open until 4 PM", "Open for 30 min", "Open for 10 min"]);
   });
   it("last 15 minutes", () => {
     setCountdownMode("quarter");
-    expect([at(...FAR), at(...MID), at(...NEAR)]).toEqual(["Open until 4 PM", "Open until 4 PM", "Closes in 10 min"]);
+    expect([at(...FAR), at(...MID), at(...NEAR)]).toEqual(["Open until 4 PM", "Open until 4 PM", "Open for 10 min"]);
   });
   it("always: a countdown at any distance", () => {
     setCountdownMode("countdown");
-    expect(at(...FAR)).toBe("Closes in 3 h");
-    expect(at("2026-11-24T19:14:00Z", "2026-11-24T21:00:00Z")).toBe("Closes in 1 h 46 min");
-    expect(at("2026-11-20T22:00:00Z", "2026-11-23T14:30:00Z", "Closed")).toBe("Opens in 2 d 16 h");
-    expect(at(...NEAR)).toBe("Closes in 10 min");
+    expect(at(...FAR)).toBe("Open for 3 h");
+    expect(at("2026-11-24T19:14:00Z", "2026-11-24T21:00:00Z")).toBe("Open for 1 h 46 min");
+    expect(at("2026-11-20T22:00:00Z", "2026-11-23T14:30:00Z", "Closed")).toBe("Closed for 2 d 16 h");
+    expect(at(...NEAR)).toBe("Open for 10 min");
   });
   it("never: always times, even in the last minute", () => {
     setCountdownMode("times");
@@ -176,6 +176,21 @@ describe("the extended session names itself", () => {
   });
   it("pre-market within the countdown window still counts down", () => {
     const soon = { ...base, now: new Date("2026-12-08T14:00:00Z"), remaining: 30 * 60_000, extended: { label: "Pre-market", endsAt: "2026-12-08T14:30:00Z" } };
-    expect(stateWording(soon).full).toBe("Opens in 30 min");
+    expect(stateWording(soon).full).toBe("Closed for 30 min");
+  });
+  it("every countdown starts with the state, never 'Opens' or 'Closes'", () => {
+    for (const open of [true, false]) {
+      const w = stateWording({ ...base, open, state: open ? "Open" : "Closed", remaining: 10 * 60_000, extended: null });
+      expect(w.full.split(" ")[0]).toBe(open ? "Open" : "Closed");
+    }
+  });
+  it("simple: only Open or Closed, whatever the session, holiday or countdown", () => {
+    const simple = { ...base, simple: true };
+    expect(stateWording(simple)).toEqual({ full: "Closed", short: "Closed", brief: "Closed", word: "Closed" });
+    expect(stateWording({ ...simple, remaining: 5 * 60_000 }).full).toBe("Closed");
+    expect(stateWording({ ...simple, state: "Holiday", phase: "holiday", extended: null }).full).toBe("Closed");
+    expect(stateWording({ ...simple, state: "Open", open: true, extended: null }).full).toBe("Open");
+    expect(stateWording({ ...simple, phase: "opening" }).full).toBe("Open");
+    expect(stateWording({ ...simple, state: "Open", open: true, phase: "closing" }).full).toBe("Closed");
   });
 });
