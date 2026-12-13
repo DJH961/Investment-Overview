@@ -447,3 +447,10 @@ make every figure on the page tell the same story at that moment.
   `test:`, `chore:`), subject ≤ 72 chars.
 - On completion, open/update the PR that contains the work; at the very end, check
   for conflicts with `main` and resolve them before handoff.
+- **Keep the owner's laptop `main` current.** After a PR merges (or a push to `main`),
+  fast-forward the main checkout (`git pull --ff-only` in the repo root) before handing
+  off. Never lose local work: if it cannot fast-forward, keep local commits on a
+  `backup/local-main-<date>` branch, move any untracked file that `main` now tracks aside
+  and put the owner's version back afterwards, and say what you kept where. Worktrees and
+  untracked folders (`.claude/`, `.codex/`) stay as they are. (Owner rule 2026-12-13, after
+  local `main` had drifted 601 commits behind.)
