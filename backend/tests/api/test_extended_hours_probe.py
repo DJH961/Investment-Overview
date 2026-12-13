@@ -85,6 +85,26 @@ def test_run_stores_a_matrix_the_endpoint_returns(api_client: TestClient) -> Non
     assert body["summary"]["pre"] == {"seen": 4, "probed": 5}
 
 
+def test_each_run_logs_a_readable_verdict(
+    api_client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The findings reach the server log, not only the config store (owner 2026-12-13)."""
+    with ledger_session_scope() as s:
+        seed_ledger(s)
+    settings_service.set_many({svc.SETTING_EXTRA: "ERR"}, actor="test")
+    night_run = datetime(2026, 12, 9, 3, 10, tzinfo=UTC)  # 22:10 ET, overnight
+    with caplog.at_level("INFO"):
+        svc.run_once(fetch=_fetch, now=night_run)
+    lines = [r.getMessage() for r in caplog.records if "extended-hours verdict" in r.getMessage()]
+    assert len(lines) == 1
+    line = lines[0]
+    assert "phase=overnight" in line
+    assert "VTI 100.5@22:00 bar" in line
+    assert "QQQ -" in line
+    assert "ERR - (error)" in line
+    assert "daily rows dated after today: 0" in line
+
+
 def test_a_later_run_keeps_older_sightings(api_client: TestClient) -> None:
     with ledger_session_scope() as s:
         seed_ledger(s)

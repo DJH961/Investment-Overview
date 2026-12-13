@@ -286,7 +286,44 @@ def _run(*, trigger: str, fetch: Fetcher, now: datetime) -> dict[str, Any]:
         run["phase"],
         duration_ms,
     )
+    activity("market_data").info("%s", verdict_line(run["phase"], live, results, now=now))
     return run
+
+
+#: A sighting counts as "fresh" for the verdict when it is at most this old.
+FRESH_FOR = timedelta(minutes=30)
+
+
+def verdict_line(
+    phase: str,
+    live: list[Target],
+    results: dict[str, tuple[dict[str, Any], dict[str, tuple[datetime, Any, str]]]],
+    *,
+    now: datetime,
+) -> str:
+    """The run's findings in one log line, so they can be read from the server log.
+
+    The Health tab shows the full matrix, but it lives in the config store; the log
+    line is what someone with only log access sees. Per symbol: the newest price
+    seen in the current phase within ``FRESH_FOR`` ("SPY 683.40@02:15 bar"), else "-".
+    """
+    parts: list[str] = []
+    fresh = 0
+    for target in live:
+        summary, seen = results[target.symbol]
+        hit = seen.get(phase)
+        if hit is not None and now - hit[0] <= FRESH_FOR:
+            fresh += 1
+            at = hit[0].astimezone(MARKET_TZ).strftime("%H:%M")
+            parts.append(f"{target.symbol} {hit[1]}@{at} {hit[2]}")
+        else:
+            parts.append(f"{target.symbol} -" + (" (error)" if summary["error"] else ""))
+    ahead = sum(1 for t in live if results[t.symbol][0]["daily_after_today"])
+    return (
+        f"extended-hours verdict: phase={phase}, {fresh}/{len(live)} symbols with a price "
+        f"in the last {int(FRESH_FOR.total_seconds() // 60)} min, daily rows dated after "
+        f"today: {ahead} | " + ", ".join(parts)
+    )
 
 
 # -- read side ----------------------------------------------------------------------

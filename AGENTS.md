@@ -405,6 +405,15 @@ make every figure on the page tell the same story at that moment.
   - `uv run pytest <targeted files>` (parallel by default)
   - `npm run typecheck` and `npm run test` inside `frontend/` and `web/`
 - **Keep in step with every feature** (check each one when you add or change behaviour):
+  - **Probes and diagnostics must report where they can be read.** Anything built to
+    collect evidence (a probe, a canary, a health check, a measurement) writes its
+    findings, not just "it ran", to its activity-log subject on every run or on
+    change: the verdict in one readable line (what was seen, when, at what value,
+    what was missing). Storing results only in a database value or a UI panel is not
+    enough: agents may not read the real config/ledger databases, so evidence kept
+    only there is evidence nobody can review. Server logs may name symbols; the repo
+    may not. (Owner rule 2026-12-13, after the 7.5.0 extended-hours probe logged only
+    counts.)
   - **Activity logs** (`activity_log.py`, `api/activity.py`, RUNBOOK "Activity logs"):
     every new server action (endpoint that writes or takes data off the server,
     scheduled job, provider call, CLI tool run on the server) must leave a line in the
