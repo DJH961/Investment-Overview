@@ -8,6 +8,7 @@
  * nothing extra.
  */
 import type { QueryClient } from "@tanstack/react-query";
+import { waitForTier } from "./resumeGate";
 import { STORAGE_PREFIX } from "./usePersistentState";
 import type { ReportingCurrency } from "./prefs";
 import type { HoldingsGroupBy } from "./queries/holdings";
@@ -114,6 +115,12 @@ export async function quiet(qc: QueryClient, signal?: AbortSignal): Promise<void
  * browser is idle; stops early when `signal` aborts (sign-out, unmount).
  */
 export async function prefetchKeyData(qc: QueryClient, ccy: ReportingCurrency, signal?: AbortSignal): Promise<void> {
+  // After a long absence the open page's own requests go first (lib/resumeGate.ts).
+  try {
+    await waitForTier(3, signal);
+  } catch {
+    return;
+  }
   for (const options of prefetchPlan(ccy)) {
     if (signal?.aborted) return;
     if (typeof navigator !== "undefined" && navigator.onLine === false) return;

@@ -4,6 +4,7 @@ import type { PersistedClient, Persister } from "@tanstack/react-query-persist-c
 import { ApiError, addAuthLostListener, api } from "./api";
 import { APP_VERSION } from "./appVersion";
 import { forgetPasskeyDevice } from "./passkeyHint";
+import { noteCacheRestored } from "./resumeGate";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -238,6 +239,13 @@ export const persistOptions = {
  * tick that landed first), so the order is: restore, then live data wins.
  */
 export function onCacheRestored(client: QueryClient = queryClient): void {
+  // A saved copy that old: refetch it in stages (top of the Overview first).
+  const times = client
+    .getQueryCache()
+    .getAll()
+    .filter((q) => PERSISTED_ROOTS.includes(String(q.queryKey[0])) && q.state.dataUpdatedAt > 0)
+    .map((q) => q.state.dataUpdatedAt);
+  noteCacheRestored(times.length ? Math.max(...times) : null);
   void client.invalidateQueries({
     predicate: (q) => q.state.fetchStatus === "idle" && PERSISTED_ROOTS.includes(String(q.queryKey[0])),
   });
