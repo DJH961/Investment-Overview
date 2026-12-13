@@ -105,6 +105,7 @@ PRESENTATION_SETTINGS = frozenset(
         "theme",
         "display.holding_chart_cost_scale",
         "display.market_chip_countdown",
+        "display.market_sessions",
     }
 )
 

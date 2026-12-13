@@ -34,3 +34,23 @@ export function getCountdownMode(): CountdownMode {
 export function countdownWindow(mode: CountdownMode = MODE): number {
   return COUNTDOWN_WINDOWS[mode];
 }
+
+/**
+ * The "Market sessions" display setting (`display.market_sessions`): "detailed" names
+ * pre-market, after hours and overnight (and draws their bands on the clock); "regular"
+ * treats everything outside regular hours as plain Closed. Independent of the countdown
+ * wording above. `lib/displayPrefs.tsx` feeds it.
+ */
+export type SessionsMode = "detailed" | "regular";
+
+export const SESSIONS_MODES: readonly SessionsMode[] = ["detailed", "regular"];
+
+let SESSIONS: SessionsMode = "detailed";
+
+export function setSessionsMode(mode: SessionsMode): void {
+  SESSIONS = mode;
+}
+
+export function getSessionsMode(): SessionsMode {
+  return SESSIONS;
+}

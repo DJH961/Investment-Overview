@@ -282103,6 +282103,29 @@
    },
    {
     "choices": [
+     "detailed",
+     "regular"
+    ],
+    "danger": null,
+    "default": "detailed",
+    "env_bound": null,
+    "env_var": null,
+    "help": "Which sessions the market status names. \"Detailed\" names pre-market, after hours and overnight and shows them as bands on the clock; \"Open and closed\" treats everything outside regular hours as Closed. The countdown wording above applies either way.",
+    "key": "display.market_sessions",
+    "label": "Market sessions",
+    "level": "user",
+    "max": null,
+    "min": null,
+    "nullable": false,
+    "restart_required": false,
+    "secret": false,
+    "section": "display",
+    "since": "7.5",
+    "type": "enum",
+    "unit": null
+   },
+   {
+    "choices": [
      "1d",
      "1w",
      "1m",
@@ -283922,6 +283945,15 @@
     "source": "default",
     "stored_invalid": false,
     "value": "hour"
+   },
+   "display.market_sessions": {
+    "default": "detailed",
+    "env_value_present": false,
+    "is_set": true,
+    "modified_at": null,
+    "source": "default",
+    "stored_invalid": false,
+    "value": "detailed"
    },
    "display.mover_badges": {
     "default": false,

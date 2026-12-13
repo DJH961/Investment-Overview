@@ -1,7 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MarketClock, type ClockFreshness } from "./MarketClock";
-import { closeHourLabel, sessionBands } from "./sessionBands";
+import { closeHourLabel, extendedNow, sessionBands } from "./sessionBands";
+import { setSessionsMode } from "../../lib/countdownPref";
+import { stateWording } from "./chipWording";
 import { setFormatPrefs } from "../../lib/format";
 
 beforeEach(() => setFormatPrefs({ hour12: true }));
@@ -23,6 +25,25 @@ const night: ClockFreshness = {
   phase: "overnight",
   session_phases: spans,
 };
+
+describe("Market sessions: Open and closed", () => {
+  it("drops the extended sessions but keeps the countdown", () => {
+    const at = new Date("2026-12-08T04:00:00Z");
+    expect(extendedNow(spans, at.getTime())?.label).toBeTruthy();
+    setSessionsMode("regular");
+    try {
+      expect(extendedNow(spans, at.getTime())).toBeNull();
+      expect(sessionBands(spans, at.getTime())).toEqual([]);
+      const extended = extendedNow(spans, at.getTime());
+      // Far from the bell: the plain state and its time, no "Overnight".
+      expect(stateWording({ state: "Closed", open: false, phase: null, remaining: 10.5 * 3600_000, target: "2026-12-08T14:30:00Z", now: at, timeZone: "UTC", extended, countdownMs: 3600_000 }).short).toBe("Closed until 2:30 PM");
+      // Within the countdown window it still counts down.
+      expect(stateWording({ state: "Closed", open: false, phase: null, remaining: 42 * 60_000, target: "2026-12-08T14:30:00Z", now: at, timeZone: "UTC", extended, countdownMs: 3600_000 }).short).toBe("Closed for 42 min");
+    } finally {
+      setSessionsMode("detailed");
+    }
+  });
+});
 
 describe("sessionBands", () => {
   it("tiles the closed stretch in percent and marks the current phase", () => {

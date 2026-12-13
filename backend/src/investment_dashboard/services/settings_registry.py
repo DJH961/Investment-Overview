@@ -210,6 +210,21 @@ DEFS: tuple[SettingDef, ...] = (
         since="7.4",
     ),
     SettingDef(
+        "display.market_sessions",
+        SettingType.ENUM,
+        "detailed",
+        "display",
+        "Market sessions",
+        help=(
+            'Which sessions the market status names. "Detailed" names pre-market, after hours '
+            'and overnight and shows them as bands on the clock; "Open and closed" treats '
+            "everything outside regular hours as Closed. The countdown wording above applies "
+            "either way."
+        ),
+        choices=("detailed", "regular"),
+        since="7.5",
+    ),
+    SettingDef(
         "display.overview_default_range",
         SettingType.ENUM,
         "1m",
