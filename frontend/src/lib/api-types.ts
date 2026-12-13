@@ -14033,7 +14033,7 @@ export interface operations {
     get_logs_api_maintenance_logs_get: {
         parameters: {
             query?: {
-                /** @description 'main' or an activity subject. */
+                /** @description 'main', 'warnings' or an activity subject. */
                 source?: string;
                 level?: string;
                 limit?: number;

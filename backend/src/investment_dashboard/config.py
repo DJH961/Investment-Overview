@@ -66,10 +66,17 @@ class Settings(BaseSettings):
     #: database file so they're easy to find and share. Set via
     #: ``INV_DASHBOARD_LOG_DIR`` to relocate them.
     log_dir: Path | None = None
-    #: Max size of a single log file before it rolls over (bytes).
-    log_max_bytes: int = 2_000_000
-    #: How many rolled-over log files to keep alongside the active one.
-    log_backup_count: int = 5
+    #: Max size of the active ``dashboard.log`` before it rolls over (bytes).
+    log_max_bytes: int = 10_000_000
+    #: How many rolled-over ``dashboard.log.N.gz`` files to keep (gzip-compressed).
+    #: Default budget: 10 MB active + 10 compressed backups (about 1-2 MB each).
+    log_backup_count: int = 10
+    #: Days of ``warnings.log`` (WARNING and above from every logger) to keep; it
+    #: rotates at midnight UTC and old days are gzipped. ``0`` turns the file off.
+    warnings_log_retention_days: int = 90
+    #: Most bytes ``warnings.log`` takes in one day; a warning storm past it goes
+    #: on in ``dashboard.log`` only (one notice line marks the cut). ``0`` = no cap.
+    warnings_log_max_bytes_per_day: int = 2_000_000
 
     #: Encryption passphrase for the ledger/config tiers. Normally
     #: ``None`` (driver fetches it from the OS keyring); set via the
@@ -204,6 +211,11 @@ class Settings(BaseSettings):
     def log_file_path(self) -> Path:
         """Absolute path of the active (non-rotated) log file."""
         return self.resolved_log_dir / "dashboard.log"
+
+    @property
+    def warnings_log_path(self) -> Path:
+        """Absolute path of the active ``warnings.log`` (WARNING and above, long kept)."""
+        return self.resolved_log_dir / "warnings.log"
 
     @property
     def db_url(self) -> str:

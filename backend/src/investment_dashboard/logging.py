@@ -1,15 +1,20 @@
 """Centralized logging configuration.
 
-Logs are written to **two** sinks so problems are both visible live and
+Logs are written to these sinks so problems are both visible live and
 recoverable after the fact:
 
 * ``stderr`` — the familiar console stream while the server runs.
-* a **rotating file** under :attr:`Settings.resolved_log_dir` — so a user who
-  hits a slow/broken page can grab ``dashboard.log`` (or download a diagnostics
-  bundle from the Data Health page) and share the exact logs.
+* ``dashboard.log`` under :attr:`Settings.resolved_log_dir` — everything at the
+  root level, rotated by size (``log_max_bytes``); rolled-over files are gzipped
+  to ``dashboard.log.1.gz`` .. ``.N.gz`` (``log_backup_count``).
+* ``warnings.log`` beside it — WARNING and above from *every* logger (module
+  loggers outside the activity subjects included), rotated at midnight UTC,
+  gzipped and kept ``warnings_log_retention_days`` days, with a per-day size cap.
+  Problems stay findable for weeks even when ``dashboard.log`` has turned over.
 
-Both sinks share the secret-redacting filter so nothing sensitive is ever
-written to disk.
+All sinks share the secret-redacting filter so nothing sensitive is ever
+written to disk. The server is one process (``uvicorn.run`` with no workers),
+so the stdlib rotating handlers are safe; CLI tools only open the activity files.
 
 A third, non-file handler (:class:`_RuntimeStatusHandler`) mirrors every
 ``WARNING``/``ERROR`` record into
@@ -20,10 +25,14 @@ app runs with no console window to watch.
 
 from __future__ import annotations
 
+import gzip
 import logging
 import os
+import re
+import shutil
 import sys
-from logging.handlers import RotatingFileHandler
+from logging.handlers import BaseRotatingHandler, RotatingFileHandler, TimedRotatingFileHandler
+from pathlib import Path
 
 from investment_dashboard.config import Settings, get_settings
 from investment_dashboard.redaction import SecretRedactingFilter, register_secrets
@@ -65,6 +74,55 @@ class _RuntimeStatusHandler(logging.Handler):
             self.handleError(record)
 
 
+def gzip_namer(name: str) -> str:
+    """Rotated files get a ``.gz`` suffix (``dashboard.log.1.gz``)."""
+    return name + ".gz"
+
+
+def gzip_rotator(source: str, dest: str) -> None:
+    """Compress the just-closed log file into ``dest`` and remove it.
+
+    Text logs shrink about 8-10x. A failure (disk full) leaves ``source`` in
+    place; the handler reports it through ``handleError`` and keeps logging.
+    """
+    with open(source, "rb") as f_in, gzip.open(dest, "wb", compresslevel=6) as f_out:
+        shutil.copyfileobj(f_in, f_out)
+    os.remove(source)
+
+
+def _use_gzip(handler: BaseRotatingHandler) -> None:
+    handler.namer = gzip_namer
+    handler.rotator = gzip_rotator
+
+
+_LEGACY_BACKUP_RE = re.compile(r"^dashboard\.log\.(\d+)$")
+
+
+def _compress_legacy_backups(log_file: Path, backup_count: int) -> None:
+    """Gzip plain ``dashboard.log.N`` files left by releases before 7.5.1.
+
+    Their names would never rotate again once the handler writes ``.N.gz``, so
+    they are compressed in place (same number, same meaning: 1 is the newest) or
+    removed when beyond ``backup_count``. Best effort; never blocks boot.
+    """
+    try:
+        names = os.listdir(log_file.parent)
+    except OSError:
+        return
+    for name in names:
+        m = _LEGACY_BACKUP_RE.match(name)
+        if not m:
+            continue
+        plain = log_file.parent / name
+        try:
+            if int(m.group(1)) > backup_count or (log_file.parent / f"{name}.gz").exists():
+                plain.unlink()
+            else:
+                gzip_rotator(str(plain), str(log_file.parent / f"{name}.gz"))
+        except OSError:
+            continue
+
+
 def _build_file_handler(
     settings: Settings, formatter: logging.Formatter, redactor: logging.Filter
 ) -> RotatingFileHandler | None:
@@ -85,6 +143,84 @@ def _build_file_handler(
         )
     except OSError:
         return None
+    _use_gzip(handler)
+    _compress_legacy_backups(settings.log_file_path, settings.log_backup_count)
+    handler.setFormatter(formatter)
+    handler.addFilter(redactor)
+    return handler
+
+
+class DailyCappedFileHandler(TimedRotatingFileHandler):
+    """Rotates at midnight UTC and writes at most ``max_bytes_per_day`` per day.
+
+    Past the cap it writes one notice line and drops further records until the
+    next rotation, so a warning storm cannot fill the disk; every record still
+    reaches ``dashboard.log`` through its own handler.
+    """
+
+    def __init__(self, filename: Path, *, retention_days: int, max_bytes_per_day: int) -> None:
+        super().__init__(
+            filename,
+            when="midnight",
+            backupCount=retention_days,
+            encoding="utf-8",
+            delay=True,
+            utc=True,
+        )
+        self.max_bytes_per_day = max_bytes_per_day
+        self._capped = False
+
+    def doRollover(self) -> None:  # noqa: N802 - stdlib name
+        super().doRollover()
+        self._capped = False
+
+    def _size(self) -> int:
+        try:
+            return os.path.getsize(self.baseFilename)
+        except OSError:
+            return 0
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            if self.shouldRollover(record):
+                self.doRollover()
+            if self.max_bytes_per_day > 0 and self._size() >= self.max_bytes_per_day:
+                if not self._capped:
+                    self._capped = True
+                    notice = logging.LogRecord(
+                        __name__,
+                        logging.WARNING,
+                        __file__,
+                        0,
+                        "warnings.log reached its daily cap of %d bytes; further "
+                        "warnings today are only in dashboard.log",
+                        (self.max_bytes_per_day,),
+                        None,
+                    )
+                    logging.FileHandler.emit(self, notice)
+                return
+            logging.FileHandler.emit(self, record)
+        except Exception:
+            self.handleError(record)
+
+
+def _build_warnings_handler(
+    settings: Settings, formatter: logging.Formatter, redactor: logging.Filter
+) -> DailyCappedFileHandler | None:
+    """``warnings.log``: WARNING+ from every logger, kept long. ``None`` when off."""
+    if settings.warnings_log_retention_days <= 0:
+        return None
+    try:
+        settings.resolved_log_dir.mkdir(parents=True, exist_ok=True)
+        handler = DailyCappedFileHandler(
+            settings.warnings_log_path,
+            retention_days=settings.warnings_log_retention_days,
+            max_bytes_per_day=settings.warnings_log_max_bytes_per_day,
+        )
+    except OSError:
+        return None
+    _use_gzip(handler)
+    handler.setLevel(logging.WARNING)
     handler.setFormatter(formatter)
     handler.addFilter(redactor)
     return handler
@@ -143,6 +279,10 @@ def configure_logging() -> None:
     file_handler = _build_file_handler(settings, formatter, redactor)
     if file_handler is not None:
         root.addHandler(file_handler)
+
+    warnings_handler = _build_warnings_handler(settings, formatter, redactor)
+    if warnings_handler is not None:
+        root.addHandler(warnings_handler)
 
     # Mirror warnings/errors into the in-app tracker so they surface in the
     # browser (toast + Data Health), not just on disk. It only needs the

@@ -1,7 +1,9 @@
 """Read-only view of the server log for Health & Repair → Logs.
 
-Reads at most :data:`MAX_READ_BYTES` from the end of ``dashboard.log`` (or one
-activity-subject file), parses the ``<date> <time> <LEVEL> <logger> — <message>``
+Reads at most :data:`MAX_READ_BYTES` from the end of ``dashboard.log`` (or
+``warnings.log``, or one activity-subject file); when the active file holds less
+than that (it just rotated), the rest comes from the newest rotated file, gzipped
+(``dashboard.log.1.gz``, ``warnings.log.2026-12-12.gz``) or plain. It parses the ``<date> <time> <LEVEL> <logger> — <message>``
 lines, filters by level / text, and runs every line through
 :func:`redaction.redact_secrets` plus the concrete secrets this process holds
 (DB / backup passphrases, API and Tiingo tokens). Traceback lines are dropped
@@ -10,9 +12,11 @@ unless ``tracebacks=True`` (the API allows that only for browser sessions).
 
 from __future__ import annotations
 
+import gzip
 import logging
 import os
 import re
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -55,17 +59,70 @@ def _secrets() -> list[str]:
     return [v for v in values if isinstance(v, str) and len(v) >= 4]
 
 
-def _tail(path: Path, max_bytes: int) -> list[str]:
+_CHUNK = 64 * 1024
+
+
+def _tail_bytes(path: Path, max_bytes: int) -> tuple[bytes, bool]:
+    """The last ``max_bytes`` of ``path`` (gunzipped for ``.gz``) and whether it was cut."""
     try:
+        if path.suffix == ".gz":
+            buf = bytearray()
+            cut = False
+            with gzip.open(path, "rb") as gz:
+                while chunk := gz.read(_CHUNK):
+                    buf += chunk
+                    if len(buf) > max_bytes:
+                        del buf[: len(buf) - max_bytes]
+                        cut = True
+            return bytes(buf), cut
         with path.open("rb") as fh:
             fh.seek(0, os.SEEK_END)
             size = fh.tell()
             fh.seek(max(0, size - max_bytes))
-            data = fh.read(max_bytes)
-    except FileNotFoundError:
-        return []
+            return fh.read(max_bytes), size > max_bytes
+    except (OSError, EOFError, zlib.error):  # missing, or a gzip still being written
+        return b"", False
+
+
+def _newest_rotated(path: Path) -> Path | None:
+    """The most recent rolled-over sibling of ``path``, gzipped or plain.
+
+    Size-rotated files are numbered (``.1`` is newest); daily ones carry the date
+    (the latest date is newest).
+    """
+    prefix = path.name + "."
+    numbered: list[tuple[int, Path]] = []
+    dated: list[tuple[str, Path]] = []
+    try:
+        children = list(path.parent.iterdir())
+    except OSError:
+        return None
+    for child in children:
+        if not child.name.startswith(prefix):
+            continue
+        suffix = child.name[len(prefix) :].removesuffix(".gz")
+        if suffix.isdigit():
+            numbered.append((int(suffix), child))
+        elif suffix:
+            dated.append((suffix, child))
+    if numbered:
+        return min(numbered)[1]
+    if dated:
+        return max(dated)[1]
+    return None
+
+
+def _tail(path: Path, max_bytes: int) -> list[str]:
+    data, cut = _tail_bytes(path, max_bytes)
+    if not cut and len(data) < max_bytes:
+        previous = _newest_rotated(path)
+        if previous is not None:
+            older, cut = _tail_bytes(previous, max_bytes - len(data))
+            if older and not older.endswith(b"\n"):
+                older += b"\n"
+            data = older + data
     lines = data.decode("utf-8", errors="replace").splitlines()
-    if size > max_bytes and lines:
+    if cut and lines:
         lines = lines[1:]  # the first line is probably cut in half
     return lines
 
@@ -74,6 +131,8 @@ def log_path(source: str = "main") -> Path:
     settings = get_settings()
     if source == "main":
         return settings.log_file_path
+    if source == "warnings":
+        return settings.warnings_log_path
     if source not in SUBJECTS:
         raise ValueError(f"unknown log {source!r}")
     return settings.resolved_log_dir / "activity" / f"{source}.log"
@@ -123,4 +182,4 @@ def read(
 
 
 def sources() -> list[str]:
-    return ["main", *SUBJECTS]
+    return ["main", "warnings", *SUBJECTS]
