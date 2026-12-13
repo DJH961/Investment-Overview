@@ -405,6 +405,16 @@ make every figure on the page tell the same story at that moment.
   - `uv run pytest <targeted files>` (parallel by default)
   - `npm run typecheck` and `npm run test` inside `frontend/` and `web/`
 - **Keep in step with every feature** (check each one when you add or change behaviour):
+  - **Every provider call is budgeted; provider allowances are real.** Tiingo (the owner is
+    on the free Starter plan: 50 requests an hour, 1,000 a day, 500 unique symbols a month)
+    and any other rate-limited provider have ONE account allowance, whoever spends it.
+    Every new call path (feature, probe, diagnostic, repair, test hook on the server) must
+    charge the shared budget before calling (`tiingo_usage_service.reserve`, the same
+    counter the price fallback and FX use), stop cleanly and log once when it is refused,
+    be listed in `tiingo_usage_service.USES`, and state its worst-case calls per hour and
+    per day in its PR. A private sub-cap is allowed on top, never instead. Never assume a
+    "small" caller does not count. (Owner rule 2026-12-13, after the 7.5.1 probe drew on
+    Tiingo without charging the shared budget.)
   - **Probes and diagnostics must report where they can be read.** Anything built to
     collect evidence (a probe, a canary, a health check, a measurement) writes its
     findings, not just "it ran", to its activity-log subject on every run or on
