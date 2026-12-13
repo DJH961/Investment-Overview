@@ -30,7 +30,7 @@ const CHOICE_LABELS: Record<string, string> = {
   countdown: "Always (countdown instead of times)",
   times: "Never (always show times)",
   simple: "Simple (just Open or Closed)",
-  detailed: "Detailed (pre-market, after hours, overnight)",
+  detailed: "Detailed",
   regular: "Open and closed",
 };
 const choiceLabel = (c: string) => CHOICE_LABELS[c] ?? (/^\d+[dwmy]$/.test(c) ? c.toUpperCase() : c);
