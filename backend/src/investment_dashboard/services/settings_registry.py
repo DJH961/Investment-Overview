@@ -362,6 +362,37 @@ DEFS: tuple[SettingDef, ...] = (
         since="7.5",
     ),
     SettingDef(
+        "diagnostics.extended_probe_overnight_minutes",
+        SettingType.INT,
+        5,
+        "data_refresh",
+        "Extended-hours probe: overnight quote every",
+        help=(
+            "During the night session (21:00-04:00 New York time) the probe also reads "
+            "Yahoo's overnight quote this often, in one request for all tickers, to test "
+            "whether a usable overnight line can be recorded."
+        ),
+        min=_D(5),
+        max=_D(60),
+        unit="min",
+        since="7.5.1",
+    ),
+    SettingDef(
+        "diagnostics.extended_probe_tiingo_daily_cap",
+        SettingType.INT,
+        100,
+        "data_refresh",
+        "Extended-hours probe: Tiingo requests per day",
+        help=(
+            "When a Tiingo key is set, the probe also asks Tiingo's around-the-clock feed "
+            "outside the regular session (at most 6 requests an hour). This is its own "
+            "limit, separate from the Tiingo backup's; 0 switches the Tiingo check off."
+        ),
+        min=_D(0),
+        max=_D(500),
+        since="7.5.1",
+    ),
+    SettingDef(
         "diagnostics.extended_probe_symbols",
         SettingType.SYMBOL_LIST,
         (),
