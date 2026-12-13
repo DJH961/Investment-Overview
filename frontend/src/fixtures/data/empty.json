@@ -62422,6 +62422,46 @@
    {
     "choices": [],
     "danger": null,
+    "default": 5,
+    "env_bound": null,
+    "env_var": null,
+    "help": "During the night session (21:00-04:00 New York time) the probe also reads Yahoo's overnight quote this often, in one request for all tickers, to test whether a usable overnight line can be recorded.",
+    "key": "diagnostics.extended_probe_overnight_minutes",
+    "label": "Extended-hours probe: overnight quote every",
+    "level": "user",
+    "max": "60",
+    "min": "5",
+    "nullable": false,
+    "restart_required": false,
+    "secret": false,
+    "section": "data_refresh",
+    "since": "7.5.1",
+    "type": "int",
+    "unit": "min"
+   },
+   {
+    "choices": [],
+    "danger": null,
+    "default": 100,
+    "env_bound": null,
+    "env_var": null,
+    "help": "When a Tiingo key is set, the probe also asks Tiingo's around-the-clock feed outside the regular session (at most 6 requests an hour). This is its own limit, separate from the Tiingo backup's; 0 switches the Tiingo check off.",
+    "key": "diagnostics.extended_probe_tiingo_daily_cap",
+    "label": "Extended-hours probe: Tiingo requests per day",
+    "level": "user",
+    "max": "500",
+    "min": "0",
+    "nullable": false,
+    "restart_required": false,
+    "secret": false,
+    "section": "data_refresh",
+    "since": "7.5.1",
+    "type": "int",
+    "unit": null
+   },
+   {
+    "choices": [],
+    "danger": null,
     "default": [],
     "env_bound": null,
     "env_var": null,
@@ -63913,6 +63953,15 @@
     "stored_invalid": false,
     "value": 15
    },
+   "diagnostics.extended_probe_overnight_minutes": {
+    "default": 5,
+    "env_value_present": false,
+    "is_set": true,
+    "modified_at": null,
+    "source": "default",
+    "stored_invalid": false,
+    "value": 5
+   },
    "diagnostics.extended_probe_symbols": {
     "default": [],
     "env_value_present": false,
@@ -63921,6 +63970,15 @@
     "source": "default",
     "stored_invalid": false,
     "value": []
+   },
+   "diagnostics.extended_probe_tiingo_daily_cap": {
+    "default": 100,
+    "env_value_present": false,
+    "is_set": true,
+    "modified_at": null,
+    "source": "default",
+    "stored_invalid": false,
+    "value": 100
    },
    "diagnostics.frozen_leg_tolerance": {
     "default": "0.005",

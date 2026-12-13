@@ -7891,7 +7891,7 @@
         "type": "object"
       },
       "ExtendedCell": {
-        "description": "What Yahoo gave for one symbol in one session phase (last 8 days).",
+        "description": "What the sources gave for one symbol in one session phase (last 8 days).",
         "properties": {
           "bars_latest": {
             "description": "Bars of this phase in the latest run's 2-day window.",
@@ -7921,6 +7921,21 @@
             ],
             "title": "Price"
           },
+          "providers": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ExtendedSighting"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "Per provider (yahoo_bars, yahoo_quote, tiingo): its newest sighting.",
+            "title": "Providers",
+            "type": "object"
+          },
           "seen": {
             "title": "Seen",
             "type": "boolean"
@@ -7934,7 +7949,7 @@
                 "type": "null"
               }
             ],
-            "description": "bar (a 5-minute bar) or quote (an info field).",
+            "description": "Provider of the newest sighting: yahoo bars, yahoo quote or tiingo.",
             "title": "Source"
           }
         },
@@ -7943,7 +7958,8 @@
           "last_time",
           "price",
           "source",
-          "bars_latest"
+          "bars_latest",
+          "providers"
         ],
         "title": "ExtendedCell",
         "type": "object"
@@ -8011,11 +8027,22 @@
             ],
             "title": "Last Run Trigger"
           },
+          "overnight_minutes": {
+            "title": "Overnight Minutes",
+            "type": "integer"
+          },
           "phases": {
             "items": {
               "type": "string"
             },
             "title": "Phases",
+            "type": "array"
+          },
+          "providers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Providers",
             "type": "array"
           },
           "rows": {
@@ -8035,14 +8062,29 @@
             },
             "title": "Summary",
             "type": "object"
+          },
+          "tiingo_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the latest run did with Tiingo (asked / skipped: why).",
+            "title": "Tiingo Status"
           }
         },
         "required": [
           "enabled",
           "interval_minutes",
+          "overnight_minutes",
           "running",
           "current_phase",
           "phases",
+          "providers",
+          "tiingo_status",
           "last_run_at",
           "last_run_phase",
           "last_run_trigger",
@@ -8080,6 +8122,14 @@
       },
       "ExtendedPhaseTally": {
         "properties": {
+          "by_provider": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Symbols seen per provider.",
+            "title": "By Provider",
+            "type": "object"
+          },
           "probed": {
             "title": "Probed",
             "type": "integer"
@@ -8091,9 +8141,30 @@
         },
         "required": [
           "seen",
-          "probed"
+          "probed",
+          "by_provider"
         ],
         "title": "ExtendedPhaseTally",
+        "type": "object"
+      },
+      "ExtendedSighting": {
+        "description": "The newest price one provider gave in one phase (last 8 days).",
+        "properties": {
+          "last_time": {
+            "title": "Last Time",
+            "type": "string"
+          },
+          "price": {
+            "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+            "title": "Price",
+            "type": "string"
+          }
+        },
+        "required": [
+          "last_time",
+          "price"
+        ],
+        "title": "ExtendedSighting",
         "type": "object"
       },
       "ExtendedSymbolRow": {
@@ -8146,6 +8217,18 @@
             "title": "Info",
             "type": "object"
           },
+          "market_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Yahoo's marketState.",
+            "title": "Market State"
+          },
           "newest_bar": {
             "anyOf": [
               {
@@ -8191,6 +8274,16 @@
           "symbol": {
             "title": "Symbol",
             "type": "string"
+          },
+          "tiingo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExtendedTiingoQuote"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -8206,6 +8299,56 @@
           "cells"
         ],
         "title": "ExtendedSymbolRow",
+        "type": "object"
+      },
+      "ExtendedTiingoQuote": {
+        "description": "The latest run's Tiingo consolidated-feed answer for one symbol.",
+        "properties": {
+          "moved": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Price changed since the previous Tiingo answer.",
+            "title": "Moved"
+          },
+          "new_time": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Time"
+          },
+          "phase": {
+            "title": "Phase",
+            "type": "string"
+          },
+          "price": {
+            "pattern": "^-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?$",
+            "title": "Price",
+            "type": "string"
+          },
+          "time": {
+            "title": "Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "price",
+          "time",
+          "phase",
+          "moved",
+          "new_time"
+        ],
+        "title": "ExtendedTiingoQuote",
         "type": "object"
       },
       "Freshness": {
