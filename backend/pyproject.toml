@@ -110,6 +110,7 @@ select = [
 ]
 ignore = [
     "PLR0913",  # too many arguments (financial functions take many)
+    "PLR0917",  # too many positional arguments (ruff 0.17; same reason as PLR0913)
     "PLR2004",  # magic numbers in tests
     "E501",     # handled by formatter
     # Mathematical Unicode (−, ×, α, β, π, √, ∏, Σ) is intentional in
