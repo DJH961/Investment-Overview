@@ -8,7 +8,8 @@
   Destroy:  .\deploy\recovery_sheet.ps1 -Destroy C:\Temp\recovery-sheet.txt
 
   Every value is typed (or pasted) with hidden input; press Enter on an empty prompt
-  to leave an item out. Tier 1 passphrases are asked twice to catch typos. At the end
+  to leave an item out. Tier 1 passphrases are asked twice to catch typos. The B2
+  key is left off on purpose (together with the passphrases it opens the backups). At the end
   you can add extra items of your own. No secret is stored in this file, and the
   sheet is refused inside OneDrive, Dropbox or this repository.
 
@@ -71,8 +72,6 @@ $items = @(
     @{ Tier = 2; Name = 'Laptop SSH key passphrase'; Where = '~\.ssh\id_ed25519 (key file itself: password-manager attachment)' },
     @{ Tier = 2; Name = 'Phone SSH key passphrase'; Where = 'Termius keychain' },
     @{ Tier = 2; Name = 'App login password'; Where = 'https://investments.daniel-henke.de' },
-    @{ Tier = 2; Name = 'B2 application key ID'; Where = '~/b2.env, /opt/investments/rclone.conf' },
-    @{ Tier = 2; Name = 'B2 application key'; Where = '~/b2.env, /opt/investments/rclone.conf' },
     @{ Tier = 2; Name = 'Tiingo token'; Where = 'app.env INV_DASHBOARD_TIINGO_TOKEN (optional)' }
 )
 
@@ -110,6 +109,11 @@ foreach ($tier in 1, 2) {
         [void]$sb.AppendLine("    length $($r.Value.Length)")
     }
 }
+[void]$sb.AppendLine('')
+[void]$sb.AppendLine('Deliberately NOT on this sheet: the B2 application key. With it, whoever holds this')
+[void]$sb.AppendLine('sheet could download the backups and decrypt them. Make a new one instead: Backblaze ->')
+[void]$sb.AppendLine('Application Keys (bucket Investment-Overview only), put it in ~/b2.env and')
+[void]$sb.AppendLine('/opt/investments/rclone.conf, delete the old key (RUNBOOK "Recovery kit", Tier 3).')
 [IO.File]::WriteAllText($target, $sb.ToString(), (New-Object Text.UTF8Encoding($false)))
 $rows.Clear()
 

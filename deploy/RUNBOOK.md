@@ -222,12 +222,20 @@ unreadable by design.
 | Laptop SSH private key `~\.ssh\id_ed25519` | laptop; keep a copy as a password-manager **attachment** (it is encrypted by its passphrase) | as above |
 | Phone SSH key passphrase (Termius) | phone | new key on the phone |
 | App login password | database (hashed) | `docker compose exec app inv-dashboard-set-password` |
-| B2 application key ID + key | `~/b2.env`, `/opt/investments/rclone.conf` | Backblaze -> Application Keys |
 | Tiingo token (optional) | `app.env` | Tiingo account |
 
 **Tier 3: do not bother saving.** Make new ones with the steps under "Secrets": the GHCR
 token (C), the Tailscale OAuth client (A), the deploy key and `DEPLOY_KNOWN_HOSTS` (B).
 Passkeys sync with your phone and laptop; re-register them on the Settings page.
+
+**The B2 application key is Tier 3 on purpose.** Never keep it next to the
+passphrases: together they let anyone download the backups and decrypt them. All you
+need to remember is your Backblaze login. To replace the key: Backblaze ->
+**Application Keys -> Add a New Application Key**, bucket `Investment-Overview` only,
+read and write. Put the key ID and key in `~/b2.env` and `/opt/investments/rclone.conf`
+(see "Backups", one-time setup), run `docker compose up -d`, check that a new snapshot
+reaches the bucket, then delete the old key. For a restore on a new server it is the
+same step (see "Rebuild from scratch", step 7).
 
 **Making Tier 1 survive.** The passphrases already exist in a few places while the
 server lives: `app.env` itself (`sudo cat /opt/investments/app.env`) and every Hetzner
@@ -719,10 +727,10 @@ are just part of the same file.
    uid 10001 and cannot read a file only `daniel` owns).
 2. In `app.env` add `INV_DASHBOARD_BACKUP_PASSPHRASE=<long random value>` (for example
    `openssl rand -base64 32`). If you leave it out, the database passphrase is used.
-3. **Store offline (password manager, plus a printout if you like):** the database
-   passphrase `INV_DASHBOARD_DB_PASSPHRASE`, the backup passphrase, and the B2
-   application key. A restore needs both passphrases; without them the backups are
-   unreadable by design.
+3. **Store offline (password manager, plus a printout; see "Recovery kit"):** the
+   database passphrase `INV_DASHBOARD_DB_PASSPHRASE` and the backup passphrase. A
+   restore needs both; without them the backups are unreadable by design. Keep the
+   B2 key away from them (you can always make a new one in Backblaze).
 4. `docker compose up -d` and check after a few minutes:
    `docker compose logs backup | tail` shows no errors, and the file appears in the
    bucket.
@@ -781,8 +789,9 @@ damaged: try the previous snapshot.
 **Drill checklist (do this once before relying on it, then every few months)**
 
 - [ ] `docker compose logs backup | tail` clean; newest object in B2 is minutes old.
-- [ ] On a scratch machine or a second compose project: fresh volume, `app.env` and
-      `rclone.conf` only from your password manager.
+- [ ] On a scratch machine or a second compose project: fresh volume, `app.env`
+      passphrases only from your password manager or the printed sheet, and
+      `rclone.conf` with a freshly made B2 key (see "Recovery kit").
 - [ ] `./restore.sh --list`, then `./restore.sh` (newest).
 - [ ] App starts, login works (passkey or password), totals match the live site.
 - [ ] Try `./restore.sh --at <older file>`, and confirm a wrong passphrase is refused.
