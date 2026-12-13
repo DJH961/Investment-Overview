@@ -1307,6 +1307,8 @@ def seed_nice(session: Any) -> None:
     def add(day: _dt.date, kind: str, native: str, **extra: object) -> None:
         extra.setdefault("created_at", _dt.datetime.combine(day, _dt.time(12, 0)))
         amount = D(native)
+        if amount == 0:
+            amount = amount.copy_abs()  # sub-cent buy: 0, never -0
         rows.append(
             Transaction(
                 account_id=account.id,
