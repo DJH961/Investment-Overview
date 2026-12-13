@@ -4,6 +4,7 @@
  * tap on a page finds its code already downloaded.
  */
 import { lazy, type ComponentType } from "react";
+import { isResuming, waitForTier } from "./resumeGate";
 
 type Loader = () => Promise<{ default: ComponentType }>;
 
@@ -82,6 +83,11 @@ export function preloadPages(
   let i = 0;
   const step = () => {
     if (cancelled || i >= PRELOAD_ORDER.length) return;
+    // After a long absence the open page's data comes first (lib/resumeGate.ts).
+    if (isResuming()) {
+      void waitForTier(3).then(() => schedule(step), () => undefined);
+      return;
+    }
     const name = PRELOAD_ORDER[i++]!;
     void Promise.resolve(load(name))
       .catch(() => undefined)
