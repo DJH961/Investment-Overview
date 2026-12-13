@@ -58,7 +58,7 @@ def _fetch_rules(session: Session) -> tuple[set[int], dict[int, str]]:
     )
 
 
-def _money_market_ids(session: Session) -> set[int]:
+def money_market_ids(session: Session) -> set[int]:
     """Instruments that are money-market funds (built-in tickers, the user's extra
     symbols, or an effective name that says so).
 
@@ -81,10 +81,21 @@ def _money_market_ids(session: Session) -> set[int]:
     }
 
 
-def _not_fetched_ids(session: Session) -> set[int]:
+#: Private alias kept for the existing in-package callers.
+_money_market_ids = money_market_ids
+
+
+def not_fetched_ids(session: Session) -> set[int]:
     """Ids no price provider may be asked about: the instrument settings' inactive /
-    manual / delisted ones plus every money-market fund (priced at par)."""
-    return instrument_overrides_repo.not_fetched_ids(session) | _money_market_ids(session)
+    manual / delisted ones plus every money-market fund (priced at par).
+
+    Public so the Data Health sweep flags exactly what the fetcher skips: an id here
+    can never get a fresh close, so "no price" / "stale" cards for it are false alarms.
+    """
+    return instrument_overrides_repo.not_fetched_ids(session) | money_market_ids(session)
+
+
+_not_fetched_ids = not_fetched_ids
 
 
 def _apply_close_guard(

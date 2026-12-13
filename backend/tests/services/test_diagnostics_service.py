@@ -172,6 +172,35 @@ class TestHealthReportAggregation:
         assert "VTI" in stale.examples
         assert "VTSAX" not in stale.examples
 
+    def test_money_market_funds_never_raise_price_cards(self, session: Session) -> None:
+        # Par-valued money-market funds are never fetched, so "no price" / "stale"
+        # for them are false alarms a re-download can never clear. Covers a built-in
+        # ticker with no rows, one with an old row, an extra-symbols entry and a
+        # name-detected fund; a normal instrument beside them is still flagged.
+        from investment_dashboard.services import settings_service
+
+        settings_service.set_many(
+            {"portfolio.money_market_symbols": ["MYMM"]}, actor="test", session=session
+        )
+        instruments_repo.get_or_create(session, symbol="SPAXX", asset_class="mutual_fund")
+        old = instruments_repo.get_or_create(session, symbol="VMFXX", asset_class="mutual_fund")
+        prices_repo.upsert_closes(session, old.id, {date(2020, 1, 6): Decimal("1")})
+        instruments_repo.get_or_create(session, symbol="MYMM", asset_class="mutual_fund")
+        named = instruments_repo.get_or_create(session, symbol="ZZCASH", asset_class="mutual_fund")
+        named.name = "Acme Government Money Market Fund"
+        instruments_repo.get_or_create(session, symbol="NOPRICE", asset_class="etf")
+        stale = instruments_repo.get_or_create(session, symbol="OLDETF", asset_class="etf")
+        prices_repo.upsert_closes(session, stale.id, {date(2020, 1, 6): Decimal("100")})
+        session.commit()
+
+        report = diagnostics_service.check_health(session)
+
+        missing = next(i for i in report.items if i.key == "prices_missing")
+        assert missing.severity == "error"
+        assert missing.examples == ("NOPRICE",)
+        flagged = next(i for i in report.items if i.key == "prices_stale")
+        assert flagged.examples == ("OLDETF",)
+
     def test_missing_fx_leg_is_flagged(self, session: Session) -> None:
         account_id = _account(session, native="USD")
         # A row written before the leg-freeze: net_usd / net_eur are NULL.
