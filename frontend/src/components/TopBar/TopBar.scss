@@ -328,17 +328,27 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    // The status line follows the title and figures directly: the first row is as tall
-    // as the 44 px action buttons, so the title block sits at its bottom edge (centered,
-    // it left a visible gap above the status line).
-    row-gap: 0;
-    padding-top: calc(var(--safe-top) + var(--space-2));
-    padding-bottom: var(--space-2);
+    // The first row is as tall as the title block, not the 44 px action buttons: the
+    // buttons keep their full tap size but count 16 px shorter (negative block margins)
+    // and stay centered on the title. So the status line follows the title directly
+    // whether title and figures take one line or two (7.5.1 pinned the title to the
+    // bottom of a 44 px row, which left an empty band above a one-line title).
+    row-gap: var(--space-1);
+    padding-top: calc(var(--safe-top) + var(--space-3));
+    padding-bottom: var(--space-3);
 
     .top-bar__actions {
       grid-column: 2;
       grid-row: 1;
       align-self: center;
+      margin-block: calc(-1 * var(--space-2));
+
+      // Wider phones have room for the status text beside the buttons, so the buttons
+      // center on the whole title-and-status block: even space above and below.
+      @media (min-width: 420px) {
+        grid-row: 1 / span 2;
+        margin-block: 0;
+      }
     }
 
     .top-bar__status {
@@ -349,7 +359,7 @@
     .top-bar__title-line {
       grid-column: 1;
       grid-row: 1;
-      align-self: end;
+      align-self: center;
     }
 
     // Phone: the title block takes what the actions leave and truncates inside

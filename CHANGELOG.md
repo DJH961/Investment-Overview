@@ -17,6 +17,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [7.5.2] — 2026-12-14
+
+### Fixed
+- Phone top bar: the title stays level with the icons and the status line sits right
+  under it, whether the title and the portfolio figures take one line or two. 7.5.1 left
+  an empty band above a one-line title (the row took the icons' 44 px height).
+
 ## [7.5.1] — 2026-12-13
 
 ### Added
