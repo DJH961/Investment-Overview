@@ -15,13 +15,13 @@
 > The technical companion, with build notes per push, is
 > [`v7_implementation_notes.md`](v7_implementation_notes.md).
 >
-> **Status (2026-12-02): 7.5.0 is released (7.4.1 shipped earlier the same day).**
+> **Status (2026-12-14): 7.5.2 is released (phone top bar hotfix; 7.5.1 shipped 2026-12-13).**
 > 7.4.1 was the fix round (desktop receipts and more). 7.5.0 brings the 23/5 session model, direction
 > filters, the recurring plan page with skip and buy time, and an extended-hours probe in
 > Health (plan: [`v7_235_plan.md`](v7_235_plan.md)), plus the Review flow with the +/- sheet, the
 > Overview review strip, conversion cost columns and dollars kept in the USD account. Tax moved to 7.6 and the finish to 7.7;
 > the overnight value layer is planned for 7.7.
-> **2026-12-13, 7.5.1 in progress:** first-week 23/5 findings (Yahoo has an overnight
+> **2026-12-14, 7.5.2 shipped** (hotfix: phone top bar spacing). **2026-12-13, 7.5.1 shipped** (status wording and the Market sessions setting, trustworthy logs, the overnight-aware probe): first-week 23/5 findings (Yahoo has an overnight
 > quote behind `overnightPrice=true` but no overnight bars; Tiingo's consolidated feed is a
 > free second source; proposal for a 24-hour value with self-recorded overnight line) are in
 > [`v7_235_plan.md`](v7_235_plan.md) §7.

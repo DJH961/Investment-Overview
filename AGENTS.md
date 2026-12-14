@@ -103,9 +103,14 @@ other doc.
   - Settle open decisions with a recommendation rather than leaving them open.
   - No extra scope or unrequested review rounds.
   - Commands he runs himself are **PowerShell**, never Git Bash.
-- **No heredocs, ever** (`<<` in Bash or PowerShell, including `python - <<EOF`): they
-  break on this Windows setup. Write a script file and run it by path, use the
-  Write/Edit tools, and use `git commit -F <file>` for long messages.
+- **Heredocs work** (tested 2026-12-14): Git Bash `<<EOF`, `<<'EOF'` and `<<-EOF`
+  (including `python - <<'EOF'`, `node -`, `uv run python -`, `git commit -F - <<'EOF'`,
+  writing files with clean LF endings) and PowerShell `@'…'@` / `@"…"@` **piped** into a
+  program (`@'…'@ | python -`, `| git commit -F -`). Quote the delimiter (`'EOF'`)
+  unless you want `$` and backticks expanded. One exception: in Windows PowerShell 5.1,
+  never pass a here-string or any text with `"` as an **argument** to a native program
+  (`git commit -m @'…'@`): the double quotes are silently dropped. Pipe it in or use
+  `-F <file>` instead. Write/Edit stays the better tool for real files.
 
 ## 💱 Currency rule
 
